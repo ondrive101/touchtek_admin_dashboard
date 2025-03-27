@@ -1,0 +1,16 @@
+import { getCurrentUser } from "@/action/auth-action";
+import * as React from "react";
+
+
+
+
+export function useMounted() {
+  const [mounted, setMounted] = React.useState(false);
+
+  React.useEffect(() => {
+    setMounted(true);
+  }, []);
+  // rturn
+
+  return mounted;
+}
