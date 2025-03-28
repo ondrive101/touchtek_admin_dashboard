@@ -57,8 +57,33 @@ export async function POST(request) {
       const fields = {};
       const files = {};
 
-      for (const [key, value] of formData.entries()) {
-        if (value instanceof File) {
+      // Log raw formData for debugging
+    // Log raw FormData entries
+    const entries = [...formData.entries()];
+    console.log("Raw FormData entries:", entries);
+
+      // for (const [key, value] of formData.entries()) {
+      //   console.log("Key:", key, "Value:", value);
+      //   if (value instanceof File) {
+      //     files[key] = {
+      //       name: value.name,
+      //       type: value.type,
+      //       size: value.size,
+      //       buffer: Buffer.from(await value.arrayBuffer()),
+      //     };
+      //   } else {
+      //     fields[key] = value;
+      //   }
+      // }
+      for (const [key, value] of entries) {
+        console.log(`Processing key: ${key}, value type: ${typeof value}`);
+        // Check if value is a file-like object
+        if (value && typeof value.arrayBuffer === "function") {
+          console.log(`File detected for key: ${key}`, {
+            name: value.name,
+            type: value.type,
+            size: value.size,
+          });
           files[key] = {
             name: value.name,
             type: value.type,
@@ -66,6 +91,7 @@ export async function POST(request) {
             buffer: Buffer.from(await value.arrayBuffer()),
           };
         } else {
+          console.log(`Field detected for key: ${key}`, value);
           fields[key] = value;
         }
       }
