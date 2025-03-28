@@ -130,6 +130,8 @@ const addItem = ({session}) => {
     }
   } catch (error) {
     console.log(error);
+    setLoading(false);
+
     toast.error(error.response.data.msg, {
       autoClose: 1000,
     });

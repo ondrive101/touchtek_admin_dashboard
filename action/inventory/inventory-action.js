@@ -15,36 +15,37 @@ import { revalidatePath } from "next/cache";
 
 export async function createNewSkuAction_Inventory(formData, session) {
   try {
-    console.log(formData)
-    const obj = {
-      productName: formData.get("productName"),
-      skucode: formData.get("skucode"),
-      category: formData.get("category"),
-      subCategory: formData.get("subCategory"),
-      shortDescription: formData.get("shortDescription"),
-      longDescription: formData.get("longDescription"),
-      image:"",
-      imagePublicId:"",
-    }
-    const file = formData.get("image");
-    if (file instanceof File) {
-      const options = {
-        folder: "inventory_images",  // Set custom folder for the image
-        // transformation: [
-        //   { width: 500, height: 500, crop: "scale" } // Apply image transformations (optional)
-        // ]
-      };
+    // const obj = {
+    //   productName: formData.get("productName"),
+    //   skucode: formData.get("skucode"),
+    //   category: formData.get("category"),
+    //   subCategory: formData.get("subCategory"),
+    //   shortDescription: formData.get("shortDescription"),
+    //   longDescription: formData.get("longDescription"),
+    //   image:"",
+    //   imagePublicId:"",
+    // }
 
-      // Call the utility function to upload the image with options
-      const result = await uploadImage(file, options);
-      obj.image = result.url;
-      obj.imagePublicId = result.public_id;
+    // const file = formData.get("image");
+    // if (file instanceof File) {
+    //   const options = {
+    //     folder: "inventory_images",  // Set custom folder for the image
+    //     // transformation: [
+    //     //   { width: 500, height: 500, crop: "scale" } // Apply image transformations (optional)
+    //     // ]
+    //   };
 
-    } else {
-      return { status: "fail", message: "Image upload error occured" };
-    }
+    //   // Call the utility function to upload the image with options
+    //   const result = await uploadImage(file, options);
+    //   obj.image = result.url;
+    //   obj.imagePublicId = result.public_id;
 
-    const response = await createNewSku_Inventory(obj,session);
+    // } else {
+    //   return { status: "fail", message: "Image upload error occured" };
+    // }
+
+    // const response = await createNewSku_Inventory(obj,session);
+    const response = await createNewSku_Inventory(formData,session);
     revalidatePath("/inventory/stock/add-item");
     return response;
   } catch (error) {

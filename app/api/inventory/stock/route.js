@@ -6,15 +6,21 @@ import Product from "@/lib/models/Product";
 import { hashPassword } from "@/lib/utils/password";
 import Series from "@/lib/models/Series";
 import PurchaseOrders from "@/lib/models/PurchaseOrders";
+import multer from "multer";
+import { v2 as cloudinary } from "cloudinary";
+import streamifier from "streamifier";
 import Sales from "@/lib/models/Sales";
 import {
   processPurchaseOrders,
   processSalesOrders,
   processReturnOrders,
 } from "@/app/utils/stockUtils";
+import { revalidatePath } from "next/cache";
 
 export async function POST(request) {
   await dbConnect();
+
+
   let reqBody = await request.json();
 
   if (!reqBody.session) {
@@ -48,100 +54,100 @@ export async function POST(request) {
       { status: StatusCodes.UNAUTHORIZED }
     );
   }
-  if (reqBody.route === "createNewSku") {
-    try {
-      const {
-        productName,
-        skucode,
-        category,
-        subCategory,
-        shortDescription,
-        longDescription,
-        image,
-        imagePublicId,
-      } = reqBody.data;
+  // if (reqBody.route === "createNewSku") {
+  //   try {
+  //     const {
+  //       productName,
+  //       skucode,
+  //       category,
+  //       subCategory,
+  //       shortDescription,
+  //       longDescription,
+  //       image,
+  //       imagePublicId,
+  //     } = reqBody.data;
 
-      // Validate required fields
-      if (
-        !productName ||
-        !skucode ||
-        !category ||
-        !subCategory ||
-        !shortDescription ||
-        !longDescription ||
-        !image ||
-        !imagePublicId
-      ) {
-        return NextResponse.json(
-          { status: "fail", message: "Missing required fields" },
-          { status: StatusCodes.BAD_REQUEST }
-        );
-      }
+  //     // Validate required fields
+  //     if (
+  //       !productName ||
+  //       !skucode ||
+  //       !category ||
+  //       !subCategory ||
+  //       !shortDescription ||
+  //       !longDescription ||
+  //       !image ||
+  //       !imagePublicId
+  //     ) {
+  //       return NextResponse.json(
+  //         { status: "fail", message: "Missing required fields" },
+  //         { status: StatusCodes.BAD_REQUEST }
+  //       );
+  //     }
 
-      //check item already added with skucode
-      const isProductExist = await Product.findOne({ skucode });
-      if (isProductExist) {
-        return NextResponse.json(
-          { status: "fail", message: "Item already exists with this skucode! use another skucode" },
-          { status: StatusCodes.BAD_REQUEST }
-        );
-      }
+  //     //check item already added with skucode
+  //     const isProductExist = await Product.findOne({ skucode });
+  //     if (isProductExist) {
+  //       return NextResponse.json(
+  //         { status: "fail", message: "Item already exists with this skucode! use another skucode" },
+  //         { status: StatusCodes.BAD_REQUEST }
+  //       );
+  //     }
 
-      const isFirstProduct = (await Product.countDocuments()) === 0;
-      const series = await Series.findOne();
+  //     const isFirstProduct = (await Product.countDocuments()) === 0;
+  //     const series = await Series.findOne();
 
-      // create object to upload
-      const obj = {
-        productName,
-        category,
-        subCategory,
-        shortDescription,
-        longDescription,
-        image,
-        imagePublicId,
-        skucode,
-        productCode: isFirstProduct ? 1000 : series.productCode + 1,
-        status: "active",
-        approvals: {
-          initial: {
-            status: "approved",
-            approvedBy: "",
-            approvedAt: "",
-          },
-        },
-        createdBy: user._id,
-        createdByName: user.name,
-      };
+  //     // create object to upload
+  //     const obj = {
+  //       productName,
+  //       category,
+  //       subCategory,
+  //       shortDescription,
+  //       longDescription,
+  //       image,
+  //       imagePublicId,
+  //       skucode,
+  //       productCode: isFirstProduct ? 1000 : series.productCode + 1,
+  //       status: "active",
+  //       approvals: {
+  //         initial: {
+  //           status: "approved",
+  //           approvedBy: "",
+  //           approvedAt: "",
+  //         },
+  //       },
+  //       createdBy: user._id,
+  //       createdByName: user.name,
+  //     };
 
-      // create product series or update
-      await Series.updateOne({}, { $set: { productCode: obj.productCode } });
+  //     // create product series or update
+  //     await Series.updateOne({}, { $set: { productCode: obj.productCode } });
 
-      const product = await Product.create(obj);
+  //     const product = await Product.create(obj);
 
-      if (!product) {
-        return NextResponse.json(
-          { status: "fail", message: "unable to create product" },
-          { status: StatusCodes.BAD_REQUEST }
-        );
-      }
+  //     if (!product) {
+  //       return NextResponse.json(
+  //         { status: "fail", message: "unable to create product" },
+  //         { status: StatusCodes.BAD_REQUEST }
+  //       );
+  //     }
 
-      return NextResponse.json(
-        {
-          status: "success",
-          message: "Product created successfully",
-        },
-        { status: StatusCodes.OK }
-      );
-    } catch (e) {
-      return NextResponse.json(
-        {
-          status: "fail",
-          message: e.message || "An error occurred...",
-        },
-        { status: StatusCodes.BAD_REQUEST }
-      );
-    }
-  }
+  //     return NextResponse.json(
+  //       {
+  //         status: "success",
+  //         message: "Product created successfully",
+  //       },
+  //       { status: StatusCodes.OK }
+  //     );
+  //   } catch (e) {
+  //     return NextResponse.json(
+  //       {
+  //         status: "fail",
+  //         message: e.message || "An error occurred...",
+  //       },
+  //       { status: StatusCodes.BAD_REQUEST }
+  //     );
+  //   }
+  // }
   if (reqBody.route === "createNewSkus") {
     try {
       return NextResponse.json(

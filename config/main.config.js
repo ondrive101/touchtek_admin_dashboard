@@ -74,14 +74,18 @@ export const editUser_SuperAdmin = async (id,data,session) => {
 
 
 //by inventory
-export const createNewSku_Inventory = async (data,session) => {
+export const createNewSku_Inventory = async (formData,session) => {
   try {
-
-
-    const response = await api.post("/inventory/stock", {
-      route: "createNewSku",  
-      data,
-      session
+    const payload = new FormData();
+    for (const [key, value] of formData.entries()) {
+      payload.append(key, value);
+    }
+    payload.append("route", "createNewSku");
+    payload.append("session", JSON.stringify(session));
+  
+    console.log("Test response:", payload);
+    const response = await api.post("/inventory/stock/image", payload, {
+      headers: { "Content-Type": "multipart/form-data" },
     });
 
     return response.data;
@@ -387,15 +391,27 @@ export const deletePurchaseOrder_Inventory_Purchase = async (id,session) => {
 
 
 //by sales->customers->add-customer
-export const createCustomer_Sales = async (data,session) => {
+export const createCustomer_Sales = async (formData,session) => {
   try {
 
-
-    const response = await api.post("/sales/customers", {
-      route: "createCustomer",  
-      data,
-      session
+    const payload = new FormData();
+    for (const [key, value] of formData.entries()) {
+      payload.append(key, value);
+    }
+    payload.append("route", "createCustomer");
+    payload.append("session", JSON.stringify(session));
+  
+    console.log("Test response:", payload);
+    const response = await api.post("/sales/customers/image", payload, {
+      headers: { "Content-Type": "multipart/form-data" },
     });
+
+
+    // const response = await api.post("/sales/customers", {
+    //   route: "createCustomer",  
+    //   data,
+    //   session
+    // });
 
     return response.data;
   } catch (error) {
