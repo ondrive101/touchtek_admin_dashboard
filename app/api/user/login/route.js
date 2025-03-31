@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { StatusCodes } from "http-status-codes";
 import dbConnect from "@/lib/mongoose";
 import User from "@/lib/models/User";
-
+import avatar3 from "@/public/images/avatar/avatar-6.jpg";
 import { comparePassword } from "@/lib/utils/password";
 
 export async function POST(request, response) {
@@ -48,6 +48,7 @@ export async function POST(request, response) {
           id: user.userID,
           name: user.name,
           email: user.email,
+          image:avatar3,
           role: user.role,
         },
       },

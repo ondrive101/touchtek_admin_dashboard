@@ -2050,6 +2050,77 @@ export const menusConfig = {
         icon: DashBoard,
         href: "/super/dashboard",
       },
+      {
+        title: "Multi Level",
+        icon: MenuBar,
+        child: [
+         {
+            title: "Inventory",
+            multi_menu: [
+              {
+                title: "Dashboard",
+                href: "#",
+              },
+              {
+                title: "Stock",
+                href: "#",
+              },
+              {
+                title: "Purchase Orders",
+                href: "#",
+              },
+              {
+                title: "Sales Orders",
+                href: "#",
+              },
+            ],
+          },
+          {
+            title: "Purchase",
+            multi_menu: [
+              {
+                title: "Dashboard",
+                href: "#",
+              },
+              {
+                title: "Vendors",
+                href: "#",
+              },
+              {
+                title: "Purchase Orders",
+                href: "#",
+              },
+            ],
+          },
+          {
+            title: "Sales",
+            multi_menu: [
+              {
+                title: "Dashboard",
+                href: "#",
+              },
+              {
+                title: "Customers",
+                href: "#",
+              },
+              {
+                title: "Sales Orders",
+                href: "#",
+              },
+            ],
+          },
+          {
+            title: "CRM",
+            multi_menu: [
+              {
+                title: "Dashboard",
+                href: "#",
+              },
+         
+            ],
+          },
+        ],
+      },
 
       {
         isHeader: true,
@@ -2190,49 +2261,8 @@ export const menusConfig = {
           },
         ],
       },
-      {
-        isHeader: true,
-        title: "Manage",
-      },
-      {
-        title: "Users Management",
-        icon: Messages,
-        href: "/inventory/dummy7",
-      },
-      {
-        title: "Product Management",
-        icon: Messages,
-        href: "/inventory/dummy1",
-      },
-      {
-        title: "Stock Management",
-        icon: Messages,
-        href: "/inventory/dummy2",
-      },
-      {
-        title: "Supplier Management",
-        icon: Messages,
-        href: "/inventory/dummy3",
-      },
-      {
-        isHeader: true,
-        title: "Transaction",
-      },
-      {
-        title: "Order Tracking",
-        icon: Messages,
-        href: "/inventory/dummy4",
-      },
-      {
-        title: "Alert and Notification",
-        icon: Messages,
-        href: "/inventory/dummy5",
-      },
-      {
-        title: "Reports and Analysis",
-        icon: Files,
-        href: "/inventory/dummy6",
-      },
+    
+
       {
         isHeader: true,
         title: "Application",
@@ -2273,50 +2303,7 @@ export const menusConfig = {
         href: "/purchase/orders",
       },
 
-      {
-        isHeader: true,
-        title: "Manage",
-      },
-      {
-        title: "Users Management",
-        icon: Messages,
-        href: "/purchase/dummy7",
-      },
-      {
-        title: "Product Management",
-        icon: Messages,
-        href: "/purchase/dummy1",
-      },
-      {
-        title: "Stock Management",
-        icon: Messages,
-        href: "/purchase/dummy2",
-      },
-      {
-        title: "Supplier Management",
-        icon: Messages,
-        href: "/purchase/dummy3",
-      },
-      {
-        isHeader: true,
-        title: "Transaction",
-      },
-      {
-        title: "Order Tracking",
-        icon: Messages,
-        href: "/purchase/dummy4",
-      },
-      {
-        title: "Alert and Notification",
-        icon: Messages,
-        href: "/purchase/dummy5",
-      },
-      {
-        title: "Reports and Analysis",
-        icon: Files,
-        href: "/purchase/dummy6",
-      },
-      {
+    {
         isHeader: true,
         title: "Application",
       },
@@ -2361,51 +2348,7 @@ export const menusConfig = {
         icon: Messages,
         href: "/sales/orders/outward",
       },
-
-      {
-        isHeader: true,
-        title: "Manage",
-      },
-      {
-        title: "Users Management",
-        icon: Messages,
-        href: "/sales/dummy7",
-      },
-      {
-        title: "Product Management",
-        icon: Messages,
-        href: "/sales/dummy1",
-      },
-      {
-        title: "Stock Management",
-        icon: Messages,
-        href: "/sales/dummy2",
-      },
-      {
-        title: "Supplier Management",
-        icon: Messages,
-        href: "/sales/dummy3",
-      },
-      {
-        isHeader: true,
-        title: "Transaction",
-      },
-      {
-        title: "Order Tracking",
-        icon: Messages,
-        href: "/sales/dummy4",
-      },
-      {
-        title: "Alert and Notification",
-        icon: Messages,
-        href: "/sales/dummy5",
-      },
-      {
-        title: "Reports and Analysis",
-        icon: Files,
-        href: "/sales/dummy6",
-      },
-      {
+   {
         isHeader: true,
         title: "Application",
       },

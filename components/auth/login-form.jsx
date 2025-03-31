@@ -13,7 +13,7 @@ import { cn } from "@/lib/utils";
 import Link from "next/link";
 import { Icon } from "@iconify/react";
 import { Checkbox } from "@/components/ui/checkbox";
-import { SiteLogo } from "@/components/svg";
+import { SiteLogo,TouchtekLogo } from "@/components/svg";
 import { useMediaQuery } from "@/hooks/use-media-query";
 import { useRouter } from "next/navigation";
 import { getSession, signIn} from "next-auth/react";
@@ -26,8 +26,11 @@ const schema = z.object({
 const LogInForm = () => {
   const [isPending, startTransition] = React.useTransition();
   const [passwordType, setPasswordType] = React.useState("password");
+  const isDesktop2xl = useMediaQuery("(max-width: 1530px)");
 
   const router = useRouter();
+
+
   const togglePasswordType = () => {
     if (passwordType === "text") {
       setPasswordType("password");
@@ -35,6 +38,8 @@ const LogInForm = () => {
       setPasswordType("text");
     }
   };
+
+
   const {
     register,
     handleSubmit,
@@ -47,7 +52,7 @@ const LogInForm = () => {
   const [isVisible, setIsVisible] = React.useState(false);
 
   const toggleVisibility = () => setIsVisible(!isVisible);
-  const isDesktop2xl = useMediaQuery("(max-width: 1530px)");
+  
 
   const onSubmit = (data) => {
     startTransition(async () => {
@@ -71,31 +76,43 @@ const LogInForm = () => {
           (session !== null || session !== undefined) &&
           session?.user.role === "superadmin"
         ) {
-          router.replace("/super/dashboard");
+          window.location.assign("/super/dashboard");
+          reset();
         }
         if (
           (session !== null || session !== undefined) &&
           session?.user.role === "admin"
         ) {
-          router.replace("/admin/dashboard");
+          window.location.assign("/admin/dashboard");
+          reset();
         }
         if (
           (session !== null || session !== undefined) &&
           session?.user.role === "inventory"
         ) {
-          router.replace("/inventory/dashboard");
+          window.location.assign("/inventory/dashboard");
+          reset();
         }
         if (
           (session !== null || session !== undefined) &&
           session?.user.role === "purchase"
         ) {
-          router.replace("/purchase/dashboard");
+          window.location.assign("/purchase/dashboard");
+          reset();
         }
         if (
           (session !== null || session !== undefined) &&
           session?.user.role === "sales"
         ) {
-          router.replace("/sales/dashboard");
+          window.location.assign("/sales/dashboard");
+          reset();
+        }
+        if (
+          (session !== null || session !== undefined) &&
+          session?.user.role === "crm"
+        ) {
+          window.location.assign("/crm/dashboard");
+          reset();
         }
       }
     });
@@ -103,7 +120,7 @@ const LogInForm = () => {
   return (
     <div className="w-full ">
       <Link href="/dashboard" className="inline-block">
-        <SiteLogo className="h-10 w-10 2xl:h-14 2xl:w-14 text-primary" />
+        <TouchtekLogo className="h-16 w-32 2xl:w-40 2xl:h-16 text-primary" />
       </Link>
       <div className="2xl:mt-8 mt-6 2xl:text-3xl text-2xl font-bold text-default-900">
         Hey, Hello Touchtek Team 👋
@@ -199,7 +216,7 @@ const LogInForm = () => {
               Remember me
             </Label>
           </div>
-          <Link href="/auth/forgot" className="flex-none text-sm text-primary">
+          <Link href="#" className="flex-none text-sm text-primary">
             Forget Password?
           </Link>
         </div>
