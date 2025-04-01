@@ -2063,7 +2063,7 @@ export const menusConfig = {
               },
               {
                 title: "Stock",
-                href: "#",
+                href: "/super/multi-level/inventory/stock/main",
               },
               {
                 title: "Purchase Orders",
