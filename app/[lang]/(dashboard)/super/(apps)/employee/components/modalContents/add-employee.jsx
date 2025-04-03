@@ -25,7 +25,6 @@ import { Icon } from "@iconify/react";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import img1 from "@/public/images/all-img/headphone-2.png";
 import {
   Select,
   SelectContent,
@@ -34,7 +33,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { createNewSku_Inventory } from "@/action/superadmin/controller";
+import { createEmployee } from "@/action/superadmin/controller";
 
 import {
   Card,
@@ -127,25 +126,22 @@ const AddItem = ({ session }) => {
         formDataObj.append(key, formData[key]);
       });
       console.log(formDataObj);
-      console.log(formData );
+      console.log(formData);
 
-      // const response = await createNewSku_Inventory(formDataObj, session);
+      const response = await createEmployee(formDataObj, session);
 
-      // if (response.status === "success") {
-      //   toast.success("item created successfully", {
-      //     autoClose: 1000,
-      //   });
-      //   setFormData({});
-      //   setPreviewImage(null);
-      //   setLoading(false);
-      //   setShowModal(false);
-      // }
-      // if (response.status === "fail") {
-      //   toast.error(response.message, {
-      //     autoClose: 1000,
-      //   });
-      //   setLoading(false);
-      // }
+      if (response.status === "success") {
+        toast.success("Employee created successfully", {
+          autoClose: 1000,
+        });
+        // handleClose();
+      }
+      if (response.status === "fail") {
+        toast.error(response.message, {
+          autoClose: 1000,
+        });
+        setLoading(false);
+      }
     } catch (error) {
       console.log(error);
       setLoading(false);
@@ -221,6 +217,36 @@ const AddItem = ({ session }) => {
                               />
                             </div>
                             <div>
+                              <Label className="mb-2 font-medium">Employee Code</Label>
+                              <div className="flex gap-2">
+                                <Input
+                                  type="text"
+                                  placeholder="Employee Code"
+                                  size="lg"
+                                  variant="flat"
+                                  name="employeeCode"
+                                  id="employeeCode"
+                                  value={formData?.employeeCode || ""}
+                                  onChange={(data) =>
+                                    handleInputChange(
+                                      "employeeCode",
+                                      data.target.value,
+                                      "input"
+                                    )
+                                  }
+                                  className="rounded-md border-default-200 focus:border-primary"
+                                />
+                                <Button
+                                  type="button"
+                                  variant="soft"
+                                  className="rounded-md bg-primary/10 text-primary hover:bg-primary/20"
+                                  onClick={generatEmployeeCode}
+                                >
+                                  Generate
+                                </Button>
+                              </div>
+                            </div>
+                            <div>
                               <Label className="mb-2 font-medium">Email</Label>
                               <Input
                                 type="email"
@@ -260,36 +286,7 @@ const AddItem = ({ session }) => {
                                 className="rounded-md border-default-200 focus:border-primary"
                               />
                             </div>
-                            <div>
-                              <Label className="mb-2 font-medium">Employee Code</Label>
-                              <div className="flex gap-2">
-                                <Input
-                                  type="text"
-                                  placeholder="Employee Code"
-                                  size="lg"
-                                  variant="flat"
-                                  name="employeeCode"
-                                  id="employeeCode"
-                                  value={formData?.employeeCode || ""}
-                                  onChange={(data) =>
-                                    handleInputChange(
-                                      "employeeCode",
-                                      data.target.value,
-                                      "input"
-                                    )
-                                  }
-                                  className="rounded-md border-default-200 focus:border-primary"
-                                />
-                                <Button
-                                  type="button"
-                                  variant="soft"
-                                  className="rounded-md bg-primary/10 text-primary hover:bg-primary/20"
-                                  onClick={generatEmployeeCode}
-                                >
-                                  Generate
-                                </Button>
-                              </div>
-                            </div>
+                          
                             <div>
                               <Label className="mb-2 font-medium">Department</Label>
                               <Select

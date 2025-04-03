@@ -3,9 +3,11 @@ import { StatusCodes } from "http-status-codes";
 import dbConnect from "@/lib/mongoose";
 import User from "@/lib/models/User";
 import Product from "@/lib/models/Product";
+import Employee from "@/lib/models/Employee";
 import Series from "@/lib/models/Series";
 import { v2 as cloudinary } from "cloudinary";
 import streamifier from "streamifier";
+
 
 // Configure Cloudinary
 cloudinary.config({
@@ -51,6 +53,7 @@ export async function POST(request) {
   try {
     console.log('called in server api')
     await dbConnect();
+  
     const contentType = request.headers.get("content-type") || "";
     console.log("Content-Type:", contentType);
 
@@ -62,6 +65,7 @@ export async function POST(request) {
         { status: StatusCodes.UNSUPPORTED_MEDIA_TYPE }
       );
     }
+
 
     // Attempt to parse FormData with additional debugging
     let formData;
@@ -76,9 +80,6 @@ export async function POST(request) {
 
 
     if (contentType.includes("multipart/form-data")) {
-      // Parse multipart/form-data
-      // const formData = await request.formData();
-
       console.log("FormData:", formData);
       const fields = {};
       const files = {};
@@ -111,7 +112,7 @@ export async function POST(request) {
         }
       }
 
-      const { route, session: sessionString, ...rest } = fields;
+      const { route, folder, session: sessionString, ...rest } = fields;
 
       // Validate route
       if (!route) {
@@ -139,7 +140,7 @@ export async function POST(request) {
         );
       }
 
-      const sessionValidation = await validateSession(session);
+      const sessionValidation = await validateSession(session, "superadmin");
       // Check session validation
       if (!sessionValidation.valid) {
         return NextResponse.json(
@@ -164,7 +165,7 @@ export async function POST(request) {
       };
 
       // Upload file to Cloudinary
-      const options = { folder: "inventory_images" };
+      const options = { folder: folder + "_images" };
       const result = await uploadToCloudinary(files.image.buffer, options);
       data.image = result.url;
       data.imagePublicId = result.public_id;
@@ -258,9 +259,10 @@ export async function POST(request) {
         );
       }
       if (route === "createEmployee") {
+        console.log('data in route', data);
 
-        //check item already added with skucode
-        const isExist = await Employee.findOne({ email });
+        //check item already added with email
+        const isExist = await Employee.findOne({ email: data.email });
         if (isExist) {
           return NextResponse.json(
             {
@@ -271,21 +273,28 @@ export async function POST(request) {
             { status: StatusCodes.BAD_REQUEST }
           );
         }
+         //check item already added with email
+         const isExistCode = await Employee.findOne({ employeeCode: data.employeeCode });
+         if (isExistCode) {
+           return NextResponse.json(
+             {
+               status: "fail",
+               message:
+                 "Employee already exists with this employee code! use another employee code",
+             },
+             { status: StatusCodes.BAD_REQUEST }
+           );
+         }
 
-        const isFirstProduct = (await Product.countDocuments()) === 0;
+        
+
+        const isFirstEmployee = (await Employee.countDocuments()) === 0;
         const series = await Series.findOne();
 
         // create object to upload
         const obj = {
-          productName,
-          category,
-          subCategory,
-          shortDescription,
-          longDescription,
-          image,
-          imagePublicId,
-          skucode,
-          productCode: isFirstProduct ? 1000 : series.productCode + 1,
+          ...data,
+          empCode: isFirstEmployee ? 1 : series.empCode + 1,
           status: "active",
           approvals: {
             initial: {
@@ -299,20 +308,20 @@ export async function POST(request) {
         };
 
         // create product series or update
-        await Series.updateOne({}, { $set: { productCode: obj.productCode } });
+        await Series.updateOne({}, { $set: { empCode: obj.empCode } });
 
-        const product = await Product.create(obj);
+        const employee = await Employee.create(obj);
 
-        if (!product) {
+        if (!employee) {
           return NextResponse.json(
-            { status: "fail", message: "unable to create product" },
+            { status: "fail", message: "unable to create employee" },
             { status: StatusCodes.BAD_REQUEST }
           );
         }
         return NextResponse.json(
           {
             status: "success",
-            message: "Product created successfully",
+            message: "Employee created successfully",
           },
           { status: StatusCodes.OK }
         );

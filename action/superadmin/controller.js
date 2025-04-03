@@ -12,6 +12,7 @@ export async function createNewSku_Inventory(formData, session) {
           payload.append(key, value);
         }
         payload.append("route", "createNewSku");
+        payload.append("folder", "inventory");
         payload.append("session", JSON.stringify(session));
       
         console.log("Test response:", payload);
@@ -89,6 +90,7 @@ export async function createEmployee(formData,session) {
       payload.append(key, value);
     }
     payload.append("route", "createEmployee");
+    payload.append("folder", "employee");
     payload.append("session", JSON.stringify(session));
   
     console.log("Payload action", payload);
@@ -99,6 +101,6 @@ export async function createEmployee(formData,session) {
     return response.data;
   } catch (error) {
     console.error("Error creating employee:", error);
-    return { status: "fail", success: false, message: error.message || error.response.data.message || error.response.data.error || "Something went wrong! CODE:103" };
+    return { status: "fail", success: false, message: error.response.data.message || error.message || error.response.data.error || "Something went wrong! CODE:103" };
   }
 }
