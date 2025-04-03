@@ -28,6 +28,7 @@ import { ModalComponent } from "@/components/ui/modalBox";
 import { Button } from "@/components/ui/button";
 import DeleteConfirmationDialog from "@/components/delete-confirmation-dialog";
 import ViewProduct from "./modalContents/viewProduct";
+import { deleteProduct_Inventory } from "@/action/superadmin/controller";
 import AddItem from "./modalContents/add-item";
 import {
   DropdownMenu,
@@ -167,10 +168,7 @@ export function BasicDataTable({ productList, session }) {
        
         return (
           <div className="flex gap-3  justify-end">
-
-
-            {/* <ViewProduct product={row?.original} session={session}/> */}
-            <Link href={`./stock/view-product/${row?.original?._id}`}>
+            <Link href={`./view-product/${row?.original?._id}`}>
               <Button
                 size="icon"
                 variant="soft"
@@ -184,19 +182,6 @@ export function BasicDataTable({ productList, session }) {
                 <Icon icon="heroicons:eye" className="h-4 w-4" />
               </Button>
             </Link>
-            <Button
-              size="icon"
-              variant="soft"
-              className=" h-7 w-7"
-              onClick={() => {
-                setClickedButton("edit");
-                setShowModal(true);
-                setSelectedRow(row?.original);
-              }}
-            >
-              <Icon icon="heroicons:pencil" className="h-4 w-4" />
-            </Button>
-
             <Button
               size="icon"
               variant="soft"
@@ -243,6 +228,32 @@ export function BasicDataTable({ productList, session }) {
 
   const handleSubmit = async () => {
     console.log("called handlesubmit");
+    if (clickedButton === "Delete") {
+      try {
+        setLoading(true);
+        const response = await deleteProduct_Inventory(
+          selectedRow._id,
+          session
+        );
+        if (response.status === "success") {
+          toast.success("Product deleted successfully", {
+            autoClose: 1000,
+          });
+          handleClose();
+        }
+        if (response.status === "fail") {
+          toast.error(response.message, {
+            autoClose: 1000,
+          });
+          setLoading(false);
+        }
+      } catch (error) {
+        console.log(error);
+        toast.error(error.response.data.msg, {
+          autoClose: 1000,
+        });
+      }
+    }
   };
 
   const table = useReactTable({

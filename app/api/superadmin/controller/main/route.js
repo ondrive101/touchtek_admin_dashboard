@@ -2,11 +2,49 @@ import { NextResponse, NextRequest } from "next/server";
 import { StatusCodes } from "http-status-codes";
 import dbConnect from "@/lib/mongoose";
 import User from "@/lib/models/User";
+import Product from "@/lib/models/Product";
 import { hashPassword } from "@/lib/utils/password";
 import Series from "@/lib/models/Series";
+import PurchaseOrders from "@/lib/models/PurchaseOrders";
+import multer from "multer";
+import { v2 as cloudinary } from "cloudinary";
+import streamifier from "streamifier";
+import Sales from "@/lib/models/Sales";
+import {
+  processPurchaseOrders,
+  processSalesOrders,
+  processReturnOrders,
+} from "@/app/utils/stockUtils";
+import { revalidatePath } from "next/cache";
 
-export async function POST(request, response) {
+
+// Session validation function
+const validateSession = async (session,role) => {
+  console.log("Validating session...");
+  if (!session || !session.user || !session.user.id) {
+    console.log("Invalid session");
+    return { valid: false, stage: "sv1", message: "Unauthorized, please login" };
+  }
+
+  const user = await User.findOne({ userID: session.user.id });
+  if (!user) {
+    console.log("User not found");
+    return { valid: false, stage: "sv2", message: "Unauthorized, please login" };
+  }
+
+  if (user.role !== role) {
+    console.log("Role mismatch");
+    return { valid: false, stage: "sv3", message: "Unauthorized, please login" };
+  }
+
+console.log("Session validated successfully");
+  return { valid: true, user };
+};
+
+export async function POST(request) {
   await dbConnect();
+
+
   let reqBody = await request.json();
 
   if (!reqBody.session) {
@@ -18,47 +56,97 @@ export async function POST(request, response) {
       { status: StatusCodes.UNAUTHORIZED }
     );
   }
-  //destruction session
-  const { id } = reqBody.session.user;
 
-  const user = await User.findOne({ userID: id });
-  if (!user) {
+  const sessionValidation = await validateSession(reqBody.session,"superadmin");
+
+   // Check session validation
+   if (!sessionValidation.valid) {
+    console.log("Invalid session",sessionValidation);
     return NextResponse.json(
-      {
-        status: "fail",
-        message: "Unauthorized, please login",
-      },
+      { status: "fail", message: sessionValidation.message },
       { status: StatusCodes.UNAUTHORIZED }
     );
   }
-  if(user.role !== "superadmin"){   
-    return NextResponse.json(
-      {
-        status: "fail",
-        message: "Unauthorized, please login",
-      },
-      { status: StatusCodes.UNAUTHORIZED }
-    );
-  }
+  const user = sessionValidation.user;
 
-  if (reqBody.route === "getUsersList") {
+  if (reqBody.route === "createNewSkus") {
     try {
-      const userList = await User.find({}).sort({
+      return NextResponse.json(
+        {
+          status: "success",
+          message: "return successfully",
+        },
+        { status: StatusCodes.OK }
+      );
+    } catch (e) {
+      return NextResponse.json(
+        {
+          status: "fail",
+          message: e.message || "An error occurred...",
+        },
+        { status: StatusCodes.BAD_REQUEST }
+      );
+    }
+  }
+  // --multi-level--inventory--stock
+  if (reqBody.route === "getProductList") {
+    console.log("Fetching product list...");
+    try {
+      const List = await Product.find({}).sort({
         createdAt: -1,
       });
 
-      // // remove some field from userList
-      const filteredUserList = userList.map((user) => {
-        const { password, ...rest } = user.toObject();
-        return rest;
-      });
-  
+      console.log("Product list fetched successfully:",List.length);
 
-   
+      // Use Promise.all to await all asynchronous operations inside map
+      const list = await Promise.all(
+        List.map(async (product) => {
+          // Initialize main and returns objects to track stock and return data
+          const main = {
+            quantity: 0,
+            amount: 0,
+            rate: 0,
+            orders: [],
+          };
+
+          const returns = {
+            quantity: 0,
+            amount: 0,
+            rate: 0,
+            orders: [],
+          };
+
+          // Query Purchase Orders
+          const purchaseOrders = await PurchaseOrders.find({
+            "items.itemCode": product.productCode,
+            status: "received",
+          });
+
+          // Query Sales Orders
+          const salesOrders = await Sales.find({
+            "initial.data.items.productCode": product.productCode,
+          });
+
+          // Use utils to process orders
+          processPurchaseOrders(purchaseOrders, product, main);
+          processSalesOrders(salesOrders, product, main);
+          processReturnOrders(salesOrders, product, main, returns);
+
+          // Return the final structured object for the product
+          return {
+            ...product._doc,
+            main, // Include main stock details
+            returns, // Include return details
+          };
+        })
+      );
+
+      console.log("Product list processed successfully:", list.length);
+      
       return NextResponse.json({
         status: "success",
         message: "return successfully",
-        data: filteredUserList,
+        data: list,
       });
     } catch (e) {
       return NextResponse.json(
@@ -70,51 +158,61 @@ export async function POST(request, response) {
       );
     }
   }
-  if (reqBody.route === "createUser") {
+  if (reqBody.route === "getProductBy_Id") {
     try {
-      const { name, email, password, role } = reqBody.data;
+      const product = await Product.findOne({ _id: reqBody.id });
 
-      // Validate required fields
-      if (!name || !email || !password || !role) {
-        return NextResponse.json(
-          { message: "Missing required fields" },
-          { status: StatusCodes.BAD_REQUEST } 
-        );
-      }
-      //Check Email Already Register
-      const isEmailExist = await User.findOne({ email });
-      if (isEmailExist) {
-        return NextResponse.json(
-          { message: "Email already exist" },
-          { status: StatusCodes.BAD_REQUEST } 
-        );
-      }
-  
-      const hashedPassword = await hashPassword(password);
-      if (!hashedPassword) {
-        throw new Error("Failed to hash password");
-      }
-      reqBody.data.password = hashedPassword;
-
-      const series = await Series.findOne();
-      reqBody.data.userID = series.userSeries + 1;
-      reqBody.data.status = "active";
-
-      await Series.updateOne({}, { $set: { userSeries: reqBody.data.userID } });
-      const user = await User.create(reqBody.data);
-      if (!user) {
+      if (!product) {
         return NextResponse.json(
           {
             status: "fail",
-            message: "Failed to create user",
+            message: "Product not found",
           },
-          { status: StatusCodes.BAD_REQUEST }
+          { status: StatusCodes.NOT_FOUND }
         );
       }
+
+      // Query Purchase Orders
+      const purchaseOrders = await PurchaseOrders.find({
+        "items.itemCode": product.productCode,
+        status: "received",
+      });
+
+      // Query Sales Orders
+      const salesOrders = await Sales.find({
+        "initial.data.items.productCode": product.productCode,
+      });
+
+      // Initialize main and returns objects to track stock and return data
+      const main = {
+        quantity: 0,
+        amount: 0,
+        rate: 0,
+        orders: [],
+      };
+
+      const returns = {
+        quantity: 0,
+        amount: 0,
+        rate: 0,
+        orders: [],
+      };
+
+      // Use utils to process orders
+      processPurchaseOrders(purchaseOrders, product, main);
+      processSalesOrders(salesOrders, product, main);
+      processReturnOrders(salesOrders, product, main, returns);
 
       return NextResponse.json({
         status: "success",
         message: "return successfully",
+        data: {
+          product,
+          main,
+          returns,
+          purchaseOrders,
+          salesOrders,
+        },
       });
     } catch (e) {
       return NextResponse.json(
@@ -126,14 +224,15 @@ export async function POST(request, response) {
       );
     }
   }
-  if (reqBody.route === "deleteUser") {
+  // --multi-level--inventory--stock
+  if (reqBody.route === "deleteProduct") {
     try {
-      const removeUser = await User.findByIdAndDelete(reqBody.id);
-      if (!removeUser) {
+      const remove = await Product.findByIdAndDelete(reqBody.id);
+      if (!remove) {
         return NextResponse.json(
           {
             status: "fail",
-            message: "user not found",
+            message: "product not found",
           },
           { status: StatusCodes.NOT_FOUND }
         );
@@ -142,47 +241,6 @@ export async function POST(request, response) {
       return NextResponse.json({
         status: "success",
         message: "deleted successfully",
-      });
-    } catch (e) {
-      return NextResponse.json(
-        {
-          status: "fail",
-          message: e.message || "An error occurred...",
-        },
-        { status: StatusCodes.BAD_REQUEST }
-      );
-    }
-  }
-  if (reqBody.route === "editUser") {
-    try {
-
-if(reqBody.data.password){
-  const hashedPassword = await hashPassword(reqBody.data.password);
-  if (!hashedPassword) {
-    return NextResponse.json(
-      {
-        status: "fail",
-        message: "Failed to hash password",
-      },
-      { status: StatusCodes.BAD_REQUEST }
-    );
-  }
-  reqBody.data.password = hashedPassword;
-}
-
-
-
-
-      const updated = await User.findOneAndUpdate(
-        { _id: reqBody.id },
-        { $set: { ...reqBody.data } },
-        {
-          new: true,
-        }
-      );
-     return NextResponse.json({
-        status: "success",
-        message: "updated successfully",
       });
     } catch (e) {
       return NextResponse.json(

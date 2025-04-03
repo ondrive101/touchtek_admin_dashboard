@@ -30,7 +30,7 @@ const uploadToCloudinary = (buffer, options) => {
 };
 
 // Session validation function
-const validateSession = async (session) => {
+const validateSession = async (session,role) => {
   if (!session || !session.user || !session.user.id) {
     return { valid: false, message: "Unauthorized, please login" };
   }
@@ -40,7 +40,7 @@ const validateSession = async (session) => {
     return { valid: false, message: "Unauthorized, please login" };
   }
 
-  if (user.role !== "superadmin") {
+  if (user.role !== role) {
     return { valid: false, message: "Unauthorized, please login" };
   }
 
@@ -207,6 +207,66 @@ export async function POST(request) {
               status: "fail",
               message:
                 "Item already exists with this skucode! use another skucode",
+            },
+            { status: StatusCodes.BAD_REQUEST }
+          );
+        }
+
+        const isFirstProduct = (await Product.countDocuments()) === 0;
+        const series = await Series.findOne();
+
+        // create object to upload
+        const obj = {
+          productName,
+          category,
+          subCategory,
+          shortDescription,
+          longDescription,
+          image,
+          imagePublicId,
+          skucode,
+          productCode: isFirstProduct ? 1000 : series.productCode + 1,
+          status: "active",
+          approvals: {
+            initial: {
+              status: "approved",
+              approvedBy: "",
+              approvedAt: "",
+            },
+          },
+          createdBy: sessionValidation.user._id,
+          createdByName: sessionValidation.user.name,
+        };
+
+        // create product series or update
+        await Series.updateOne({}, { $set: { productCode: obj.productCode } });
+
+        const product = await Product.create(obj);
+
+        if (!product) {
+          return NextResponse.json(
+            { status: "fail", message: "unable to create product" },
+            { status: StatusCodes.BAD_REQUEST }
+          );
+        }
+        return NextResponse.json(
+          {
+            status: "success",
+            message: "Product created successfully",
+          },
+          { status: StatusCodes.OK }
+        );
+      }
+      if (route === "createEmployee") {
+
+        //check item already added with skucode
+        const isExist = await Employee.findOne({ email });
+        if (isExist) {
+          return NextResponse.json(
+            {
+              status: "fail",
+              message:
+                "Employee already exists with this email! use another email",
             },
             { status: StatusCodes.BAD_REQUEST }
           );

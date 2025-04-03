@@ -166,7 +166,7 @@ const AddItem = ({ session }) => {
       </DialogTrigger>
 
       {showModal && (
-        <DialogContent size="5xl">
+        <DialogContent size="4xl">
           <DialogHeader>
             <div className="flex items-center gap-3 p-2">
               <div className="h-12 w-12 rounded-sm border border-border grid place-content-center">
@@ -189,7 +189,7 @@ const AddItem = ({ session }) => {
           <div className="invoice-wrapper mt-6 ">
             <div className="grid grid-cols-12 gap-6">
               <Card className="col-span-12 xl:col-span-12  p-2">
-                <ScrollArea className="h-[600px]">
+                <ScrollArea className="h-[500px]">
                 <CardContent>
                   <div className="flex flex-wrap gap-4">
                     <div className="flex-1 min-w-[250px]">

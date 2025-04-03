@@ -10,8 +10,10 @@ import {
   Graph,
   ClipBoard,
   Cart,
+  User,
   Envelope,
   Messages,
+  UserPlus,
   Monitor,
   ListFill,
   Calendar,
@@ -2051,69 +2053,69 @@ export const menusConfig = {
         href: "/super/dashboard",
       },
       {
-        title: "Multi Level",
+        title: "Departments",
         icon: MenuBar,
         child: [
          {
             title: "Inventory",
             multi_menu: [
-              {
-                title: "Dashboard",
-                href: "#",
-              },
+              // {
+              //   title: "Dashboard",
+              //   href: "#",
+              // },
               {
                 title: "Stock",
                 href: "/super/multi-level/inventory/stock/main",
               },
-              {
-                title: "Purchase Orders",
-                href: "#",
-              },
-              {
-                title: "Sales Orders",
-                href: "#",
-              },
+              // {
+              //   title: "Purchase Orders",
+              //   href: "#",
+              // },
+              // {
+              //   title: "Sales Orders",
+              //   href: "#",
+              // },
             ],
           },
           {
             title: "Purchase",
             multi_menu: [
-              {
-                title: "Dashboard",
-                href: "#",
-              },
+              // {
+              //   title: "Dashboard",
+              //   href: "#",
+              // },
               {
                 title: "Vendors",
                 href: "#",
               },
-              {
-                title: "Purchase Orders",
-                href: "#",
-              },
+              // {
+              //   title: "Purchase Orders",
+              //   href: "#",
+              // },
             ],
           },
           {
             title: "Sales",
             multi_menu: [
-              {
-                title: "Dashboard",
-                href: "#",
-              },
+              // {
+              //   title: "Dashboard",
+              //   href: "#",
+              // },
               {
                 title: "Customers",
                 href: "#",
               },
-              {
-                title: "Sales Orders",
-                href: "#",
-              },
+              // {
+              //   title: "Sales Orders",
+              //   href: "#",
+              // },
             ],
           },
           {
             title: "CRM",
             multi_menu: [
               {
-                title: "Dashboard",
+                title: "Orders",
                 href: "#",
               },
          
@@ -2127,41 +2129,41 @@ export const menusConfig = {
         title: "Manage",
       },
       {
-        title: "Users Management",
-        icon: Messages,
+        title: "Users",
+        icon: User,
         href: "/super/users",
       },
       {
-        title: "Product Management",
-        icon: Messages,
-        href: "/super/dummy1",
+        title: "Employees",
+        icon: UserPlus,
+        href: "/super/employee",
       },
-      {
-        title: "Stock Management",
-        icon: Messages,
-        href: "/super/dummy2",
-      },
-      {
-        title: "Supplier Management",
-        icon: Messages,
-        href: "/super/dummy3",
-      },
+      // {
+      //   title: "Stock Management",
+      //   icon: Messages,
+      //   href: "/super/dummy2",
+      // },
+      // {
+      //   title: "Supplier Management",
+      //   icon: Messages,
+      //   href: "/super/dummy3",
+      // },
       {
         isHeader: true,
-        title: "Transaction",
+        title: "Analysis",
       },
+      // {
+      //   title: "Order Tracking",
+      //   icon: Messages,
+      //   href: "/super/dummy4",
+      // },
+      // {
+      //   title: "Alert and Notification",
+      //   icon: Messages,
+      //   href: "/super/dummy5",
+      // },
       {
-        title: "Order Tracking",
-        icon: Messages,
-        href: "/super/dummy4",
-      },
-      {
-        title: "Alert and Notification",
-        icon: Messages,
-        href: "/super/dummy5",
-      },
-      {
-        title: "Reports and Analysis",
+        title: "360 Report",
         icon: Files,
         href: "/super/dummy6",
       },
