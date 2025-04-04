@@ -32,7 +32,8 @@ const TableBodyPagination = ({ table, columns }) => {
   return (
     <>
       <div className="overflow-x-auto">
-        <Table>
+        
+        <Table className="overflow-y-auto">
           <TableHeader>
             {table.getHeaderGroups().map((headerGroup) => (
               <TableRow key={headerGroup.id}>
@@ -106,8 +107,8 @@ const TableBodyPagination = ({ table, columns }) => {
                   placeholder={table.getState().pagination.pageSize}
                 />
               </SelectTrigger>
-              <SelectContent side="top">
-                {[10, 20, 30, 40, 50].map((pageSize) => (
+              <SelectContent side="top" className="z-1000">
+                {[5, 10, 20, 30, 40, 50].map((pageSize) => (
                   <SelectItem key={pageSize} value={`${pageSize}`}>
                     {pageSize}
                   </SelectItem>

@@ -120,7 +120,7 @@ const AddItem = ({ session }) => {
 
   const handleSubmit = async () => {
     try {
-      // setLoading(true);
+      setLoading(true);
       const formDataObj = new FormData();
       Object.keys(formData).forEach((key) => {
         formDataObj.append(key, formData[key]);
@@ -134,7 +134,7 @@ const AddItem = ({ session }) => {
         toast.success("Employee created successfully", {
           autoClose: 1000,
         });
-        // handleClose();
+        handleClose();
       }
       if (response.status === "fail") {
         toast.error(response.message, {
@@ -155,8 +155,10 @@ const AddItem = ({ session }) => {
     <Dialog>
       <DialogTrigger asChild>
         <Button
-          size="md"
-          className="rounded-lg text-default-200 font-medium"
+          // size="md"
+          // color="secondary"
+          variant="outline"
+          className="rounded-lg"
           onClick={() => setShowModal(true)}
         >
           <Plus className="w-5 h-5 ltr:mr-2 rtl:ml-2" />

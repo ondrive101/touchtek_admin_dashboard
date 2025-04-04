@@ -21,13 +21,25 @@ export const metadata = {
 export default function RootLayout({ children, params: { lang } }) {
   return (
     <html lang={lang}>
-      <AuthProvider>
-        <TanstackProvider>
-          <Providers>
-            <DirectionProvider lang={lang}>{children}</DirectionProvider>
-          </Providers>
-        </TanstackProvider>
-      </AuthProvider>
+      <body className={inter.className}>
+        <Providers>
+          <DirectionProvider lang={lang}>
+            <ClientProviders>
+              {children}
+            </ClientProviders>
+          </DirectionProvider>
+        </Providers>
+      </body>
     </html>
   );
 }
+function ClientProviders({ children }) {
+  return (
+    <AuthProvider>
+      <TanstackProvider>
+        {children}
+      </TanstackProvider>
+    </AuthProvider>
+  );
+}
+ClientProviders.displayName = 'ClientProviders';

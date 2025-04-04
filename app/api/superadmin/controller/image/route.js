@@ -261,30 +261,30 @@ export async function POST(request) {
       if (route === "createEmployee") {
         console.log('data in route', data);
 
-        //check item already added with email
-        const isExist = await Employee.findOne({ email: data.email });
-        if (isExist) {
-          return NextResponse.json(
-            {
-              status: "fail",
-              message:
-                "Employee already exists with this email! use another email",
-            },
-            { status: StatusCodes.BAD_REQUEST }
-          );
-        }
-         //check item already added with email
-         const isExistCode = await Employee.findOne({ employeeCode: data.employeeCode });
-         if (isExistCode) {
-           return NextResponse.json(
-             {
-               status: "fail",
-               message:
-                 "Employee already exists with this employee code! use another employee code",
-             },
-             { status: StatusCodes.BAD_REQUEST }
-           );
-         }
+              //check item already added with email
+              const isExist = await Employee.findOne({ email: data.email });
+              if (isExist) {
+                return NextResponse.json(
+                  {
+                    status: "fail",
+                    message:
+                      "Employee already exists with this email! use another email",
+                  },
+                  { status: StatusCodes.BAD_REQUEST }
+                );
+              }
+              //check item already added with email
+              const isExistCode = await Employee.findOne({ employeeCode: data.employeeCode });
+              if (isExistCode) {
+                return NextResponse.json(
+                  {
+                    status: "fail",
+                    message:
+                      "Employee already exists with this employee code! use another employee code",
+                  },
+                  { status: StatusCodes.BAD_REQUEST }
+                );
+              }
 
         
 

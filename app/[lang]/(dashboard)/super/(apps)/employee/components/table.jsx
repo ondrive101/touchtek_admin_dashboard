@@ -15,6 +15,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import AddEmployee from "./modalContents/add-employee";
+import AddEmployeeBulk from "./modalContents/add-employee-bulk";
 import {
   flexRender,
   getCoreRowModel,
@@ -36,6 +37,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { deleteEmployee } from "@/action/superadmin/controller";
 import day from "dayjs";
 import { Input } from "@/components/ui/input";
 
@@ -61,12 +63,22 @@ export function BasicDataTable({ list, session }) {
 
   const columns = [
     {
-      accessorKey: "userID",
-      header: () => <div className="text-center">User ID</div>,
+      accessorKey: "empCode",
+      header: () => <div className="text-center">#</div>,
       cell: ({ row }) => {
-        const id = parseFloat(Number(row.getValue("userID")));
+       
         return (
-          <div className="text-center font-medium">{row?.original?.userID}</div>
+          <div className="text-center font-medium">{row?.original?.empCode}</div>
+        );
+      },
+    },
+    {
+      accessorKey: "employeeCode",
+      header: () => <div className="text-center">Emp ID</div>,
+      cell: ({ row }) => {
+       
+        return (
+          <div className="text-center font-medium">{row?.original?.employeeCode}</div>
         );
       },
     },
@@ -101,13 +113,13 @@ export function BasicDataTable({ list, session }) {
       ),
     },
     {
-      accessorKey: "role",
-      header: "Role",
+      accessorKey: "department",
+      header: "Department",
       cell: ({ row }) => (
         <div className="  font-medium  text-card-foreground/80">
           <div className="flex space-x-3  rtl:space-x-reverse items-center">
-            <span className="lowercase whitespace-nowrap">
-              {row?.original?.role}
+            <span className="capitalize whitespace-nowrap">
+              {row?.original?.department}
             </span>
           </div>
         </div>
@@ -147,7 +159,7 @@ export function BasicDataTable({ list, session }) {
         return (
           <div className="flex gap-3  justify-end">
             
-              <Button
+              {/* <Button
                 size="icon"
                 variant="soft"
                 className=" h-7 w-7"
@@ -159,7 +171,7 @@ export function BasicDataTable({ list, session }) {
                 }}
               >
                 <Icon icon="heroicons:pencil" className="h-4 w-4" />
-              </Button>
+              </Button> */}
       
             <Button
               size="icon"
@@ -207,55 +219,15 @@ export function BasicDataTable({ list, session }) {
   };
 
   const handleSubmit = async () => {
-    if (clickedButton === "add-user") {
-      // //check all field must present and not empty
-      if (
-        formData.name === undefined ||
-        formData.name === "" ||
-        formData.email === undefined ||
-        formData.email === "" ||
-        formData.password === undefined ||
-        formData.password === "" ||
-        formData.role === undefined ||
-        formData.role === ""
-      ) {
-        toast.error("All fields are required", {
-          autoClose: 1000,
-        });
-        return;
-      }
-
-      try {
-        setLoading(true);
-        const response = await createUserAction_SuperAdmin(formData, session);
-        if (response.status === "success") {
-          toast.success("User created successfully", {
-            autoClose: 1000,
-          });
-          handleClose();
-        }
-        if (response.status === "fail") {
-          toast.error(response.message, {
-            autoClose: 1000,
-          });
-          setLoading(false);
-        }
-      } catch (error) {
-        console.log(error);
-        toast.error(error.response.data.msg, {
-          autoClose: 1000,
-        });
-      }
-    }
     if (clickedButton === "Delete") {
       try {
         setLoading(true);
-        const response = await deleteUserAction_SuperAdmin(
+        const response = await deleteEmployee(
           selectedRow._id,
           session
         );
         if (response.status === "success") {
-          toast.success("User deleted successfully", {
+          toast.success("Employee deleted successfully", {
             autoClose: 1000,
           });
           handleClose();
@@ -337,6 +309,7 @@ export function BasicDataTable({ list, session }) {
           className="max-w-sm min-w-[200px] h-10"
         />
         <AddEmployee session={session} />
+        <AddEmployeeBulk session={session} />
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button variant="outline">

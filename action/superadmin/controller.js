@@ -104,3 +104,83 @@ export async function createEmployee(formData,session) {
     return { status: "fail", success: false, message: error.response.data.message || error.message || error.response.data.error || "Something went wrong! CODE:103" };
   }
 }
+
+
+//ERROR CODE:104
+//ROUTE: /superadmin/controller/main
+//FROM: /employee
+export async function getEmployeeList(session) {
+  try {
+    //remove image field from session
+    const sessionNew = {
+      user: (({ image, ...rest }) => rest)(session.user)
+    };
+    
+    const payload = {
+      route: "getEmployeeList",
+      session: sessionNew
+    };
+    
+      console.log("Payload action:", payload);
+      const response = await api.post("/superadmin/controller/main", payload);
+      revalidatePath("/employee");
+    return response.data;
+  } catch (error) {
+    console.error("Error getting employee list:", error);
+    return { status: "fail", success: false, message: error.response.data.message || error.message || error.response.data.error || "Something went wrong! CODE:104" };
+  }
+}
+
+
+//ERROR CODE:102
+//ROUTE: /superadmin/controller/main
+//FROM: /multi-level/inventory/stock
+export async function deleteEmployee(id,session) {
+  try {
+    //remove image field from session
+    const sessionNew = {
+      user: (({ image, ...rest }) => rest)(session.user)
+    };
+    
+    const payload = {
+      route: "deleteEmployee",
+      id,
+      session: sessionNew
+    };
+    
+      console.log("Payload action:", payload);
+      const response = await api.post("/superadmin/controller/main", payload);
+      revalidatePath("/employee");
+    return response.data;
+  } catch (error) {
+    console.error("Error deleting employee:", error);
+    return { status: "fail", success: false, message: error.message || error.response.data.message || error.response.data.error || "Something went wrong! CODE:102" };
+  }
+}
+
+//ERROR CODE:105
+//ROUTE: /superadmin/controller/main
+//FROM: /employee
+export async function addBulkEmployee(data,session) {
+  try {
+    //remove image field from session
+    const sessionNew = {
+      user: (({ image, ...rest }) => rest)(session.user)
+    };
+    
+    const payload = {
+      route: "addBulkEmployee",
+      data,
+      deletePrevious: true,
+      session: sessionNew
+    };
+    
+      console.log("Payload action:", payload);
+      const response = await api.post("/superadmin/controller/main", payload);
+      revalidatePath("/employee");
+    return response.data;
+  } catch (error) {
+    console.error("Error adding bulk employee:", error);
+    return { status: "fail", success: false, message: error.response.data.message || error.message || error.response.data.error || "Something went wrong! CODE:105" };
+  }
+}

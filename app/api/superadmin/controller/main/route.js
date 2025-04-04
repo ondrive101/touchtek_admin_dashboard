@@ -10,6 +10,7 @@ import multer from "multer";
 import { v2 as cloudinary } from "cloudinary";
 import streamifier from "streamifier";
 import Sales from "@/lib/models/Sales";
+import Employee from "@/lib/models/Employee";
 import {
   processPurchaseOrders,
   processSalesOrders,
@@ -17,33 +18,43 @@ import {
 } from "@/app/utils/stockUtils";
 import { revalidatePath } from "next/cache";
 
-
 // Session validation function
-const validateSession = async (session,role) => {
+const validateSession = async (session, role) => {
   console.log("Validating session...");
   if (!session || !session.user || !session.user.id) {
     console.log("Invalid session");
-    return { valid: false, stage: "sv1", message: "Unauthorized, please login" };
+    return {
+      valid: false,
+      stage: "sv1",
+      message: "Unauthorized, please login",
+    };
   }
 
   const user = await User.findOne({ userID: session.user.id });
   if (!user) {
     console.log("User not found");
-    return { valid: false, stage: "sv2", message: "Unauthorized, please login" };
+    return {
+      valid: false,
+      stage: "sv2",
+      message: "Unauthorized, please login",
+    };
   }
 
   if (user.role !== role) {
     console.log("Role mismatch");
-    return { valid: false, stage: "sv3", message: "Unauthorized, please login" };
+    return {
+      valid: false,
+      stage: "sv3",
+      message: "Unauthorized, please login",
+    };
   }
 
-console.log("Session validated successfully");
+  console.log("Session validated successfully");
   return { valid: true, user };
 };
 
 export async function POST(request) {
   await dbConnect();
-
 
   let reqBody = await request.json();
 
@@ -57,11 +68,14 @@ export async function POST(request) {
     );
   }
 
-  const sessionValidation = await validateSession(reqBody.session,"superadmin");
+  const sessionValidation = await validateSession(
+    reqBody.session,
+    "superadmin"
+  );
 
-   // Check session validation
-   if (!sessionValidation.valid) {
-    console.log("Invalid session",sessionValidation);
+  // Check session validation
+  if (!sessionValidation.valid) {
+    console.log("Invalid session", sessionValidation);
     return NextResponse.json(
       { status: "fail", message: sessionValidation.message },
       { status: StatusCodes.UNAUTHORIZED }
@@ -96,7 +110,7 @@ export async function POST(request) {
         createdAt: -1,
       });
 
-      console.log("Product list fetched successfully:",List.length);
+      console.log("Product list fetched successfully:", List.length);
 
       // Use Promise.all to await all asynchronous operations inside map
       const list = await Promise.all(
@@ -142,7 +156,7 @@ export async function POST(request) {
       );
 
       console.log("Product list processed successfully:", list.length);
-      
+
       return NextResponse.json({
         status: "success",
         message: "return successfully",
@@ -252,7 +266,150 @@ export async function POST(request) {
       );
     }
   }
+  // --employee
+  if (reqBody.route === "getEmployeeList") {
+    console.log("Fetching employee list...");
+    try {
+      const List = await Employee.find({}).sort({
+        // createdAt: -1,
+      });
 
+      console.log("Employee list fetched successfully:", List.length);
+
+      return NextResponse.json({
+        status: "success",
+        message: "return successfully",
+        data: List,
+      });
+    } catch (e) {
+      return NextResponse.json(
+        {
+          status: "fail",
+          message: e.message || "An error occurred...",
+        },
+        { status: StatusCodes.BAD_REQUEST }
+      );
+    }
+  }
+  // --employee
+  if (reqBody.route === "deleteEmployee") {
+    try {
+      const remove = await Employee.findByIdAndDelete(reqBody.id);
+      if (!remove) {
+        return NextResponse.json(
+          {
+            status: "fail",
+            message: "employee not found",
+          },
+          { status: StatusCodes.NOT_FOUND }
+        );
+      }
+
+      return NextResponse.json({
+        status: "success",
+        message: "deleted successfully",
+      });
+    } catch (e) {
+      return NextResponse.json(
+        {
+          status: "fail",
+          message: e.message || "An error occurred...",
+        },
+        { status: StatusCodes.BAD_REQUEST }
+      );
+    }
+  }
+
+  if (reqBody.route === "addBulkEmployee") {
+    console.log("Adding bulk employee...", reqBody.data);
+    try {
+      // Check if we should delete previous data (assuming a flag in reqBody)
+      const deletePrevious = reqBody.deletePrevious === true;
+
+
+      // Function to generate a unique empCode (e.g., EMP-XXXX)
+      const generateEmpCode = async () => {
+          const series = await Series.findOne();
+          const isFirstEmployee = (await Employee.countDocuments()) === 0;
+          return isFirstEmployee ? 1 : series.empCode + 1;
+        };
+
+        // If deletePrevious is true, remove all existing employees
+        if (deletePrevious) {
+          await Employee.deleteMany({});
+          // Reset the series empCode to 0 since we're starting fresh
+          await Series.updateOne({}, { $set: { empCode: 0 } });
+      }
+
+        for (const item of reqBody.data) {
+            // Check if email already exists
+            const isExist = await Employee.findOne({ email: item.email });
+            if (isExist) {
+                return NextResponse.json(
+                    {
+                        status: "fail",
+                        message: "Employee already exists with this email! use another email",
+                    },
+                    { status: StatusCodes.BAD_REQUEST }
+                );
+            }
+
+            // Check if employee code already exists
+            const isExistCode = await Employee.findOne({
+                employeeCode: item.employeeCode,
+            });
+            if (isExistCode) {
+                return NextResponse.json(
+                    {
+                        status: "fail",
+                        message: `Employee already exists with this employee code! use another employee code! CODE:${item.employeeCode}`,
+                    },
+                    { status: StatusCodes.BAD_REQUEST }
+                );
+            }
+
+            // Generate unique empCode and add it to the item
+            const empCode = await generateEmpCode();
+            const employeeData = {
+                ...item, // Spread existing item properties
+                empCode,  // Add the generated empCode
+                status: "active",
+                approvals: {
+                  initial: {
+                    status: "approved",
+                    approvedBy: "",
+                    approvedAt: "",
+                  },
+                },
+                createdBy: sessionValidation.user._id,
+                createdByName: sessionValidation.user.name,
+            };
+
+            // Create and save new employee
+            const employee = new Employee(employeeData);
+            await employee.save();
+
+            // Update series
+            await Series.updateOne({}, { $set: { empCode: empCode } });
+        }
+
+        return NextResponse.json(
+            {
+                status: "success",
+                message: "All employees added successfully",
+            },
+            { status: StatusCodes.OK }
+        );
+    } catch (e) {
+        return NextResponse.json(
+            {
+                status: "fail",
+                message: e.message || "An error occurred...",
+            },
+            { status: StatusCodes.BAD_REQUEST }
+        );
+    }
+}
 
   // If no route is matched
   return NextResponse.json(
