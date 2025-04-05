@@ -1,19 +1,9 @@
 "use client";
 import React, { useState } from "react";
-import Link from "next/link";
-import { ArrowUpDown, ChevronDown, MoreHorizontal } from "lucide-react";
+import { ArrowUpDown, ChevronDown} from "lucide-react";
 import toast from "react-hot-toast";
-import UserDetails from "./forms/UserDetails";
-import { Label } from "@/components/ui/label";
-import { Loader2, Heart } from "lucide-react";
 import TableBodyPagination from "@/components/ui/custom/tableBodyPagination";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+
 import AddEmployee from "./modalContents/add-employee";
 import AddEmployeeBulk from "./modalContents/add-employee-bulk";
 import {
@@ -24,8 +14,6 @@ import {
   getSortedRowModel,
   useReactTable,
 } from "@tanstack/react-table";
-import { Plus } from "lucide-react";
-import { ModalComponent } from "@/components/ui/modalBox";
 import { Button } from "@/components/ui/button";
 import DeleteConfirmationDialog from "@/components/delete-confirmation-dialog";
 import {
@@ -43,11 +31,7 @@ import { Input } from "@/components/ui/input";
 
 import { Badge } from "@/components/ui/badge";
 import { Icon } from "@iconify/react";
-import {
-  createUserAction_SuperAdmin,
-  deleteUserAction_SuperAdmin,
-  editUserAction_SuperAdmin,
-} from "@/action/superadmin/users-action";
+
 
 export function BasicDataTable({ list, session }) {
   const [sorting, setSorting] = React.useState([]);
@@ -159,19 +143,19 @@ export function BasicDataTable({ list, session }) {
         return (
           <div className="flex gap-3  justify-end">
             
-              {/* <Button
+              <Button
                 size="icon"
                 variant="soft"
                 className=" h-7 w-7"
                 color="info"
                 onClick={() => {
                   setClickedButton("edit");
-                  setShowModal(true);
+                  // setShowModal(true);
                   setSelectedRow(row?.original);
                 }}
               >
                 <Icon icon="heroicons:pencil" className="h-4 w-4" />
-              </Button> */}
+              </Button>
       
             <Button
               size="icon"
@@ -192,23 +176,7 @@ export function BasicDataTable({ list, session }) {
     },
   ];
 
-  const handleInputChange = (name, value, type) => {
-    if (type === "select-one") {
-      const selectedValue = value;
 
-      if (name === "role") {
-        setFormData({
-          ...formData,
-          role: selectedValue,
-        });
-      }
-    }
-
-    setFormData({
-      ...formData,
-      [name]: value,
-    });
-  };
 
   const handleClose = () => {
     setShowModal(false);
@@ -247,20 +215,21 @@ export function BasicDataTable({ list, session }) {
     }
     if (clickedButton === "edit") {
       try {
-        setLoading(true);
-        const response = await editUserAction_SuperAdmin(selectedRow._id,formData, session);
-        if (response.status === "success") {
-          toast.success("User updated successfully", {
-            autoClose: 1000,
-          });
-          handleClose();
-        }
-        if (response.status === "fail") {
-          toast.error(response.message, {
-            autoClose: 1000,
-          });
-          setLoading(false);
-        }
+        console.log('edit called')
+        // setLoading(true);
+        // const response = await editUserAction_SuperAdmin(selectedRow._id,formData, session);
+        // if (response.status === "success") {
+        //   toast.success("User updated successfully", {
+        //     autoClose: 1000,
+        //   });
+        //   handleClose();
+        // }
+        // if (response.status === "fail") {
+        //   toast.error(response.message, {
+        //     autoClose: 1000,
+        //   });
+        //   setLoading(false);
+        // }
       } catch (error) {
         console.log(error);
         toast.error(error.response.data.msg, {
@@ -339,206 +308,7 @@ export function BasicDataTable({ list, session }) {
       </div>
       <TableBodyPagination table={table} columns={columns} />
 
-      {/* //modal */}
-      {clickedButton !== "Delete" && (
-        <ModalComponent
-          showModal={showModal}
-          handleClose={handleClose}
-          handleOk={handleClose}
-          title={clickedButton === "add-user" ? "Add User" :clickedButton === "edit" ? "Edit User" : null}
-          size="sm"
-          bottom="false"
-          message={
-            clickedButton === "add-user" ? (
-              <>
-                <form>
-                  <UserDetails
-                    handleInputChange={handleInputChange}
-                    name="name"
-                    description=""
-                    lable="Name"
-                    type="text"
-                  />
-                  <UserDetails
-                    handleInputChange={handleInputChange}
-                    name="email"
-                    description=""
-                    lable="Email Address"
-                    type="email"
-                  />
-                  <UserDetails
-                    handleInputChange={handleInputChange}
-                    name="password"
-                    description=""
-                    lable="Password"
-                    type="password"
-                  />
 
-                  <div className="mt-6">
-                    <Label htmlFor="type" className="mb-3">
-                      Role
-                    </Label>
-                    <Select
-                      onValueChange={(data) =>
-                        handleInputChange("role", data, "select-one")
-                      }
-                      id="type"
-                      name="type"
-                      placeholder="Select State"
-                      className="w-full"
-                    >
-                      <SelectTrigger>
-                        <SelectValue placeholder="Select State" />
-                      </SelectTrigger>
-                      <SelectContent className="z-[1001]">
-                        <SelectItem value="admin">Admin</SelectItem>
-                        <SelectItem value="inventory">Inventory</SelectItem>
-                        <SelectItem value="crm">CRM</SelectItem>
-                        <SelectItem value="account">Account</SelectItem>
-                        <SelectItem value="purchase">Purchase</SelectItem>
-                        <SelectItem value="sales">Sales</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  </div>
-
-                  {/* bottom button */}
-                  <div className="mt-12 flex gap-6">
-                    <Button
-                      color="warning"
-                      variant="soft"
-                      className="flex-1"
-                      onClick={() => {
-                        handleClose();
-                      }}
-                    >
-                      Cancel
-                    </Button>
-
-                    {loading ? (
-                      <Button type="button" disabled>
-                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                        Please Wait...
-                      </Button>
-                    ) : (
-                      <Button
-                        type="button"
-                        disabled={isPending}
-                        onClick={handleSubmit}
-                        className="flex-1"
-                      >
-                        Create User
-                      </Button>
-                    )}
-                  </div>
-                </form>
-              </>
-            ) :clickedButton === "edit" ? (
-              <>
-                <form>
-                  <UserDetails
-                    handleInputChange={handleInputChange}
-                    name="name"
-                    description=""
-                    lable="Name"
-                    type="text"
-                  />
-                  <UserDetails
-                    handleInputChange={handleInputChange}
-                    name="email"
-                    description=""
-                    lable="Email Address"
-                    type="email"
-                  />
-                  <UserDetails
-                    handleInputChange={handleInputChange}
-                    name="password"
-                    description=""
-                    lable="Password"
-                    type="password"
-                  />
-
-                  <div className="mt-6">
-                    <Label htmlFor="type" className="mb-3">
-                      Role
-                    </Label>
-                    <Select
-                      onValueChange={(data) =>
-                        handleInputChange("role", data, "select-one")
-                      }
-                      id="type"
-                      name="type"
-                      placeholder="Select Role"
-                      className="w-full"
-                    >
-                      <SelectTrigger>
-                        <SelectValue placeholder="Select Role" />
-                      </SelectTrigger>
-                      <SelectContent className="z-[1001]">
-                        <SelectItem value="admin">Admin</SelectItem>
-                        <SelectItem value="inventory">Inventory</SelectItem>
-                        <SelectItem value="crm">CRM</SelectItem>
-                        <SelectItem value="account">Account</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  </div>
-                  <div className="mt-6">
-                    <Label htmlFor="type" className="mb-3">
-                      Status
-                    </Label>
-                    <Select
-                      onValueChange={(data) =>
-                        handleInputChange("status", data, "select-one")
-                      }
-                      id="type"
-                      name="status"
-                      placeholder="Select Status"
-                      className="w-full"
-                    >
-                      <SelectTrigger>
-                        <SelectValue placeholder="Select Status" />
-                      </SelectTrigger>
-                      <SelectContent className="z-[1001]">
-                        <SelectItem value="active">Active</SelectItem>
-                        <SelectItem value="inactive">Inactive</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  </div>
-
-                  {/* bottom button */}
-                  <div className="mt-12 flex gap-6">
-                    <Button
-                      color="warning"
-                      variant="soft"
-                      className="flex-1"
-                      onClick={() => {
-                        handleClose();
-                      }}
-                    >
-                      Cancel
-                    </Button>
-
-                    {loading ? (
-                      <Button type="button" disabled>
-                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                        Please Wait...
-                      </Button>
-                    ) : (
-                      <Button
-                        type="button"
-                        disabled={isPending}
-                        onClick={handleSubmit}
-                        className="flex-1"
-                      >
-                        {clickedButton === "add-user" ? "Create User" :clickedButton === "edit" ? "Edit User" :null}
-                      </Button>
-                    )}
-                  </div>
-                </form>
-              </>
-            ) : null
-          }
-        />
-      )}
     </>
   );
 }

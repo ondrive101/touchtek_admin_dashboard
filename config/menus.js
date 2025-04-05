@@ -2103,7 +2103,7 @@ export const menusConfig = {
               // },
               {
                 title: "Customers",
-                href: "#",
+                href: "/super/multi-level/sales/customers/main",
               },
               // {
               //   title: "Sales Orders",
