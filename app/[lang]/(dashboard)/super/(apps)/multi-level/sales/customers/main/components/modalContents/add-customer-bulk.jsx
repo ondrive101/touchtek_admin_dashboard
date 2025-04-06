@@ -39,7 +39,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { addBulkEmployee } from "@/action/superadmin/controller";
+import { addBulkCustomers } from "@/action/superadmin/controller";
 import * as XLSX from 'xlsx'; // Import xlsx
 
 import {
@@ -61,7 +61,7 @@ function excelToDayjs(excelDate) {
 }
 
 
-const AddItem = ({ session }) => {
+const AddCustomers = ({ session }) => {
   const [loading, setLoading] = useState(false);
   const [previewImage, setPreviewImage] = useState(null);
   const [formData, setFormData] = useState(null);
@@ -121,9 +121,10 @@ const AddItem = ({ session }) => {
 
   const handleSubmit = async () => {
     try {
+     
       setLoading(true);
     
-      const response = await addBulkEmployee(excelData, session);
+      const response = await addBulkCustomers(excelData, session);
 
       if (response.status === "success") {
       toast.success("items created successfully", {
@@ -163,26 +164,24 @@ const AddItem = ({ session }) => {
 
       {showModal && (
         <DialogContent size="4xl">
-            <DialogTitle className="sr-only">Add New Employee</DialogTitle>
-            <DialogDescription className="sr-only">Upload employee data using Excel sheet to create multiple employees at once</DialogDescription>
-          <DialogHeader>
-            <div className="flex items-center gap-3 p-2">
-              <div className="h-12 w-12 rounded-sm border border-border grid place-content-center">
-                <Icon
-                  icon="heroicons:square-3-stack-3d"
-                  className="w-5 h-5 text-default-500"
-                />
-              </div>
-              <div>
-                <div className="text-base font-semibold text-default-700  mb-1">
-                  Add New Employee
+          <DialogTitle className="sr-only">Add New Customer</DialogTitle>
+          <DialogDescription className="sr-only">Add new customer details</DialogDescription>
+     <DialogHeader>
+                <div className="flex items-center gap-3 p-2">
+                  <div className="h-12 w-12 rounded-sm border border-border grid place-content-center">
+                    <Icon
+                      icon="heroicons:square-3-stack-3d"
+                      className="w-5 h-5 text-default-500"
+                    />
+                  </div>
+                  <div>
+                    <div className="text-base font-semibold text-default-700  mb-1">
+                      Add New Customer
+                    </div>
+                    <p className="text-xs text-default-500 ">Customer Details</p>
+                  </div>
                 </div>
-                <p className="text-xs text-default-500 ">
-                  Employee Employee List
-                </p>
-              </div>
-            </div>
-          </DialogHeader>
+              </DialogHeader>
 
           <div className="invoice-wrapper mt-6">
             <div className="grid grid-cols-12 gap-6">
@@ -195,7 +194,7 @@ const AddItem = ({ session }) => {
                           <div className="w-full md:w-[375px] space-y-4">
                             <div>
                               <Label className="mb-2">
-                                Employeee Data Excel Sheet
+                                Customers Data Excel Sheet
                               </Label>
                               <Input
                                 type="file"
@@ -256,4 +255,4 @@ const AddItem = ({ session }) => {
   );
 };
 
-export default AddItem;
+export default AddCustomers;

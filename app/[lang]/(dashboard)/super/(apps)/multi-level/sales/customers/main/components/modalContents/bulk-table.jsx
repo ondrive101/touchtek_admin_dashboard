@@ -44,12 +44,12 @@ export function BasicDataTable({ list}) {
       },
     },
     {
-        accessorKey: "employeeCode",
-        header: () => <div className="text-center">Employee Code</div>,
+        accessorKey: "customerId",
+        header: () => <div className="text-center">ID</div>,
         cell: ({ row }) => {
          console.log(row)
           return (
-            <div className="text-center font-medium">{row?.original?.employeeCode}</div>
+            <div className="text-center font-medium">{row?.original?.customerId}</div>
           );
         },
       },
@@ -86,12 +86,12 @@ export function BasicDataTable({ list}) {
         },
       },
       {
-        accessorKey: "dateOfJoining",
-        header: () => <div className="text-center">Date of Joining</div>,
+        accessorKey: "customerCategory",
+        header: () => <div className="text-center">Category</div>,
         cell: ({ row }) => {
          console.log(row)
           return (
-            <div className="text-center font-medium">{row?.original?.dateOfJoining}</div>
+            <div className="text-center font-medium">{row?.original?.customerCategory}</div>
           );
         },
       },

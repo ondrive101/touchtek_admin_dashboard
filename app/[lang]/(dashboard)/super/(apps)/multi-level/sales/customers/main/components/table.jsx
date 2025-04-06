@@ -1,11 +1,12 @@
 "use client";
 import React, { useState } from "react";
-import { ArrowUpDown, ChevronDown} from "lucide-react";
+import { ArrowUpDown, ChevronDown } from "lucide-react";
 import toast from "react-hot-toast";
 import TableBodyPagination from "@/components/ui/custom/tableBodyPagination";
 
 import AddEmployee from "./modalContents/add-customer";
 import AddEmployeeBulk from "./modalContents/add-customer-bulk";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import {
   flexRender,
   getCoreRowModel,
@@ -25,13 +26,12 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { deleteEmployee } from "@/action/superadmin/controller";
+import { deleteCustomer } from "@/action/superadmin/controller";
 import day from "dayjs";
 import { Input } from "@/components/ui/input";
 
 import { Badge } from "@/components/ui/badge";
 import { Icon } from "@iconify/react";
-
 
 export function BasicDataTable({ list, session }) {
   const [sorting, setSorting] = React.useState([]);
@@ -47,37 +47,44 @@ export function BasicDataTable({ list, session }) {
 
   const columns = [
     {
-      accessorKey: "empCode",
+      accessorKey: "customerSeries",
       header: () => <div className="text-center">#</div>,
       cell: ({ row }) => {
-       
         return (
-          <div className="text-center font-medium">{row?.original?.empCode}</div>
+          <div className="text-center font-medium">
+            {row?.original?.customerSeries}
+          </div>
         );
       },
     },
+   
     {
-      accessorKey: "employeeCode",
-      header: () => <div className="text-center">Emp ID</div>,
-      cell: ({ row }) => {
-       
-        return (
-          <div className="text-center font-medium">{row?.original?.employeeCode}</div>
-        );
-      },
-    },
-    {
-      accessorKey: "username",
+      accessorKey: "name",
       header: "Name",
       cell: ({ row }) => (
         <div className="  font-medium  text-card-foreground/80">
-          <div className="flex space-x-3  rtl:space-x-reverse items-center">
+         <div className="flex gap-3 items-center">
+            <Avatar>
+              <AvatarImage src={row?.original?.image} />
+              <AvatarFallback>AB</AvatarFallback>
+            </Avatar>
             <span className="capitalize whitespace-nowrap">
               {row?.original?.name}
             </span>
           </div>
         </div>
       ),
+    },
+    {
+      accessorKey: "customerId",
+      header: () => <div className="text-center">Customer ID</div>,
+      cell: ({ row }) => {
+        return (
+          <div className="text-center font-medium">
+            {row?.original?.customerId}
+          </div>
+        );
+      },
     },
     {
       accessorKey: "email",
@@ -97,17 +104,28 @@ export function BasicDataTable({ list, session }) {
       ),
     },
     {
-      accessorKey: "department",
-      header: "Department",
-      cell: ({ row }) => (
-        <div className="  font-medium  text-card-foreground/80">
-          <div className="flex space-x-3  rtl:space-x-reverse items-center">
-            <span className="capitalize whitespace-nowrap">
-              {row?.original?.department}
-            </span>
+      accessorKey: "customerType",
+      header: () => <div className="text-center">Customer Type</div>,
+      cell: ({ row }) => {
+        return (
+          <div className="text-center font-medium capitalize">
+            {row?.original?.customerType}
           </div>
-        </div>
-      ),
+        );
+      },
+    },
+    {
+      accessorKey: "referBy",
+      header: () => <div className="text-center">Refer By</div>,
+      cell: ({ row }) => {
+        return (
+          <div className="text-center font-medium capitalize">
+            {row?.original?.employeeInformed?.referBy === ""
+              ? "None"
+              : row?.original?.employeeInformed?.referBy}
+          </div>
+        );
+      },
     },
     {
       accessorKey: "createdAt",
@@ -142,21 +160,20 @@ export function BasicDataTable({ list, session }) {
       cell: ({ row }) => {
         return (
           <div className="flex gap-3  justify-end">
-            
-              <Button
-                size="icon"
-                variant="soft"
-                className=" h-7 w-7"
-                color="info"
-                onClick={() => {
-                  setClickedButton("edit");
-                  // setShowModal(true);
-                  setSelectedRow(row?.original);
-                }}
-              >
-                <Icon icon="heroicons:pencil" className="h-4 w-4" />
-              </Button>
-      
+            <Button
+              size="icon"
+              variant="soft"
+              className=" h-7 w-7"
+              color="info"
+              onClick={() => {
+                setClickedButton("edit");
+                // setShowModal(true);
+                setSelectedRow(row?.original);
+              }}
+            >
+              <Icon icon="heroicons:pencil" className="h-4 w-4" />
+            </Button>
+
             <Button
               size="icon"
               variant="soft"
@@ -176,8 +193,6 @@ export function BasicDataTable({ list, session }) {
     },
   ];
 
-
-
   const handleClose = () => {
     setShowModal(false);
     setClickedButton(null);
@@ -190,12 +205,9 @@ export function BasicDataTable({ list, session }) {
     if (clickedButton === "Delete") {
       try {
         setLoading(true);
-        const response = await deleteEmployee(
-          selectedRow._id,
-          session
-        );
+        const response = await deleteCustomer(selectedRow._id, session);
         if (response.status === "success") {
-          toast.success("Employee deleted successfully", {
+          toast.success("Customer deleted successfully", {
             autoClose: 1000,
           });
           handleClose();
@@ -215,21 +227,7 @@ export function BasicDataTable({ list, session }) {
     }
     if (clickedButton === "edit") {
       try {
-        console.log('edit called')
-        // setLoading(true);
-        // const response = await editUserAction_SuperAdmin(selectedRow._id,formData, session);
-        // if (response.status === "success") {
-        //   toast.success("User updated successfully", {
-        //     autoClose: 1000,
-        //   });
-        //   handleClose();
-        // }
-        // if (response.status === "fail") {
-        //   toast.error(response.message, {
-        //     autoClose: 1000,
-        //   });
-        //   setLoading(false);
-        // }
+        console.log("edit called");
       } catch (error) {
         console.log(error);
         toast.error(error.response.data.msg, {
@@ -307,8 +305,6 @@ export function BasicDataTable({ list, session }) {
         </DropdownMenu>
       </div>
       <TableBodyPagination table={table} columns={columns} />
-
-
     </>
   );
 }

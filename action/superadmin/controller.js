@@ -21,7 +21,7 @@ export async function createNewSku_Inventory(formData, session) {
         });
     
     //   const response = await createNewSku_Inventory(formData,session);
-      revalidatePath("/inventory/stock/add-item");
+      revalidatePath("/multi-level/inventory/stock/add-item");
       return response.data;
     } catch (error) {
       console.error("Error creating new SKU:", error);
@@ -46,7 +46,7 @@ export async function getProductList_Inventory(session) {
     
       console.log("Payload action:", payload);
       const response = await api.post("/superadmin/controller/main", payload);
-      revalidatePath("/inventory/stock");
+      revalidatePath("/multi-level/inventory/stock");
     return response.data;
   } catch (error) {
     console.error("Error creating new SKU:", error);
@@ -181,6 +181,113 @@ export async function addBulkEmployee(data,session) {
     return response.data;
   } catch (error) {
     console.error("Error adding bulk employee:", error);
+    return { status: "fail", success: false, message: error.response.data.message || error.message || error.response.data.error || "Something went wrong! CODE:105" };
+  }
+}
+
+
+//ERROR CODE:106
+//ROUTE: /superadmin/controller/image
+//FROM: /multi-level/sales/customers
+export async function createNewCustomer_Sales(formData, session) {
+  try {
+    const payload = new FormData();
+    for (const [key, value] of formData.entries()) {
+      payload.append(key, value);
+    }
+    payload.append("route", "createNewCustomer");
+    payload.append("folder", "sales/customers");
+    payload.append("session", JSON.stringify(session));
+  
+    console.log("Payload action:", payload);
+    const response = await api.post("/superadmin/controller/image", payload, {
+      headers: { "Content-Type": "multipart/form-data" },
+    });
+    
+    return response.data;
+  } catch (error) {
+    console.error("Error creating new customer:", error);
+    return { status: "fail", success: false, message: error.response.data.message || error.message || error.response.data.error || "Something went wrong! CODE:106" };
+  }
+}
+
+
+//ERROR CODE:107
+//ROUTE: /superadmin/controller/main
+//FROM: /multi-level/sales/customer
+export async function getCustomerList_Sales(session) {
+  try {
+    //remove image field from session
+    const sessionNew = {
+      user: (({ image, ...rest }) => rest)(session.user)
+    };
+    
+    const payload = {
+      route: "getCustomerList",
+      session: sessionNew
+    };
+    
+      console.log("Payload action:", payload);
+      const response = await api.post("/superadmin/controller/main", payload);
+      revalidatePath("/sales/customers/main");
+    return response.data;
+  } catch (error) {
+    console.error("Error fetching list:", error);
+    return { status: "fail", success: false, message: error.response.data.message || error.message || error.response.data.error || "Something went wrong! CODE:107" };
+  }
+}
+
+
+//ERROR CODE:108
+//ROUTE: /superadmin/controller/main
+//FROM: /multi-level/sales/customers
+export async function deleteCustomer(id,session) {
+  try {
+    //remove image field from session
+    const sessionNew = {
+      user: (({ image, ...rest }) => rest)(session.user)
+    };
+    
+    const payload = {
+      route: "deleteCustomer",
+      id,
+      session: sessionNew
+    };
+    
+      console.log("Payload action:", payload);
+      const response = await api.post("/superadmin/controller/main", payload);
+      revalidatePath("/multi-level/sales/customers/main");
+    return response.data;
+  } catch (error) {
+    console.error("Error deleting customer:", error);
+    return { status: "fail", success: false, message: error.response.data.message || error.message || error.response.data.error || "Something went wrong! CODE:108" };
+  }
+}
+
+
+//ERROR CODE:109
+//ROUTE: /superadmin/controller/main
+//FROM: /multi-level/sales/customers
+export async function addBulkCustomers(data,session) {
+  try {
+    //remove image field from session
+    const sessionNew = {
+      user: (({ image, ...rest }) => rest)(session.user)
+    };
+    
+    const payload = {
+      route: "addBulkCustomers",
+      data,
+      deletePrevious: true,
+      session: sessionNew
+    };
+    
+      console.log("Payload action:", payload);
+      const response = await api.post("/superadmin/controller/main", payload);
+      revalidatePath("/multi-level/sales/customers");
+    return response.data;
+  } catch (error) {
+    console.error("Error adding bulk customers:", error);
     return { status: "fail", success: false, message: error.response.data.message || error.message || error.response.data.error || "Something went wrong! CODE:105" };
   }
 }
