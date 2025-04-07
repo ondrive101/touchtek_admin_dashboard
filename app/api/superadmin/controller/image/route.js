@@ -4,6 +4,7 @@ import dbConnect from "@/lib/mongoose";
 import User from "@/lib/models/User";
 import Product from "@/lib/models/Product";
 import Employee from "@/lib/models/Employee";
+import Customer from "@/lib/models/Customer";
 import Series from "@/lib/models/Series";
 import { v2 as cloudinary } from "cloudinary";
 import streamifier from "streamifier";
@@ -322,6 +323,139 @@ export async function POST(request) {
           {
             status: "success",
             message: "Employee created successfully",
+          },
+          { status: StatusCodes.OK }
+        );
+      }
+      if (route === "createNewCustomer") {
+        const {
+          productName,
+          name,
+          customerId,
+          email,
+          contactNumber,
+          alternativeContactNumber,
+          employeeInformed,
+          gender,
+          dateOfBirth,
+          streetAddress,
+          city,
+          pinCode,
+          country,
+          state,
+          billingAddressSame,
+          aadharCard,
+          panCard,
+          creditDurationLimit,
+          creditLimit,
+          customerCategory,
+          customerType,
+          // distributorName,
+          // dealerName,
+          image,
+          imagePublicId,
+        } = data;
+
+        // Validate required fields
+        if (
+          !name ||
+          !customerId ||
+          !email ||
+          !contactNumber ||
+          !gender ||
+          !dateOfBirth ||
+          !streetAddress ||
+          !city ||
+          !pinCode ||
+          !country ||
+          !state ||
+          !billingAddressSame ||
+          !aadharCard ||
+          !panCard ||
+          !creditDurationLimit ||
+          !creditLimit ||
+          !customerCategory ||
+          !customerType ||
+          // !distributorName ||
+          // !dealerName ||
+          !image ||
+          !imagePublicId
+        ) {
+          return NextResponse.json(
+            { status: "fail", message: "Missing required fields" },
+            { status: StatusCodes.BAD_REQUEST }
+          );
+        }
+        //check item already added with customerId
+        const isCustomerExist = await Customer.findOne({ customerId });
+        if (isCustomerExist) {
+          return NextResponse.json(
+            {
+              status: "fail",
+              message:
+                "Customer already exists with this customerId! use another customerId",
+            },
+            { status: StatusCodes.BAD_REQUEST }
+          );
+        }
+
+        const isFirstCustomer = (await Customer.countDocuments()) === 0;
+        const series = await Series.findOne();
+
+        // create object to upload
+        const obj = {
+          name,
+          customerId,
+          email,
+          contactNumber,
+          alternativeContactNumber,
+          employeeInformed:{isRefer:"No",referBy:"",referId:""},
+          gender,
+          dateOfBirth,
+          streetAddress,
+          city,
+          pinCode,
+          country,
+          state,
+          billingAddressSame,
+          aadharCard,
+          panCard,
+          creditDurationLimit,
+          creditLimit,
+          customerCategory,
+          customerType,
+          distributorName:data.distributorName || "",
+          dealerName:data.dealerName || "",
+          image,
+          imagePublicId,
+          customerSeries: isFirstCustomer ? 1 : series.customer + 1,
+          status: "active",
+          approvals: {
+            initial: {
+              status: "approved",
+              approvedBy: "",
+              approvedAt: "",
+            },
+          },
+          createdBy: sessionValidation.user._id,
+          createdByName: sessionValidation.user.name,
+        };
+
+        // create product series or update
+        await Series.updateOne({}, { $set: { customer: obj.customerSeries } });
+
+        const customer = await Customer.create(obj);
+
+        if (!customer) {
+          return NextResponse.json(
+            { status: "fail", message: "unable to create customer" },
+            { status: StatusCodes.BAD_REQUEST }
+          );
+        }
+        return NextResponse.json(
+          {
+            status: "success",
+            message: "Product created successfully",
           },
           { status: StatusCodes.OK }
         );

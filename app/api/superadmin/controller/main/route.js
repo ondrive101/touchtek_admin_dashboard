@@ -10,6 +10,7 @@ import multer from "multer";
 import { v2 as cloudinary } from "cloudinary";
 import streamifier from "streamifier";
 import Sales from "@/lib/models/Sales";
+import Customer from "@/lib/models/Customer";
 import Employee from "@/lib/models/Employee";
 import {
   processPurchaseOrders,
@@ -409,7 +410,167 @@ export async function POST(request) {
             { status: StatusCodes.BAD_REQUEST }
         );
     }
-}
+  }
+  // --multi-level--customer
+   if (reqBody.route === "getCustomerList") {
+    console.log("Fetching customers list...");
+    try {
+      const List = await Customer.find({}).sort({
+        createdAt: -1,
+      });
+
+      console.log("Customers list fetched successfully:", List.length);
+
+      // Use Promise.all to await all asynchronous operations inside map
+      const list = await Promise.all(
+        List.map(async (customer) => {
+       
+          // Return the final structured object for the product
+          return {
+            ...customer._doc,
+         
+          };
+        })
+      );
+
+      console.log("Customer list processed successfully:", list.length);
+
+      return NextResponse.json({
+        status: "success",
+        message: "return successfully",
+        data: list,
+      });
+    } catch (e) {
+      return NextResponse.json(
+        {
+          status: "fail",
+          message: e.message || "An error occurred...",
+        },
+        { status: StatusCodes.BAD_REQUEST }
+      );
+    }
+  }
+ // --employee
+   if (reqBody.route === "deleteCustomer") {
+    try {
+      const remove = await Customer.findByIdAndDelete(reqBody.id);
+      if (!remove) {
+        return NextResponse.json(
+          {
+            status: "fail",
+            message: "employee not found",
+          },
+          { status: StatusCodes.NOT_FOUND }
+        );
+      }
+
+      return NextResponse.json({
+        status: "success",
+        message: "deleted successfully",
+      });
+    } catch (e) {
+      return NextResponse.json(
+        {
+          status: "fail",
+          message: e.message || "An error occurred...",
+        },
+        { status: StatusCodes.BAD_REQUEST }
+      );
+    }
+  }
+
+  if (reqBody.route === "addBulkCustomers") {
+    console.log("Adding bulk customers...", reqBody.data);
+    try {
+      // Check if we should delete previous data (assuming a flag in reqBody)
+      const deletePrevious = reqBody.deletePrevious === true;
+
+
+      // Function to generate a unique empCode (e.g., EMP-XXXX)
+      const generateSeries = async () => {
+          const series = await Series.findOne();
+          const isFirst = (await Customer.countDocuments()) === 0;
+          return isFirst ? 1 : series.customer + 1;
+        };
+
+        // If deletePrevious is true, remove all existing employees
+        if (deletePrevious) {
+          await Customer.deleteMany({});
+          // Reset the series empCode to 0 since we're starting fresh
+          await Series.updateOne({}, { $set: { customer: 0 } });
+      }
+
+        for (const item of reqBody.data) {
+            // Check if email already exists
+            const isExist = await Customer.findOne({ email: item.email });
+            if (isExist) {
+                return NextResponse.json(
+                    {
+                        status: "fail",
+                        message: "Customer already exists with this email! use another email",
+                    },
+                    { status: StatusCodes.BAD_REQUEST }
+                );
+            }
+
+            // Check if employee code already exists
+            const isExistCode = await Customer.findOne({
+              customerId: item.customerId,
+            });
+            if (isExistCode) {
+                return NextResponse.json(
+                    {
+                        status: "fail",
+                        message: `Customer already exists with this customer id! use another customer id! ID:${item.customerId}`,
+                    },
+                    { status: StatusCodes.BAD_REQUEST }
+                );
+            }
+
+            // Generate unique empCode and add it to the item
+            const customerSeries = await generateSeries();
+            const customerData = {
+                ...item, // Spread existing item properties
+                customerSeries,  // Add the generated empCode
+                distributorName:item.distributorName || "",
+                 dealerName:item.dealerName || "",
+                status: "active",
+                approvals: {
+                  initial: {
+                    status: "approved",
+                    approvedBy: "",
+                    approvedAt: "",
+                  },
+                },
+                createdBy: sessionValidation.user._id,
+                createdByName: sessionValidation.user.name,
+            };
+
+            // Create and save new customer
+            const customer = new Customer(customerData);
+            await customer.save();
+
+            // Update series
+            await Series.updateOne({}, { $set: { customer: customerSeries } });
+        }
+
+        return NextResponse.json(
+            {
+                status: "success",
+                message: "All customers added successfully",
+            },
+            { status: StatusCodes.OK }
+        );
+    } catch (e) {
+        return NextResponse.json(
+            {
+                status: "fail",
+                message: e.message || "An error occurred...",
+            },
+            { status: StatusCodes.BAD_REQUEST }
+        );
+    }
+  }
 
   // If no route is matched
   return NextResponse.json(

@@ -8,7 +8,7 @@ const Main = ({list, session}) => {
     <div className=" space-y-5">
       <Card>
         <CardHeader>
-          <CardTitle>Employee List</CardTitle>
+          <CardTitle>Customers List</CardTitle>
         </CardHeader>
         <CardContent className="p-0">
           <BasicDataTable list={list} session={session}/>
