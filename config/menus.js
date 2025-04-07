@@ -2138,6 +2138,11 @@ export const menusConfig = {
         icon: UserPlus,
         href: "/super/employee",
       },
+      {
+        title: "Tasks",
+        icon: User,
+        href: "/super/task",
+      },
       // {
       //   title: "Stock Management",
       //   icon: Messages,
