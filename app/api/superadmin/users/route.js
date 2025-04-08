@@ -2,6 +2,7 @@ import { NextResponse, NextRequest } from "next/server";
 import { StatusCodes } from "http-status-codes";
 import dbConnect from "@/lib/mongoose";
 import User from "@/lib/models/User";
+import Department from "@/lib/models/Department";
 import { hashPassword } from "@/lib/utils/password";
 import Series from "@/lib/models/Series";
 
@@ -183,6 +184,90 @@ if(reqBody.data.password){
      return NextResponse.json({
         status: "success",
         message: "updated successfully",
+      });
+    } catch (e) {
+      return NextResponse.json(
+        {
+          status: "fail",
+          message: e.message || "An error occurred...",
+        },
+        { status: StatusCodes.BAD_REQUEST }
+      );
+    }
+  }
+
+  if (reqBody.route === "createDepartment") {
+    try {
+      const { name, code } = reqBody.data;
+
+      // Validate required fields
+      if (!name || !code) {
+        return NextResponse.json(
+          { message: "Missing required fields" },
+          { status: StatusCodes.BAD_REQUEST } 
+        );
+      }
+      //Check Department Already Register
+      const isDepartmentExist = await Department.findOne({ departmentName });
+      if (isDepartmentExist) {
+        return NextResponse.json(
+          { message: "Department already exist" },
+          { status: StatusCodes.BAD_REQUEST } 
+        );
+      }
+      //check with Department Code
+      const isDepartmentCodeExist = await Department.findOne({ departmentCode });
+      if (isDepartmentCodeExist) {
+        return NextResponse.json(
+          { message: "Department code already exist" },
+          { status: StatusCodes.BAD_REQUEST } 
+        );
+      }
+
+
+      const designations = [];
+      const postDetails = {
+        title:'admin',
+        attachedEmployees:[
+          {
+            userID: 'admin',
+            email:`admin.${reqBody.data.name}@touchtek.net`,
+            password:'admin',
+            status:'active',
+            createdAt: new Date(),
+            updatedAt: new Date(),
+          }
+        ]
+
+      }
+      designations.push(postDetails);
+
+
+
+
+
+
+
+
+      const series = await Series.findOne();
+      reqBody.data.series = series.department + 1;
+      reqBody.data.status = "active";
+
+      await Series.updateOne({}, { $set: { department: reqBody.data.departmentSeries } });
+      const department = await Department.create(reqBody.data);
+      if (!department) {
+        return NextResponse.json(
+          {
+            status: "fail",
+            message: "Failed to create department",
+          },
+          { status: StatusCodes.BAD_REQUEST }
+        );
+      }
+
+      return NextResponse.json({
+        status: "success",
+        message: "return successfully",
       });
     } catch (e) {
       return NextResponse.json(
