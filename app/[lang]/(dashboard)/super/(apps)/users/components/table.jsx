@@ -154,20 +154,16 @@ export function BasicDataTable({ userList, session }) {
       cell: ({ row }) => {
         return (
           <div className="flex gap-3  justify-end">
-            
+            <Link href={`./users/${row?.original?._id}`}>
               <Button
                 size="icon"
                 variant="soft"
                 className=" h-7 w-7"
                 color="info"
-                onClick={() => {
-                  setClickedButton("edit");
-                  setShowModal(true);
-                  setSelectedRow(row?.original);
-                }}
               >
-                <Icon icon="heroicons:pencil" className="h-4 w-4" />
+                <Icon icon="heroicons:eye" className="h-4 w-4" />
               </Button>
+              </Link>
       
             <Button
               size="icon"
