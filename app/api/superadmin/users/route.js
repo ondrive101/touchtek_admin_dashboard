@@ -32,7 +32,7 @@ export async function POST(request, response) {
       { status: StatusCodes.UNAUTHORIZED }
     );
   }
-  if(user.role !== "superadmin"){   
+  if (user.role !== "superadmin") {
     return NextResponse.json(
       {
         status: "fail",
@@ -53,9 +53,7 @@ export async function POST(request, response) {
         const { password, ...rest } = user.toObject();
         return rest;
       });
-  
 
-   
       return NextResponse.json({
         status: "success",
         message: "return successfully",
@@ -79,7 +77,7 @@ export async function POST(request, response) {
       if (!name || !email || !password || !role) {
         return NextResponse.json(
           { message: "Missing required fields" },
-          { status: StatusCodes.BAD_REQUEST } 
+          { status: StatusCodes.BAD_REQUEST }
         );
       }
       //Check Email Already Register
@@ -87,10 +85,10 @@ export async function POST(request, response) {
       if (isEmailExist) {
         return NextResponse.json(
           { message: "Email already exist" },
-          { status: StatusCodes.BAD_REQUEST } 
+          { status: StatusCodes.BAD_REQUEST }
         );
       }
-  
+
       const hashedPassword = await hashPassword(password);
       if (!hashedPassword) {
         throw new Error("Failed to hash password");
@@ -156,23 +154,19 @@ export async function POST(request, response) {
   }
   if (reqBody.route === "editUser") {
     try {
-
-if(reqBody.data.password){
-  const hashedPassword = await hashPassword(reqBody.data.password);
-  if (!hashedPassword) {
-    return NextResponse.json(
-      {
-        status: "fail",
-        message: "Failed to hash password",
-      },
-      { status: StatusCodes.BAD_REQUEST }
-    );
-  }
-  reqBody.data.password = hashedPassword;
-}
-
-
-
+      if (reqBody.data.password) {
+        const hashedPassword = await hashPassword(reqBody.data.password);
+        if (!hashedPassword) {
+          return NextResponse.json(
+            {
+              status: "fail",
+              message: "Failed to hash password",
+            },
+            { status: StatusCodes.BAD_REQUEST }
+          );
+        }
+        reqBody.data.password = hashedPassword;
+      }
 
       const updated = await User.findOneAndUpdate(
         { _id: reqBody.id },
@@ -181,7 +175,7 @@ if(reqBody.data.password){
           new: true,
         }
       );
-     return NextResponse.json({
+      return NextResponse.json({
         status: "success",
         message: "updated successfully",
       });
@@ -200,60 +194,62 @@ if(reqBody.data.password){
     try {
       const { name, code } = reqBody.data;
 
-      // Validate required fields
+      // Step 1: Validate required fields
       if (!name || !code) {
         return NextResponse.json(
           { message: "Missing required fields" },
-          { status: StatusCodes.BAD_REQUEST } 
+          { status: StatusCodes.BAD_REQUEST }
         );
       }
-      //Check Department Already Register
-      const isDepartmentExist = await Department.findOne({ departmentName });
-      if (isDepartmentExist) {
+      // Step 2: Check if department or code already exists
+      const [existingByName, existingByCode] = await Promise.all([
+        Department.findOne({ name }),
+        Department.findOne({ code }),
+      ]);
+
+      if (existingByName) {
         return NextResponse.json(
-          { message: "Department already exist" },
-          { status: StatusCodes.BAD_REQUEST } 
+          { status: "fail", message: "Department already exists" },
+          { status: StatusCodes.BAD_REQUEST }
         );
       }
-      //check with Department Code
-      const isDepartmentCodeExist = await Department.findOne({ departmentCode });
-      if (isDepartmentCodeExist) {
+
+      if (existingByCode) {
         return NextResponse.json(
-          { message: "Department code already exist" },
-          { status: StatusCodes.BAD_REQUEST } 
+          { status: "fail", message: "Department code already exists" },
+          { status: StatusCodes.BAD_REQUEST }
         );
       }
-
-
-      const designations = [];
-      const postDetails = {
-        title:'admin',
-        attachedEmployees:[
-          {
-            userID: 'admin',
-            email:`admin.${reqBody.data.name}@touchtek.net`,
-            password:'admin',
-            status:'active',
-            createdAt: new Date(),
-            updatedAt: new Date(),
-          }
-        ]
-
+      // Step 3: Hash default admin password
+      const hashedPassword = await hashPassword("admin123");
+      if (!hashedPassword) {
+        throw new Error("Failed to hash password");
       }
-      designations.push(postDetails);
-
-
-
-
-
-
-
-
-      const series = await Series.findOne();
-      reqBody.data.series = series.department + 1;
+      // Step 4: Prepare default designation with admin
+      const adminEmail = `admin.${reqBody.data.name}@touchtek.net`;
+      const designations = [{
+        title: "admin",
+        attachedEmployees: [{
+          userID: "admin",
+          email: adminEmail,
+          password: hashedPassword,
+          status: "active",
+          createdAt: new Date(),
+          updatedAt: new Date()
+        }]
+      }];
+      reqBody.data.designations = designations;
       reqBody.data.status = "active";
+      
+      // Step 5: Set department series
+      const isFirstDepartment = (await Department.countDocuments()) === 0;
+      const series = await Series.findOne();
+      const departmentSeries = isFirstDepartment ? 1 : (series.department || 0) + 1;
+      reqBody.data.series = departmentSeries;
+    
+      await Series.updateOne({}, { $set: { department: departmentSeries } });
 
-      await Series.updateOne({}, { $set: { department: reqBody.data.departmentSeries } });
+      // Step 6: Create the department
       const department = await Department.create(reqBody.data);
       if (!department) {
         return NextResponse.json(
@@ -279,7 +275,6 @@ if(reqBody.data.password){
       );
     }
   }
-
 
   // If no route is matched
   return NextResponse.json(

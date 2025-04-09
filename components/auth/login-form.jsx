@@ -74,7 +74,7 @@ const LogInForm = () => {
     
         if (
           (session !== null || session !== undefined) &&
-          session?.user.role === "superadmin"
+          session?.user.department === "admin" && session?.user?.team === "admin"
         ) {
           window.location.assign("/super/dashboard");
           reset();

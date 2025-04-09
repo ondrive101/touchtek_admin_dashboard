@@ -2027,7 +2027,7 @@ export const menusConfig = {
         isHeader: true,
         title: "main",
       },
-    
+
       {
         title: "Dashboard",
         icon: Messages,
@@ -2039,14 +2039,13 @@ export const menusConfig = {
         icon: Messages,
         href: "/user/test",
       },
-      
     ],
     superAdmin: [
       {
         isHeader: true,
         title: "main",
       },
-    
+
       {
         title: "Dashboard",
         icon: DashBoard,
@@ -2056,7 +2055,7 @@ export const menusConfig = {
         title: "Departments",
         icon: MenuBar,
         child: [
-         {
+          {
             title: "Inventory",
             multi_menu: [
               // {
@@ -2118,7 +2117,6 @@ export const menusConfig = {
                 title: "Orders",
                 href: "#",
               },
-         
             ],
           },
         ],
@@ -2192,14 +2190,13 @@ export const menusConfig = {
         icon: Calendar,
         href: "/super/calendar",
       },
-      
     ],
     admin: [
       {
         isHeader: true,
         title: "main",
       },
-    
+
       {
         title: "Dashboard",
         icon: Messages,
@@ -2211,14 +2208,13 @@ export const menusConfig = {
         icon: Messages,
         href: "/admin/dummy1",
       },
-      
     ],
     inventory: [
       {
         isHeader: true,
         title: "main",
       },
-    
+
       {
         title: "Dashboard",
         icon: Messages,
@@ -2268,7 +2264,6 @@ export const menusConfig = {
           },
         ],
       },
-    
 
       {
         isHeader: true,
@@ -2290,14 +2285,13 @@ export const menusConfig = {
         icon: Calendar,
         href: "/inventory/calendar",
       },
-      
     ],
     purchase: [
       {
         isHeader: true,
         title: "main",
       },
-    
+
       {
         title: "Dashboard",
         icon: Messages,
@@ -2310,7 +2304,7 @@ export const menusConfig = {
         href: "/purchase/orders",
       },
 
-    {
+      {
         isHeader: true,
         title: "Application",
       },
@@ -2330,15 +2324,13 @@ export const menusConfig = {
         icon: Calendar,
         href: "/purchase/calendar",
       },
-      
-      
     ],
     sales: [
       {
         isHeader: true,
         title: "main",
       },
-    
+
       {
         title: "Dashboard",
         icon: Messages,
@@ -2355,7 +2347,7 @@ export const menusConfig = {
         icon: Messages,
         href: "/sales/orders/outward",
       },
-   {
+      {
         isHeader: true,
         title: "Application",
       },
@@ -2375,31 +2367,23 @@ export const menusConfig = {
         icon: Calendar,
         href: "/sales/calendar",
       },
-      
-   
-      
     ],
   },
 };
 
-
-
-
-
-
 export const getMenu = (session) => {
+  console.log(session);
   const menus =
-  session?.user?.role === "superadmin"
-    ? menusConfig?.sidebarNav?.superAdmin
-    : session?.user?.role === "admin"
-    ? menusConfig?.sidebarNav?.admin
-    : session?.user?.role === "inventory"
-    ? menusConfig?.sidebarNav?.inventory
-    :session?.user?.role === "purchase"
-    ? menusConfig?.sidebarNav?.purchase
-    :session?.user?.role === "sales"
-    ?menusConfig?.sidebarNav?.sales
-    :[];
+    (session?.user?.department === "admin") && session?.user?.team === "admin"
+      ? menusConfig?.sidebarNav?.superAdmin
+      // : session?.user?.role === "admin"
+      // ? menusConfig?.sidebarNav?.admin
+      // : session?.user?.role === "inventory"
+      // ? menusConfig?.sidebarNav?.inventory
+      // : session?.user?.role === "purchase"
+      // ? menusConfig?.sidebarNav?.purchase
+      // : session?.user?.role === "sales"
+      // ? menusConfig?.sidebarNav?.sales
+      : [];
   return menus;
 };
-

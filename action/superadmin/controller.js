@@ -291,3 +291,56 @@ export async function addBulkCustomers(data,session) {
     return { status: "fail", success: false, message: error.response.data.message || error.message || error.response.data.error || "Something went wrong! CODE:105" };
   }
 }
+
+
+//ERROR CODE:110
+//ROUTE: /superadmin/controller/main
+//FROM: /users
+export async function createDepartment(data,session) {
+  try {
+    //remove image field from session
+    const sessionNew = {
+      user: (({ image, ...rest }) => rest)(session.user)
+    };
+    
+    const payload = {
+      route: "createDepartment",
+      data,
+      session: sessionNew
+    };
+    
+      console.log("Payload action:", payload);
+      const response = await api.post("/superadmin/controller/main", payload);
+      revalidatePath("/users");
+    return response.data;
+  } catch (error) {
+    console.error("Error creating department:", error);
+    return { status: "fail", success: false, message: error.response.data.message || error.message || error.response.data.error || "Something went wrong! CODE:110" };
+  }
+}
+
+
+//ERROR CODE:111
+//ROUTE: /superadmin/controller/main
+//FROM: /users
+export async function getDepartmentList(session) {
+  try {
+    //remove image field from session
+    const sessionNew = {
+      user: (({ image, ...rest }) => rest)(session.user)
+    };
+    
+    const payload = {
+      route: "getDepartmentList",
+      session: sessionNew
+    };
+    
+      console.log("Payload action:", payload);
+      const response = await api.post("/superadmin/controller/main", payload);
+      revalidatePath("/users");
+    return response.data;
+  } catch (error) {
+    console.error("Error fetching list:", error);
+    return { status: "fail", success: false, message: error.response.data.message || error.message || error.response.data.error || "Something went wrong! CODE:111" };
+  }
+}

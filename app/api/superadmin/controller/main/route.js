@@ -4,6 +4,8 @@ import dbConnect from "@/lib/mongoose";
 import User from "@/lib/models/User";
 import Product from "@/lib/models/Product";
 import { hashPassword } from "@/lib/utils/password";
+import { generatCode } from "@/lib/utils/required";
+import Department from "@/lib/models/Department";
 import Series from "@/lib/models/Series";
 import PurchaseOrders from "@/lib/models/PurchaseOrders";
 import multer from "multer";
@@ -327,92 +329,92 @@ export async function POST(request) {
       // Check if we should delete previous data (assuming a flag in reqBody)
       const deletePrevious = reqBody.deletePrevious === true;
 
-
       // Function to generate a unique empCode (e.g., EMP-XXXX)
       const generateEmpCode = async () => {
-          const series = await Series.findOne();
-          const isFirstEmployee = (await Employee.countDocuments()) === 0;
-          return isFirstEmployee ? 1 : series.empCode + 1;
-        };
+        const series = await Series.findOne();
+        const isFirstEmployee = (await Employee.countDocuments()) === 0;
+        return isFirstEmployee ? 1 : series.empCode + 1;
+      };
 
-        // If deletePrevious is true, remove all existing employees
-        if (deletePrevious) {
-          await Employee.deleteMany({});
-          // Reset the series empCode to 0 since we're starting fresh
-          await Series.updateOne({}, { $set: { empCode: 0 } });
+      // If deletePrevious is true, remove all existing employees
+      if (deletePrevious) {
+        await Employee.deleteMany({});
+        // Reset the series empCode to 0 since we're starting fresh
+        await Series.updateOne({}, { $set: { empCode: 0 } });
       }
 
-        for (const item of reqBody.data) {
-            // Check if email already exists
-            const isExist = await Employee.findOne({ email: item.email });
-            if (isExist) {
-                return NextResponse.json(
-                    {
-                        status: "fail",
-                        message: "Employee already exists with this email! use another email",
-                    },
-                    { status: StatusCodes.BAD_REQUEST }
-                );
-            }
-
-            // Check if employee code already exists
-            const isExistCode = await Employee.findOne({
-                employeeCode: item.employeeCode,
-            });
-            if (isExistCode) {
-                return NextResponse.json(
-                    {
-                        status: "fail",
-                        message: `Employee already exists with this employee code! use another employee code! CODE:${item.employeeCode}`,
-                    },
-                    { status: StatusCodes.BAD_REQUEST }
-                );
-            }
-
-            // Generate unique empCode and add it to the item
-            const empCode = await generateEmpCode();
-            const employeeData = {
-                ...item, // Spread existing item properties
-                empCode,  // Add the generated empCode
-                status: "active",
-                approvals: {
-                  initial: {
-                    status: "approved",
-                    approvedBy: "",
-                    approvedAt: "",
-                  },
-                },
-                createdBy: sessionValidation.user._id,
-                createdByName: sessionValidation.user.name,
-            };
-
-            // Create and save new employee
-            const employee = new Employee(employeeData);
-            await employee.save();
-
-            // Update series
-            await Series.updateOne({}, { $set: { empCode: empCode } });
-        }
-
-        return NextResponse.json(
+      for (const item of reqBody.data) {
+        // Check if email already exists
+        const isExist = await Employee.findOne({ email: item.email });
+        if (isExist) {
+          return NextResponse.json(
             {
-                status: "success",
-                message: "All employees added successfully",
-            },
-            { status: StatusCodes.OK }
-        );
-    } catch (e) {
-        return NextResponse.json(
-            {
-                status: "fail",
-                message: e.message || "An error occurred...",
+              status: "fail",
+              message:
+                "Employee already exists with this email! use another email",
             },
             { status: StatusCodes.BAD_REQUEST }
-        );
+          );
+        }
+
+        // Check if employee code already exists
+        const isExistCode = await Employee.findOne({
+          employeeCode: item.employeeCode,
+        });
+        if (isExistCode) {
+          return NextResponse.json(
+            {
+              status: "fail",
+              message: `Employee already exists with this employee code! use another employee code! CODE:${item.employeeCode}`,
+            },
+            { status: StatusCodes.BAD_REQUEST }
+          );
+        }
+
+        // Generate unique empCode and add it to the item
+        const empCode = await generateEmpCode();
+        const employeeData = {
+          ...item, // Spread existing item properties
+          empCode, // Add the generated empCode
+          status: "active",
+          approvals: {
+            initial: {
+              status: "approved",
+              approvedBy: "",
+              approvedAt: "",
+            },
+          },
+          createdBy: sessionValidation.user._id,
+          createdByName: sessionValidation.user.name,
+        };
+
+        // Create and save new employee
+        const employee = new Employee(employeeData);
+        await employee.save();
+
+        // Update series
+        await Series.updateOne({}, { $set: { empCode: empCode } });
+      }
+
+      return NextResponse.json(
+        {
+          status: "success",
+          message: "All employees added successfully",
+        },
+        { status: StatusCodes.OK }
+      );
+    } catch (e) {
+      return NextResponse.json(
+        {
+          status: "fail",
+          message: e.message || "An error occurred...",
+        },
+        { status: StatusCodes.BAD_REQUEST }
+      );
     }
   }
   // --multi-level--customer
-   if (reqBody.route === "getCustomerList") {
+  if (reqBody.route === "getCustomerList") {
     console.log("Fetching customers list...");
     try {
       const List = await Customer.find({}).sort({
@@ -424,11 +426,9 @@ export async function POST(request) {
       // Use Promise.all to await all asynchronous operations inside map
       const list = await Promise.all(
         List.map(async (customer) => {
-       
           // Return the final structured object for the product
           return {
             ...customer._doc,
-         
           };
         })
       );
@@ -450,8 +450,8 @@ export async function POST(request) {
       );
     }
   }
- // --employee
-   if (reqBody.route === "deleteCustomer") {
+  // --employee
+  if (reqBody.route === "deleteCustomer") {
     try {
       const remove = await Customer.findByIdAndDelete(reqBody.id);
       if (!remove) {
@@ -485,90 +485,222 @@ export async function POST(request) {
       // Check if we should delete previous data (assuming a flag in reqBody)
       const deletePrevious = reqBody.deletePrevious === true;
 
-
       // Function to generate a unique empCode (e.g., EMP-XXXX)
       const generateSeries = async () => {
-          const series = await Series.findOne();
-          const isFirst = (await Customer.countDocuments()) === 0;
-          return isFirst ? 1 : series.customer + 1;
-        };
+        const series = await Series.findOne();
+        const isFirst = (await Customer.countDocuments()) === 0;
+        return isFirst ? 1 : series.customer + 1;
+      };
 
-        // If deletePrevious is true, remove all existing employees
-        if (deletePrevious) {
-          await Customer.deleteMany({});
-          // Reset the series empCode to 0 since we're starting fresh
-          await Series.updateOne({}, { $set: { customer: 0 } });
+      // If deletePrevious is true, remove all existing employees
+      if (deletePrevious) {
+        await Customer.deleteMany({});
+        // Reset the series empCode to 0 since we're starting fresh
+        await Series.updateOne({}, { $set: { customer: 0 } });
       }
 
-        for (const item of reqBody.data) {
-            // Check if email already exists
-            const isExist = await Customer.findOne({ email: item.email });
-            if (isExist) {
-                return NextResponse.json(
-                    {
-                        status: "fail",
-                        message: "Customer already exists with this email! use another email",
-                    },
-                    { status: StatusCodes.BAD_REQUEST }
-                );
-            }
-
-            // Check if employee code already exists
-            const isExistCode = await Customer.findOne({
-              customerId: item.customerId,
-            });
-            if (isExistCode) {
-                return NextResponse.json(
-                    {
-                        status: "fail",
-                        message: `Customer already exists with this customer id! use another customer id! ID:${item.customerId}`,
-                    },
-                    { status: StatusCodes.BAD_REQUEST }
-                );
-            }
-
-            // Generate unique empCode and add it to the item
-            const customerSeries = await generateSeries();
-            const customerData = {
-                ...item, // Spread existing item properties
-                customerSeries,  // Add the generated empCode
-                distributorName:item.distributorName || "",
-                 dealerName:item.dealerName || "",
-                status: "active",
-                approvals: {
-                  initial: {
-                    status: "approved",
-                    approvedBy: "",
-                    approvedAt: "",
-                  },
-                },
-                createdBy: sessionValidation.user._id,
-                createdByName: sessionValidation.user.name,
-            };
-
-            // Create and save new customer
-            const customer = new Customer(customerData);
-            await customer.save();
-
-            // Update series
-            await Series.updateOne({}, { $set: { customer: customerSeries } });
-        }
-
-        return NextResponse.json(
+      for (const item of reqBody.data) {
+        // Check if email already exists
+        const isExist = await Customer.findOne({ email: item.email });
+        if (isExist) {
+          return NextResponse.json(
             {
-                status: "success",
-                message: "All customers added successfully",
-            },
-            { status: StatusCodes.OK }
-        );
-    } catch (e) {
-        return NextResponse.json(
-            {
-                status: "fail",
-                message: e.message || "An error occurred...",
+              status: "fail",
+              message:
+                "Customer already exists with this email! use another email",
             },
             { status: StatusCodes.BAD_REQUEST }
+          );
+        }
+
+        // Check if employee code already exists
+        const isExistCode = await Customer.findOne({
+          customerId: item.customerId,
+        });
+        if (isExistCode) {
+          return NextResponse.json(
+            {
+              status: "fail",
+              message: `Customer already exists with this customer id! use another customer id! ID:${item.customerId}`,
+            },
+            { status: StatusCodes.BAD_REQUEST }
+          );
+        }
+
+        // Generate unique empCode and add it to the item
+        const customerSeries = await generateSeries();
+        const customerData = {
+          ...item, // Spread existing item properties
+          customerSeries, // Add the generated empCode
+          distributorName: item.distributorName || "",
+          dealerName: item.dealerName || "",
+          status: "active",
+          approvals: {
+            initial: {
+              status: "approved",
+              approvedBy: "",
+              approvedAt: "",
+            },
+          },
+          createdBy: sessionValidation.user._id,
+          createdByName: sessionValidation.user.name,
+        };
+
+        // Create and save new customer
+        const customer = new Customer(customerData);
+        await customer.save();
+
+        // Update series
+        await Series.updateOne({}, { $set: { customer: customerSeries } });
+      }
+
+      return NextResponse.json(
+        {
+          status: "success",
+          message: "All customers added successfully",
+        },
+        { status: StatusCodes.OK }
+      );
+    } catch (e) {
+      return NextResponse.json(
+        {
+          status: "fail",
+          message: e.message || "An error occurred...",
+        },
+        { status: StatusCodes.BAD_REQUEST }
+      );
+    }
+  }
+  // --user-add-department
+  if (reqBody.route === "createDepartment") {
+    try {
+      const { name } = reqBody.data;
+      const code = generatCode(3, 2);
+      
+      // Step 1: Validate required fields
+      if (!name) {
+        return NextResponse.json(
+          { message: "Missing required fields" },
+          { status: StatusCodes.BAD_REQUEST }
         );
+      }
+      // Step 2: Check if department or code already exists
+      const [existingByName, existingByCode] = await Promise.all([
+        Department.findOne({ name }),
+        Department.findOne({ code }),
+      ]);
+
+      if (existingByName) {
+        return NextResponse.json(
+          { status: "fail", message: "Department already exists" },
+          { status: StatusCodes.BAD_REQUEST }
+        );
+      }
+
+      if (existingByCode) {
+        return NextResponse.json(
+          { status: "fail", message: "Department code already exists" },
+          { status: StatusCodes.BAD_REQUEST }
+        );
+      }
+      // Step 3: Hash default admin password
+      const hashedPassword = await hashPassword("admin123");
+      if (!hashedPassword) {
+        throw new Error("Failed to hash password");
+      }
+      // Step 4: Prepare default designation with admin
+      const adminEmail = `admin.${reqBody.data.name}@touchtek.net`;
+      const designations = [
+        {
+          title: "admin",
+          attachedEmployees: [
+            {
+              userID: "admin",
+              email: adminEmail,
+              password: hashedPassword,
+              status: "active",
+              createdAt: new Date(),
+              updatedAt: new Date(),
+            },
+          ],
+        },
+      ];
+      reqBody.data.designations = designations;
+      reqBody.data.status = "active";
+      reqBody.data.code = code;
+      
+      // Step 5: Set department series
+      const isFirstDepartment = (await Department.countDocuments()) === 0;
+      const series = await Series.findOne();
+      const departmentSeries = isFirstDepartment
+        ? 1
+        : (series.department || 0) + 1;
+      reqBody.data.series = departmentSeries;
+
+      await Series.updateOne({}, { $set: { department: departmentSeries } });
+
+      // Step 6: Create the department
+      const department = await Department.create(reqBody.data);
+      if (!department) {
+        return NextResponse.json(
+          {
+            status: "fail",
+            message: "Failed to create department",
+          },
+          { status: StatusCodes.BAD_REQUEST }
+        );
+      }
+
+      return NextResponse.json({
+        status: "success",
+        message: "return successfully",
+      });
+    } catch (e) {
+      return NextResponse.json(
+        {
+          status: "fail",
+          message: e.message || "An error occurred...",
+        },
+        { status: StatusCodes.BAD_REQUEST }
+      );
+    }
+  }
+
+  // --user-get department list
+  if (reqBody.route === "getDepartmentList") {
+    console.log("Fetching department list...");
+    try {
+      const List = await Department.find({}).sort({
+        createdAt: -1,
+      });
+
+      console.log("Department list fetched successfully:", List.length);
+
+      // Use Promise.all to await all asynchronous operations inside map
+      const list = await Promise.all(
+        List.map(async (department) => {
+          // Return the final structured object for the product
+          return {
+            ...department._doc,
+          };
+        })
+      );
+
+      console.log("Department list processed successfully:", list.length);
+
+      return NextResponse.json({
+        status: "success",
+        message: "return successfully",
+        data: list,
+      });
+    } catch (e) {
+      return NextResponse.json(
+        {
+          status: "fail",
+          message: e.message || "An error occurred...",
+        },
+        { status: StatusCodes.BAD_REQUEST }
+      );
     }
   }
 

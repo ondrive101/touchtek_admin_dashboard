@@ -54,8 +54,8 @@ import {
   deleteUserAction_SuperAdmin,
   editUserAction_SuperAdmin,
 } from "@/action/superadmin/users-action";
-
-export function BasicDataTable({ userList, session }) {
+import { createDepartment } from "@/action/superadmin/controller";
+export function BasicDataTable({ userList, session,departmentList }) {
   const [sorting, setSorting] = React.useState([]);
   const [columnFilters, setColumnFilters] = React.useState([]);
   const [columnVisibility, setColumnVisibility] = React.useState({});
@@ -69,12 +69,20 @@ export function BasicDataTable({ userList, session }) {
 
   const columns = [
     {
-      accessorKey: "userID",
-      header: () => <div className="text-center">User ID</div>,
+      accessorKey: "series",
+      header: () => <div className="text-center">#</div>,
       cell: ({ row }) => {
-        const id = parseFloat(Number(row.getValue("userID")));
         return (
-          <div className="text-center font-medium">{row?.original?.userID}</div>
+          <div className="text-center font-medium">{row?.original?.series}</div>
+        );
+      },
+    },
+    {
+      accessorKey: "id",
+      header: () => <div className="text-center">ID</div>,
+      cell: ({ row }) => {
+        return (
+          <div className="text-center font-medium">{row?.original?.code}</div>
         );
       },
     },
@@ -91,35 +99,31 @@ export function BasicDataTable({ userList, session }) {
         </div>
       ),
     },
+    // {
+    //   accessorKey: "email",
+    //   header: ({ column }) => {
+    //     return (
+    //       <Button
+    //         variant="ghost"
+    //         onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
+    //       >
+    //         Email
+    //         <ArrowUpDown className="ml-2 h-4 w-4" />
+    //       </Button>
+    //     );
+    //   },
+    //   cell: ({ row }) => (
+    //     <div className="whitespace-nowrap">{row.getValue("email")}</div>
+    //   ),
+    // },
     {
-      accessorKey: "email",
-      header: ({ column }) => {
+      accessorKey: "users",
+      header: () => <div className="text-center">Users</div>,
+      cell: ({ row }) => {
         return (
-          <Button
-            variant="ghost"
-            onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
-          >
-            Email
-            <ArrowUpDown className="ml-2 h-4 w-4" />
-          </Button>
+          <div className="text-center font-medium">{row?.original?.designations.length}</div>
         );
       },
-      cell: ({ row }) => (
-        <div className="whitespace-nowrap">{row.getValue("email")}</div>
-      ),
-    },
-    {
-      accessorKey: "role",
-      header: "Role",
-      cell: ({ row }) => (
-        <div className="  font-medium  text-card-foreground/80">
-          <div className="flex space-x-3  rtl:space-x-reverse items-center">
-            <span className="lowercase whitespace-nowrap">
-              {row?.original?.role}
-            </span>
-          </div>
-        </div>
-      ),
     },
     {
       accessorKey: "createdAt",
@@ -251,6 +255,39 @@ export function BasicDataTable({ userList, session }) {
         });
       }
     }
+
+    if (clickedButton === "add-department") {
+      // //check all field must present and not empty
+      if (
+        formData.name === undefined) {
+        toast.error("Please select department", {
+          autoClose: 1000,
+        });
+        return;
+      }
+
+      try {
+        setLoading(true);
+        const response = await createDepartment(formData, session);
+        if (response.status === "success") {
+          toast.success("Department created successfully", {
+            autoClose: 1000,
+          });
+          handleClose();
+        }
+        if (response.status === "fail") {
+          toast.error(response.message, {
+            autoClose: 1000,
+          });
+          setLoading(false);
+        }
+      } catch (error) {
+        console.log(error);
+        toast.error(error.response.data.msg, {
+          autoClose: 1000,
+        });
+      }
+    }
     if (clickedButton === "Delete") {
       try {
         setLoading(true);
@@ -303,7 +340,7 @@ export function BasicDataTable({ userList, session }) {
   };
 
   const table = useReactTable({
-    data: userList,
+    data: departmentList,
     columns,
     onSortingChange: setSorting,
     onColumnFiltersChange: setColumnFilters,
@@ -340,7 +377,7 @@ export function BasicDataTable({ userList, session }) {
           }
           className="max-w-sm min-w-[200px] h-10"
         />
-        <Button
+        {/* <Button
           onClick={async () => {
             setClickedButton("add-user");
             setShowModal(true);
@@ -349,6 +386,16 @@ export function BasicDataTable({ userList, session }) {
         >
           <Plus className="w-4 h-4  ltr:mr-2 rtl:ml-2 " />
           Create User
+        </Button> */}
+        <Button
+          onClick={async () => {
+            setClickedButton("add-department");
+            setShowModal(true);
+          }}
+          className="whitespace-nowrap"
+        >
+          <Plus className="w-4 h-4  ltr:mr-2 rtl:ml-2 " />
+          Add Department
         </Button>
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
@@ -483,7 +530,7 @@ export function BasicDataTable({ userList, session }) {
           showModal={showModal}
           handleClose={handleClose}
           handleOk={handleClose}
-          title={clickedButton === "add-user" ? "Add User" :clickedButton === "edit" ? "Edit User" : null}
+          title={clickedButton === "add-user" ? "Add User" :clickedButton === "edit" ? "Edit User" :clickedButton === "add-department" ? "Add Department" : null}
           size="sm"
           bottom="false"
           message={
@@ -527,6 +574,67 @@ export function BasicDataTable({ userList, session }) {
                     >
                       <SelectTrigger>
                         <SelectValue placeholder="Select State" />
+                      </SelectTrigger>
+                      <SelectContent className="z-[1001]">
+                        <SelectItem value="admin">Admin</SelectItem>
+                        <SelectItem value="inventory">Inventory</SelectItem>
+                        <SelectItem value="crm">CRM</SelectItem>
+                        <SelectItem value="account">Account</SelectItem>
+                        <SelectItem value="purchase">Purchase</SelectItem>
+                        <SelectItem value="sales">Sales</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+
+                  {/* bottom button */}
+                  <div className="mt-12 flex gap-6">
+                    <Button
+                      color="warning"
+                      variant="soft"
+                      className="flex-1"
+                      onClick={() => {
+                        handleClose();
+                      }}
+                    >
+                      Cancel
+                    </Button>
+
+                    {loading ? (
+                      <Button type="button" disabled>
+                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                        Please Wait...
+                      </Button>
+                    ) : (
+                      <Button
+                        type="button"
+                        disabled={isPending}
+                        onClick={handleSubmit}
+                        className="flex-1"
+                      >
+                        Create User
+                      </Button>
+                    )}
+                  </div>
+                </form>
+              </>
+            ) :clickedButton === "add-department" ? (
+              <>
+                <form>
+                  <div className="mt-6">
+                    <Label htmlFor="type" className="mb-3">
+                      Department:
+                    </Label>
+                    <Select
+                      onValueChange={(data) =>
+                        handleInputChange("name", data, "select-one")
+                      }
+                      id="type"
+                      name="type"
+                      placeholder="Select Department"
+                      className="w-full"
+                    >
+                      <SelectTrigger>
+                        <SelectValue placeholder="Select Department" />
                       </SelectTrigger>
                       <SelectContent className="z-[1001]">
                         <SelectItem value="admin">Admin</SelectItem>
