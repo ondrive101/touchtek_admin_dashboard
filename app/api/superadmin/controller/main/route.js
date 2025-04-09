@@ -33,27 +33,56 @@ const validateSession = async (session, role) => {
     };
   }
 
-  const user = await User.findOne({ userID: session.user.id });
-  if (!user) {
-    console.log("User not found");
+   // Step 2: Find user inside department designations
+   const department = await Department.findOne({
+    "teams.attachedEmployees.email": session.user.email,
+  });
+  if (!department) {
     return {
       valid: false,
-      stage: "sv2",
+      stage: "sv1",
       message: "Unauthorized, please login",
     };
   }
 
-  if (user.role !== role) {
-    console.log("Role mismatch");
-    return {
-      valid: false,
-      stage: "sv3",
-      message: "Unauthorized, please login",
-    };
-  }
+   // Step 3: Extract the matching employee
+   let matchedEmployee = null;
+   let matchedTeam = null;
+ 
+   for (const team of department.teams) {
+     const employee = team.attachedEmployees.find(
+       (emp) => emp.email === session.user.email
+     );
+     if (employee) {
+       matchedEmployee = employee;
+       matchedTeam = team.title;
+       break;
+     }
+   }
+
+  
+
+  // const user = await User.findOne({ userID: session.user.id });
+  // if (!user) {
+  //   console.log("User not found");
+  //   return {
+  //     valid: false,
+  //     stage: "sv2",
+  //     message: "Unauthorized, please login",
+  //   };
+  // }
+
+  // if (user.role !== role) {
+  //   console.log("Role mismatch");
+  //   return {
+  //     valid: false,
+  //     stage: "sv3",
+  //     message: "Unauthorized, please login",
+  //   };
+  // }
 
   console.log("Session validated successfully");
-  return { valid: true, user };
+  return { valid: true, user: { ...matchedEmployee, team: matchedTeam, department:{name:department.name, code:department.code} } };
 };
 
 export async function POST(request) {
@@ -692,6 +721,31 @@ export async function POST(request) {
         status: "success",
         message: "return successfully",
         data: list,
+      });
+    } catch (e) {
+      return NextResponse.json(
+        {
+          status: "fail",
+          message: e.message || "An error occurred...",
+        },
+        { status: StatusCodes.BAD_REQUEST }
+      );
+    }
+  }
+
+
+   // --user-get department list
+   if (reqBody.route === "getDepartmentById") {
+    console.log("Fetching department list...");
+    try {
+      const department = await Department.findById(reqBody.id);
+      
+      console.log("Department fetched successfully:");
+    
+      return NextResponse.json({
+        status: "success",
+        message: "return successfully",
+        data: department,
       });
     } catch (e) {
       return NextResponse.json(

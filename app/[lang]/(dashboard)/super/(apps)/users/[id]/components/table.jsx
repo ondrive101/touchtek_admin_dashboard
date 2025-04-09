@@ -1,17 +1,6 @@
 "use client";
-import React, { useState } from "react";
-import Link from "next/link";
-import { ArrowUpDown, ChevronDown, MoreHorizontal } from "lucide-react";
-import toast from "react-hot-toast";
-import TableBodyPagination from "@/components/ui/custom/tableBodyPagination";
+import * as React from "react";
 
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import {
   flexRender,
   getCoreRowModel,
@@ -20,21 +9,19 @@ import {
   getSortedRowModel,
   useReactTable,
 } from "@tanstack/react-table";
-import { Plus, Filter, Send, Settings, Search } from "lucide-react";
-import { ModalComponent } from "@/components/ui/modalBox";
+
+import { Checkbox } from "@/components/ui/checkbox";
+
 import { Button } from "@/components/ui/button";
-import DeleteConfirmationDialog from "@/components/delete-confirmation-dialog";
+import { CardContent, CardFooter, CardHeader } from "@/components/ui/card";
 import {
   DropdownMenu,
-  DropdownMenuCheckboxItem,
   DropdownMenuContent,
   DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import day from "dayjs";
 import { Input } from "@/components/ui/input";
+import { ChevronDown, Search } from "lucide-react";
 import {
   Table,
   TableBody,
@@ -44,101 +31,190 @@ import {
   TableRow,
 } from "@/components/ui/table";
 
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import {
+  Avatar,
+  AvatarFallback,
+  AvatarGroup,
+  AvatarImage,
+} from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
+import {
+  Tooltip,
+  TooltipArrow,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
 import { Icon } from "@iconify/react";
-import { cn } from "@/lib/utils";
+import { Grip } from "lucide-react";
+import { useMediaQuery } from "@/hooks/use-media-query";
 
+const statusColors = {
+  todo: "warning",
+  completed: "success",
+};
+const priorityColors = {
+  high: "success",
+  medium: "warning",
+  low: "destructive",
+};
+import { Menu } from "lucide-react";
 
-export function BasicDataTable({ customerList, session }) {
+const BasicTable = ({ data}) => {
+
+  const isDesktop = useMediaQuery("(max-width: 1280px)");
   const [sorting, setSorting] = React.useState([]);
   const [columnFilters, setColumnFilters] = React.useState([]);
   const [columnVisibility, setColumnVisibility] = React.useState({});
   const [rowSelection, setRowSelection] = React.useState({});
-  const [showModal, setShowModal] = React.useState(false);
-  const [clickedButton, setClickedButton] = useState(null);
-  const [loading, setLoading] = useState(false);
-  const [selectedRow, setSelectedRow] = useState(null);
-
   const columns = [
     {
-      accessorKey: "orderDate",
-      header: () => <div className="text-left">Order Date</div>,
-      cell: ({ row }) => {
-        console.log(row)
-        return (
-          <div className="text-left font-medium">#{row?.original?.orderDate}</div>
-        );
-      },
-    },
-    {
-      accessorKey: "orderType",
-      header: () => <div className="text-left">Order Type</div>,
-      cell: ({ row }) => {
-        console.log(row)
-        return (
-          <div className="text-left font-medium">#{row?.original?.orderType}</div>
-        );
-      },
-    },
-    {
-      accessorKey: "trackingId",
-      header: () => <div className="text-left">Tracking ID</div>,
-      cell: ({ row }) => {
-        console.log(row)
-        return (
-          <div className="text-left font-medium">#{row?.original?.trackingId}</div>
-        );
-      },
-    },
-    {
-      accessorKey: "orderTotal",
-      header: () => <div className="text-left">Order Total</div>,
-      cell: ({ row }) => {
-        console.log(row)
-        return (
-          <div className="text-left font-medium">#{row?.original?.orderTotal}</div>
-        );
-      },
-    },
-    {
-      accessorKey: "ordersTotal",
-      header: () => <div className="text-left">Orders Total</div>,
-      cell: ({ row }) => {
-        console.log(row)
-        return (
-          <div className="text-left font-medium">#{row?.original?.ordersTotal}</div>
-        );
-      },
+      accessorKey: "title",
+      header: ({ table }) => (
+        <div className="flex items-center gap-3 pl-8">
+          <Checkbox
+            checked={
+              table.getIsAllPageRowsSelected() ||
+              (table.getIsSomePageRowsSelected() && "indeterminate")
+            }
+            onCheckedChange={(value) =>
+              table.toggleAllPageRowsSelected(!!value)
+            }
+            aria-label="Select all"
+          />
+          <span className="text-default-800">Team Name</span>
+        </div>
+      ),
+      cell: ({ row }) => (
+        <div className="flex items-center gap-3 pr-4">
+          <Button
+            type="button"
+            size="icon"
+            className="h-5 w-5 bg-default-100 rounded hover:bg-default-200 cursor-move"
+          >
+            <Grip className="w-3 h-3 text-default-400" />
+          </Button>
+          <Checkbox
+            checked={row.getIsSelected()}
+            onCheckedChange={(value) => row.toggleSelected(!!value)}
+            aria-label="Select row"
+          />
+          <div className="flex items-center gap-2">
+            <Avatar className=" rounded-[2px] h-8 w-8">
+              <AvatarImage src={row.original?.image?.src} />
+              <AvatarFallback>CD</AvatarFallback>
+            </Avatar>
+            <div className="text-sm  text-default-600 capitalize truncate max-w-[160px]">
+              {row.original?.title}
+            </div>
+          </div>
+        </div>
+      ),
+      enableSorting: false,
+      enableHiding: false,
     },
 
     {
       accessorKey: "status",
-      header: () => <div className="text-left">Status</div>,
-      cell: ({ row }) => {
-        console.log(row)
-        return (
-          <div className="text-left font-medium">#{row?.original?.status}</div>
-        );
-      },
+      header: "Status",
+      cell: ({ row }) => (
+        <div>
+          <Badge
+            variant="soft"
+            color={statusColors[row.getValue("status")]}
+            className="capitalize"
+          >
+            {row.getValue("status")}
+          </Badge>
+        </div>
+      ),
     },
     {
-      accessorKey: "action",
-      header: () => <div className="text-left">Action</div>,
+      accessorKey: "assign",
+      header: "Assigned",
+      cell: ({ row }) => (
+        <div>
+          {row.getValue("assign")?.length > 0 && (
+            <div className="flex items-center gap-3">
+              <AvatarGroup
+                max={2}
+                total={row.getValue("assign").length}
+                countClass="w-8 h-8"
+              >
+                {row.getValue("assign").map((user, index) => (
+                  <TooltipProvider key={`assigned-user-${index}`}>
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                        <Avatar className="h-8 w-8 ring-1 ring-background ring-offset-[2px]  ring-offset-background">
+                          <AvatarImage src={user.image.src} />
+                          <AvatarFallback>AB</AvatarFallback>
+                        </Avatar>
+                      </TooltipTrigger>
+                      <TooltipContent color="primary">
+                        <p>{user.name}</p>
+                        <TooltipArrow className=" fill-primary" />
+                      </TooltipContent>
+                    </Tooltip>
+                  </TooltipProvider>
+                ))}
+              </AvatarGroup>
+            </div>
+          )}
+        </div>
+      ),
+    },
+    {
+      accessorKey: "priority",
+      header: "Priority",
+      cell: ({ row }) => (
+        <Badge
+          color={priorityColors[row.getValue("priority")] || ""}
+          className="capitalize"
+        >
+          {row.getValue("priority")}
+        </Badge>
+      ),
+    },
+    {
+      accessorKey: "date",
+      header: "created Date",
+      cell: ({ row }) => (
+        <div className="text-sm  text-default-600 whitespace-nowrap">
+          {row.getValue("createdAt")}
+        </div>
+      ),
+    },
+    {
+      accessorKey: "id",
+      header: "Actions",
       cell: ({ row }) => {
         console.log(row)
         return (
-          <div className="text-left font-medium">#{row?.original?.action}</div>
+          <div className="flex justify-center items-center gap-2">
+            <Button
+              size="icon"
+              variant="outline"
+              className=" h-7 w-7"
+              
+            >
+              <Icon icon="heroicons:pencil" className=" h-4 w-4  " />
+            </Button>
+            <Button
+              size="icon"
+              variant="outline"
+              className="h-7 w-7"
+              color="warning"
+            >
+              <Icon icon="heroicons:trash" className=" h-4 w-4  " />
+            </Button>
+          </div>
         );
       },
     },
- 
   ];
 
-
-
   const table = useReactTable({
-    data: customerList,
+    data,
     columns,
     onSortingChange: setSorting,
     onColumnFiltersChange: setColumnFilters,
@@ -157,83 +233,163 @@ export function BasicDataTable({ customerList, session }) {
   });
 
   return (
-    <>
-
-    {/* table header */}
-   
-      <div className="flex items-center flex-wrap gap-2 px-4 justify-between mb-4">
+    <div className="w-full flex flex-col h-full">
+      <CardHeader className="flex-none p-3 sm:p-6 flex-row flex-wrap mb-0">
+        <div className="flex-1 flex items-center gap-3 md:gap-4">
         
-        <div className="flex gap-2">
-          <h1 className="text-lg font-medium text-default-800">
-            Department Users
-          </h1>
-     
-        </div>
-
-        <div className="flex gap-2">
-          <div className="relative">
-         
-          <div className="relative min-w-[240px]">
-          <span className="absolute top-1/2 -translate-y-1/2 ltr:left-2 rtl:right-2">
-            <Search className="w-4 h-4 text-default-500" />
-          </span>
-          <Input
-            type="text"
-            placeholder="search files"
-            className="ltr:pl-7 rtl:pr-7 h-9"
-            // size="lg"
-          />
-        </div>
-          </div>
-          <Button color="primary" variant="outline" size="md">
-            <Plus className="w-4 h-4 ltr:mr-2 rtl:ml-2 " />
-            Add User
-          </Button>
-               <Button color="secondary" variant="outline" size="md">
-            <Filter className="w-4 h-4 ltr:mr-2 rtl:ml-2 " />
-            Filter
-          </Button>
-          <Button color="secondary" variant="outline" size="md">
-            <Send className="w-4 h-4 ltr:mr-2 rtl:ml-2 " />
-            Share
-          </Button>
-          {/* <Button color="secondary" variant="outline" size="md">
-            <Settings className="w-4 h-4 ltr:mr-2 rtl:ml-2 " />
-            Setting
-          </Button> */}
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button variant="outline" color="secondary" size="md">
-                Columns <ChevronDown className="ml-2 h-4 w-4" />
+              <Button
+                variant="outline"
+                className="border-default-300 text-default-500"
+              >
+                Sort <ChevronDown className="ml-2 h-4 w-4" />
               </Button>
             </DropdownMenuTrigger>
-            <DropdownMenuContent align="end">
-              {table
-                .getAllColumns()
-                .filter((column) => column.getCanHide())
-                .map((column) => {
-                  return (
-                    <DropdownMenuCheckboxItem
-                      key={column.id}
-                      className="capitalize"
-                      checked={column.getIsVisible()}
-                      onCheckedChange={(value) =>
-                        column.toggleVisibility(!!value)
-                      }
-                    >
-                      {column.id}
-                    </DropdownMenuCheckboxItem>
-                  );
-                })}
+            <DropdownMenuContent align="start">
+              <DropdownMenuItem>Asc</DropdownMenuItem>
+              <DropdownMenuItem>Desc</DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button
+                variant="outline"
+                className="border-default-300 text-default-500"
+              >
+                All Tasks <ChevronDown className="ml-2 h-4 w-4" />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="start">
+              <DropdownMenuItem>Task 1</DropdownMenuItem>
+              <DropdownMenuItem>Task 2</DropdownMenuItem>
+              <DropdownMenuItem>Task 3</DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
         </div>
-      </div>
+        <div className="w-full md:w-fit md:flex-none">
+          <div className="relative">
+            <Search className="w-4 h-4 text-default-400 absolute top-1/2 ltr:left-2 rtl:right-2 -translate-y-1/2" />
+            <Input
+              placeholder="Search Projects"
+              className="ltr:pl-7 rtl:pr-7 h-10"
+              value={table.getColumn("title")?.getFilterValue() || ""}
+              onChange={(event) =>
+                table.getColumn("title")?.setFilterValue(event.target.value)
+              }
+            />
+          </div>
+        </div>
+      </CardHeader>
 
-      <TableBodyPagination table={table} columns={columns} />
-    
-    </>
+      <CardContent className="flex-1 p-0 w-full">
+        <div className="overflow-x-auto">
+          <Table>
+            <TableHeader>
+              {table.getHeaderGroups().map((headerGroup, index) => (
+                <TableRow key={`task-headerGroup-${index}`}>
+                  {headerGroup.headers.map((header, index) => {
+                    return (
+                      <TableHead
+                        key={`task-header-${index}`}
+                        className="text-sm text-default-800 border-r border-default-200 last:text-center rtl:text-right rtl:first:pr-5"
+                      >
+                        {header.isPlaceholder
+                          ? null
+                          : flexRender(
+                              header.column.columnDef.header,
+                              header.getContext()
+                            )}
+                      </TableHead>
+                    );
+                  })}
+                </TableRow>
+              ))}
+            </TableHeader>
+            <TableBody className="[&_tr:last-child]:border-1">
+              {table.getRowModel().rows?.length ? (
+                table.getRowModel().rows.map((row, index) => (
+                  <TableRow
+                    key={`task-bodyGroup-${index}`}
+                    data-state={row.getIsSelected() && "selected"}
+                  >
+                    {row.getVisibleCells().map((cell, index) => (
+                      <TableCell
+                        key={`task-bodyGroup-${index}`}
+                        className="border-r border-default-200"
+                      >
+                        {flexRender(
+                          cell.column.columnDef.cell,
+                          cell.getContext()
+                        )}
+                      </TableCell>
+                    ))}
+                  </TableRow>
+                ))
+              ) : (
+                <TableRow>
+                  <TableCell
+                    colSpan={columns.length}
+                    className="h-24 text-center"
+                  >
+                    No results.
+                  </TableCell>
+                </TableRow>
+              )}
+            </TableBody>
+          </Table>
+        </div>
+      </CardContent>
+      <CardFooter className="flex-none mt-4">
+        <div className="flex items-center gap-4 flex-wrap  w-full">
+          <div className="flex-1 text-sm whitespace-nowrap text-muted-foreground">
+            {table.getFilteredSelectedRowModel().rows.length} of{" "}
+            {table.getFilteredRowModel().rows.length} row(s) selected.
+          </div>
+
+          <div className="flex-none flex items-center gap-3">
+            <Button
+              variant="outline"
+              size="icon"
+              onClick={() => table.previousPage()}
+              disabled={!table.getCanPreviousPage()}
+              className="w-8 h-8 "
+            >
+              <Icon icon="heroicons:chevron-left" className="w-4 h-4 rtl:rotate-180" />
+            </Button>
+            <ul className=" flex gap-3 items-center">
+              {table.getPageOptions().map((page, pageIdx) => (
+                <li key={`pagination-${pageIdx}`}>
+                  <Button
+                    onClick={() => table.setPageIndex(pageIdx)}
+                    className={`w-8 h-8`}
+                    variant={`${
+                      pageIdx === table.getState().pagination.pageIndex
+                        ? ""
+                        : "outline"
+                    }`}
+                  >
+                    {page + 1}
+                  </Button>
+                </li>
+              ))}
+            </ul>
+
+            <Button
+              variant="outline"
+              size="icon"
+              onClick={() => table.nextPage()}
+              disabled={!table.getCanNextPage()}
+              className="w-8 h-8 rtl:rotate-180"
+            >
+              <Icon icon="heroicons:chevron-right" className="w-4 h-4" />
+            </Button>
+          </div>
+        </div>
+      </CardFooter>
+    </div>
   );
-}
+};
 
-export default BasicDataTable;
+export default BasicTable;

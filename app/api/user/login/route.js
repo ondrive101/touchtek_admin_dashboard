@@ -13,6 +13,7 @@ export async function POST(request, response) {
 
     let reqBody = await request.json();
     const { email, password } = reqBody;
+    
 
     // Step 1: Validate input
     if (!email || !password) {
@@ -24,8 +25,10 @@ export async function POST(request, response) {
 
       // Step 2: Find user inside department designations
       const department = await Department.findOne({
-        "designations.attachedEmployees.email": email,
+        "teams.attachedEmployees.email": email,
       });
+
+   
 
       if (!department) {
         return NextResponse.json(

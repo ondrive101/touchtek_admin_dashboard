@@ -39,7 +39,7 @@ const ViewTask = ({ contacts, tasks }) => {
             onClick={() => setShowSidebar(false)}
           ></div>
         )}
-        <div
+        {/* <div
           className={cn("transition-all duration-150  flex-none  ", {
             "absolute h-full top-0 md:w-[260px] w-[200px] z-[999]": isDesktop,
             "flex-none min-w-[260px]": !isDesktop,
@@ -57,7 +57,7 @@ const ViewTask = ({ contacts, tasks }) => {
               <TaskSidebar contacts={contacts} />
             </CardContent>
           </Card>
-        </div>
+        </div> */}
 
         <Card className="flex-1 overflow-x-auto">
           <TaskTable

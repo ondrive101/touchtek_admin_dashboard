@@ -15,7 +15,7 @@ export async function POST(request, response) {
 
     let reqBody = await request.json();
     const { name, email, password } = reqBody;
-    console.log(reqBody);
+    console.log("data in registration route", reqBody);
 
     // Step 1: Validate fields
     if (!name || !email || !password) {

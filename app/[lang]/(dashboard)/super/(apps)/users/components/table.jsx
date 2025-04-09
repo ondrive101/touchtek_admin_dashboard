@@ -55,7 +55,7 @@ import {
   editUserAction_SuperAdmin,
 } from "@/action/superadmin/users-action";
 import { createDepartment } from "@/action/superadmin/controller";
-export function BasicDataTable({ userList, session,departmentList }) {
+export function BasicDataTable({session,departmentList }) {
   const [sorting, setSorting] = React.useState([]);
   const [columnFilters, setColumnFilters] = React.useState([]);
   const [columnVisibility, setColumnVisibility] = React.useState({});
@@ -79,10 +79,10 @@ export function BasicDataTable({ userList, session,departmentList }) {
     },
     {
       accessorKey: "id",
-      header: () => <div className="text-center">ID</div>,
+      header: () => <div className="text-left">ID</div>,
       cell: ({ row }) => {
         return (
-          <div className="text-center font-medium">{row?.original?.code}</div>
+          <div className="text-left font-medium">{row?.original?.code}</div>
         );
       },
     },
@@ -121,7 +121,7 @@ export function BasicDataTable({ userList, session,departmentList }) {
       header: () => <div className="text-center">Users</div>,
       cell: ({ row }) => {
         return (
-          <div className="text-center font-medium">{row?.original?.designations.length}</div>
+          <div className="text-center font-medium">{row?.original?.teams?.length}</div>
         );
       },
     },

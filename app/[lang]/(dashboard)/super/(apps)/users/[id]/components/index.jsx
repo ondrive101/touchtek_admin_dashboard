@@ -1,36 +1,29 @@
 "use client";
+import React from "react";
+import TaskBreadCrumbs from "./bread-crumbs";
+import { Card, CardContent, CardHeader } from "@/components/ui/card";
+import Table from "./table";
+const Main = ({ session, department }) => {
 
-import { useState } from "react";
-import { Label } from "@/components/ui/label";
-import { Input } from "@/components/ui/input";
-import { Button } from "@/components/ui/button";
-import { UploadCloud, Upload } from "lucide-react";
-import { Switch } from "@/components/ui/switch";
-
-import BasicDataTable from "./table";
-
-import { Icon } from "@iconify/react";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import day from "dayjs";
-
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-
-const Index = ({ session, customer }) => {
   return (
     <>
-      <Card className="rounded-xl shadow-none mt-6">
-        <CardContent className="p-4 pt-8">
-          <BasicDataTable customerList={[]} session={session} />
-        </CardContent>
-      </Card>
+      <div className="flex flex-wrap mb-7">
+        <div className="text-xl font-medium text-default-900 flex-1">Teams</div>
+        <div className="flex-none">
+          <TaskBreadCrumbs />
+        </div>
+      </div>
+
+      <div className="app-height flex gap-6 relative overflow-hidden">
+          <Card className="flex-1 overflow-x-auto">
+          <Table
+            data={department.teams}
+          />
+        </Card>
+      </div>
+
     </>
   );
 };
 
-export default Index;
+export default Main;
