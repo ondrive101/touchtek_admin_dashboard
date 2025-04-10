@@ -81,11 +81,12 @@ const RegForm = () => {
   };
   return (
     <div className="w-full">
-      <Link href="#" className="inline-block">
+      {/* <Link href="#" className="inline-block">
         <TouchtekLogo className="h-16 w-32 2xl:w-40 2xl:h-16 text-primary" />
-      </Link>
+      </Link> */}
       <div className="2xl:mt-2 mt-2 2xl:text-3xl text-2xl font-bold text-default-900">
-        Hey, Hello Touchtek Team 👋
+        {/* Hey, Hello Touchtek Team 👋 */}
+        Hey, Hello Team 👋
       </div>
       <div className="2xl:text-lg text-base text-default-600 mt-2 leading-6">
         Create account

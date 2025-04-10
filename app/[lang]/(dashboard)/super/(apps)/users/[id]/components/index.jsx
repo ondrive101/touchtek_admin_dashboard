@@ -3,7 +3,7 @@ import React from "react";
 import TaskBreadCrumbs from "./bread-crumbs";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import Table from "./table";
-const Main = ({ session, department }) => {
+const Main = ({ session, department,employeeList }) => {
 
   return (
     <>
@@ -17,7 +17,9 @@ const Main = ({ session, department }) => {
       <div className="app-height flex gap-6 relative overflow-hidden">
           <Card className="flex-1 overflow-x-auto">
           <Table
+            session={session}
             data={department.teams}
+            employeeList={employeeList}
           />
         </Card>
       </div>

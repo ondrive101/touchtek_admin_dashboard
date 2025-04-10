@@ -3,8 +3,9 @@ import { Breadcrumbs, BreadcrumbItem } from "@/components/ui/breadcrumbs";
 const TaskBreadCrumbs = () => {
   return (
     <Breadcrumbs>
-      <BreadcrumbItem>Applications</BreadcrumbItem>
-      <BreadcrumbItem>Todo</BreadcrumbItem>
+      <BreadcrumbItem>Manage</BreadcrumbItem>
+      <BreadcrumbItem>Users</BreadcrumbItem>
+      <BreadcrumbItem>Teams</BreadcrumbItem>
     </Breadcrumbs>
   );
 };

@@ -14,6 +14,8 @@ import { Checkbox } from "@/components/ui/checkbox";
 
 import { Button } from "@/components/ui/button";
 import { CardContent, CardFooter, CardHeader } from "@/components/ui/card";
+
+import AttachEmployee from "./modalContents/attach-employee";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -46,6 +48,7 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 import { Icon } from "@iconify/react";
+
 import { Grip } from "lucide-react";
 import { useMediaQuery } from "@/hooks/use-media-query";
 
@@ -59,9 +62,9 @@ const priorityColors = {
   low: "destructive",
 };
 import { Menu } from "lucide-react";
+import dayjs from "dayjs";
 
-const BasicTable = ({ data}) => {
-
+const BasicTable = ({ session, data, employeeList }) => {
   const isDesktop = useMediaQuery("(max-width: 1280px)");
   const [sorting, setSorting] = React.useState([]);
   const [columnFilters, setColumnFilters] = React.useState([]);
@@ -130,23 +133,23 @@ const BasicTable = ({ data}) => {
       ),
     },
     {
-      accessorKey: "assign",
-      header: "Assigned",
+      accessorKey: "members",
+      header: "Members",
       cell: ({ row }) => (
         <div>
-          {row.getValue("assign")?.length > 0 && (
+          {row.original?.attachedEmployees?.length > 0 && (
             <div className="flex items-center gap-3">
               <AvatarGroup
                 max={2}
-                total={row.getValue("assign").length}
+                total={row.original?.attachedEmployees?.length}
                 countClass="w-8 h-8"
               >
-                {row.getValue("assign").map((user, index) => (
+                {row.original?.attachedEmployees?.map((user, index) => (
                   <TooltipProvider key={`assigned-user-${index}`}>
                     <Tooltip>
                       <TooltipTrigger asChild>
                         <Avatar className="h-8 w-8 ring-1 ring-background ring-offset-[2px]  ring-offset-background">
-                          <AvatarImage src={user.image.src} />
+                          <AvatarImage src={user?.image?.src} />
                           <AvatarFallback>AB</AvatarFallback>
                         </Avatar>
                       </TooltipTrigger>
@@ -164,39 +167,23 @@ const BasicTable = ({ data}) => {
       ),
     },
     {
-      accessorKey: "priority",
-      header: "Priority",
-      cell: ({ row }) => (
-        <Badge
-          color={priorityColors[row.getValue("priority")] || ""}
-          className="capitalize"
-        >
-          {row.getValue("priority")}
-        </Badge>
-      ),
-    },
-    {
       accessorKey: "date",
       header: "created Date",
       cell: ({ row }) => (
         <div className="text-sm  text-default-600 whitespace-nowrap">
-          {row.getValue("createdAt")}
+          {dayjs(row.original?.createdAt).format("YYYY-MM-DD")}
         </div>
       ),
     },
     {
-      accessorKey: "id",
-      header: "Actions",
+      accessorKey: "action",
+      header: () => <div className="text-center">Action</div>,
       cell: ({ row }) => {
-        console.log(row)
+        console.log(row);
         return (
           <div className="flex justify-center items-center gap-2">
-            <Button
-              size="icon"
-              variant="outline"
-              className=" h-7 w-7"
-              
-            >
+            <AttachEmployee session={session} employeeList={employeeList}/>
+            <Button size="icon" variant="outline" className=" h-7 w-7">
               <Icon icon="heroicons:pencil" className=" h-4 w-4  " />
             </Button>
             <Button
@@ -236,7 +223,6 @@ const BasicTable = ({ data}) => {
     <div className="w-full flex flex-col h-full">
       <CardHeader className="flex-none p-3 sm:p-6 flex-row flex-wrap mb-0">
         <div className="flex-1 flex items-center gap-3 md:gap-4">
-        
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button
@@ -258,13 +244,13 @@ const BasicTable = ({ data}) => {
                 variant="outline"
                 className="border-default-300 text-default-500"
               >
-                All Tasks <ChevronDown className="ml-2 h-4 w-4" />
+                All Team <ChevronDown className="ml-2 h-4 w-4" />
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="start">
-              <DropdownMenuItem>Task 1</DropdownMenuItem>
-              <DropdownMenuItem>Task 2</DropdownMenuItem>
-              <DropdownMenuItem>Task 3</DropdownMenuItem>
+              <DropdownMenuItem>Team 1</DropdownMenuItem>
+              <DropdownMenuItem>Team 2</DropdownMenuItem>
+              <DropdownMenuItem>Team 3</DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
         </div>
@@ -272,7 +258,7 @@ const BasicTable = ({ data}) => {
           <div className="relative">
             <Search className="w-4 h-4 text-default-400 absolute top-1/2 ltr:left-2 rtl:right-2 -translate-y-1/2" />
             <Input
-              placeholder="Search Projects"
+              placeholder="Search Team"
               className="ltr:pl-7 rtl:pr-7 h-10"
               value={table.getColumn("title")?.getFilterValue() || ""}
               onChange={(event) =>
@@ -356,7 +342,10 @@ const BasicTable = ({ data}) => {
               disabled={!table.getCanPreviousPage()}
               className="w-8 h-8 "
             >
-              <Icon icon="heroicons:chevron-left" className="w-4 h-4 rtl:rotate-180" />
+              <Icon
+                icon="heroicons:chevron-left"
+                className="w-4 h-4 rtl:rotate-180"
+              />
             </Button>
             <ul className=" flex gap-3 items-center">
               {table.getPageOptions().map((page, pageIdx) => (

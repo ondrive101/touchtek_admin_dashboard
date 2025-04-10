@@ -72,14 +72,14 @@ const validateSession = async (session, role) => {
   //   };
   // }
 
-  // if (user.role !== role) {
-  //   console.log("Role mismatch");
-  //   return {
-  //     valid: false,
-  //     stage: "sv3",
-  //     message: "Unauthorized, please login",
-  //   };
-  // }
+  if (department.name !== role) {
+    console.log("Role mismatch");
+    return {
+      valid: false,
+      stage: "sv3",
+      message: "Unauthorized, please login",
+    };
+  }
 
   console.log("Session validated successfully");
   return { valid: true, user: { ...matchedEmployee, team: matchedTeam, department:{name:department.name, code:department.code} } };
@@ -102,7 +102,7 @@ export async function POST(request) {
 
   const sessionValidation = await validateSession(
     reqBody.session,
-    "superadmin"
+    "admin"
   );
 
   // Check session validation

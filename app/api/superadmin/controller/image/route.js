@@ -4,6 +4,7 @@ import dbConnect from "@/lib/mongoose";
 import User from "@/lib/models/User";
 import Product from "@/lib/models/Product";
 import Employee from "@/lib/models/Employee";
+import Department from "@/lib/models/Department";
 import Customer from "@/lib/models/Customer";
 import Series from "@/lib/models/Series";
 import { v2 as cloudinary } from "cloudinary";
@@ -33,21 +34,56 @@ const uploadToCloudinary = (buffer, options) => {
 };
 
 // Session validation function
-const validateSession = async (session,role) => {
+const validateSession = async (session, role) => {
+  console.log("Validating session...");
   if (!session || !session.user || !session.user.id) {
-    return { valid: false, message: "Unauthorized, please login" };
+    console.log("Invalid session");
+    return {
+      valid: false,
+      stage: "sv1",
+      message: "Unauthorized, please login",
+    };
   }
 
-  const user = await User.findOne({ userID: session.user.id });
-  if (!user) {
-    return { valid: false, message: "Unauthorized, please login" };
+   // Step 2: Find user inside department designations
+   const department = await Department.findOne({
+    "teams.attachedEmployees.email": session.user.email,
+  });
+  if (!department) {
+    return {
+      valid: false,
+      stage: "sv1",
+      message: "Unauthorized, please login",
+    };
   }
 
-  if (user.role !== role) {
-    return { valid: false, message: "Unauthorized, please login" };
+   // Step 3: Extract the matching employee
+   let matchedEmployee = null;
+   let matchedTeam = null;
+ 
+   for (const team of department.teams) {
+     const employee = team.attachedEmployees.find(
+       (emp) => emp.email === session.user.email
+     );
+     if (employee) {
+       matchedEmployee = employee;
+       matchedTeam = team.title;
+       break;
+     }
+   }
+
+ 
+  if (department.name !== role) {
+    console.log("Role mismatch");
+    return {
+      valid: false,
+      stage: "sv3",
+      message: "Unauthorized, please login",
+    };
   }
 
-  return { valid: true, user };
+  console.log("Session validated successfully");
+  return { valid: true, user: { ...matchedEmployee, team: matchedTeam, department:{name:department.name, code:department.code} } };
 };
 
 export async function POST(request) {
@@ -141,7 +177,7 @@ export async function POST(request) {
         );
       }
 
-      const sessionValidation = await validateSession(session, "superadmin");
+      const sessionValidation = await validateSession(session, "admin");
       // Check session validation
       if (!sessionValidation.valid) {
         return NextResponse.json(
