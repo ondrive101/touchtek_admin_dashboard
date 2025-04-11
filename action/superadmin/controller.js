@@ -121,7 +121,7 @@ export async function getEmployeeList(session) {
       session: sessionNew
     };
     
-      console.log("Payload action:", payload);
+      // console.log("Payload action:", payload);
       const response = await api.post("/superadmin/controller/main", payload);
       revalidatePath("/employee");
     return response.data;
@@ -335,7 +335,7 @@ export async function getDepartmentList(session) {
       session: sessionNew
     };
     
-      console.log("Payload action:", payload);
+      // console.log("Payload action:", payload);
       const response = await api.post("/superadmin/controller/main", payload);
       revalidatePath("/users");
     return response.data;
@@ -361,12 +361,47 @@ export async function getDepartmentById(id, session) {
       session: sessionNew
     };
     
-      console.log("Payload action:", payload);
+      // console.log("Payload action:", payload);
       const response = await api.post("/superadmin/controller/main", payload);
       revalidatePath("/users");
     return response.data;
   } catch (error) {
     console.error("Error fetching list:", error);
     return { status: "fail", success: false, message: error.response.data.message || error.message || error.response.data.error || "Something went wrong! CODE:112" };
+  }
+}
+
+
+//ERROR CODE:113
+//ROUTE: /superadmin/controller/main
+//FROM: /users/:id
+export async function attachEmployee(data, session) {
+  try {
+    //remove image field from session
+    const sessionNew = {
+      user: (({ image, ...rest }) => rest)(session.user),
+    };
+
+    const payload = {
+      route: "attachEmployees",
+      data,
+      session: sessionNew,
+    };
+
+    // console.log("Payload action:", payload);
+    const response = await api.post("/superadmin/controller/main", payload);
+    revalidatePath("/users");
+    return response.data;
+  } catch (error) {
+    console.error("Error attaching employee:", error);
+    return {
+      status: "fail",
+      success: false,
+      message:
+        error.response.data.message ||
+        error.message ||
+        error.response.data.error ||
+        "Something went wrong! CODE:113",
+    };
   }
 }

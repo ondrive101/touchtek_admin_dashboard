@@ -18,6 +18,7 @@ const Main = ({ session, department,employeeList }) => {
           <Card className="flex-1 overflow-x-auto">
           <Table
             session={session}
+            department={department}
             data={department.teams}
             employeeList={employeeList}
           />

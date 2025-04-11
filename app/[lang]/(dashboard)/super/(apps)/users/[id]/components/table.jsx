@@ -64,7 +64,7 @@ const priorityColors = {
 import { Menu } from "lucide-react";
 import dayjs from "dayjs";
 
-const BasicTable = ({ session, data, employeeList }) => {
+const BasicTable = ({ session,department, data, employeeList }) => {
   const isDesktop = useMediaQuery("(max-width: 1280px)");
   const [sorting, setSorting] = React.useState([]);
   const [columnFilters, setColumnFilters] = React.useState([]);
@@ -179,10 +179,12 @@ const BasicTable = ({ session, data, employeeList }) => {
       accessorKey: "action",
       header: () => <div className="text-center">Action</div>,
       cell: ({ row }) => {
+        console.log('department',department)
         console.log(row);
         return (
           <div className="flex justify-center items-center gap-2">
-            <AttachEmployee session={session} employeeList={employeeList}/>
+            
+            <AttachEmployee session={session} employeeList={employeeList} team={row.original} department={department} />
             <Button size="icon" variant="outline" className=" h-7 w-7">
               <Icon icon="heroicons:pencil" className=" h-4 w-4  " />
             </Button>

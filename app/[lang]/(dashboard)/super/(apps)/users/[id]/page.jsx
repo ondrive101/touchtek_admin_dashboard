@@ -10,7 +10,7 @@ export default async function StockPage({ params }) {
   const id = params.id;
   const department = await getDepartmentById(id, session);
   const emloyeeList = await getEmployeeList(session);
-console.log(emloyeeList)
+
 
   return (
     <div>

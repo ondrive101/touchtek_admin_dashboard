@@ -33,8 +33,8 @@ const validateSession = async (session, role) => {
     };
   }
 
-   // Step 2: Find user inside department designations
-   const department = await Department.findOne({
+  // Step 2: Find user inside department designations
+  const department = await Department.findOne({
     "teams.attachedEmployees.email": session.user.email,
   });
   if (!department) {
@@ -45,22 +45,20 @@ const validateSession = async (session, role) => {
     };
   }
 
-   // Step 3: Extract the matching employee
-   let matchedEmployee = null;
-   let matchedTeam = null;
- 
-   for (const team of department.teams) {
-     const employee = team.attachedEmployees.find(
-       (emp) => emp.email === session.user.email
-     );
-     if (employee) {
-       matchedEmployee = employee;
-       matchedTeam = team.title;
-       break;
-     }
-   }
+  // Step 3: Extract the matching employee
+  let matchedEmployee = null;
+  let matchedTeam = null;
 
-  
+  for (const team of department.teams) {
+    const employee = team.attachedEmployees.find(
+      (emp) => emp.email === session.user.email
+    );
+    if (employee) {
+      matchedEmployee = employee;
+      matchedTeam = team.title;
+      break;
+    }
+  }
 
   // const user = await User.findOne({ userID: session.user.id });
   // if (!user) {
@@ -82,7 +80,14 @@ const validateSession = async (session, role) => {
   }
 
   console.log("Session validated successfully");
-  return { valid: true, user: { ...matchedEmployee, team: matchedTeam, department:{name:department.name, code:department.code} } };
+  return {
+    valid: true,
+    user: {
+      ...matchedEmployee,
+      team: matchedTeam,
+      department: { name: department.name, code: department.code },
+    },
+  };
 };
 
 export async function POST(request) {
@@ -100,10 +105,7 @@ export async function POST(request) {
     );
   }
 
-  const sessionValidation = await validateSession(
-    reqBody.session,
-    "admin"
-  );
+  const sessionValidation = await validateSession(reqBody.session, "admin");
 
   // Check session validation
   if (!sessionValidation.valid) {
@@ -605,7 +607,7 @@ export async function POST(request) {
     try {
       const { name } = reqBody.data;
       const code = generatCode(3, 2);
-      
+
       // Step 1: Validate required fields
       if (!name) {
         return NextResponse.json(
@@ -657,7 +659,7 @@ export async function POST(request) {
       reqBody.data.designations = designations;
       reqBody.data.status = "active";
       reqBody.data.code = code;
-      
+
       // Step 5: Set department series
       const isFirstDepartment = (await Department.countDocuments()) === 0;
       const series = await Series.findOne();
@@ -733,19 +735,92 @@ export async function POST(request) {
     }
   }
 
-
-   // --user-get department list
-   if (reqBody.route === "getDepartmentById") {
+  // --user-get department list
+  if (reqBody.route === "getDepartmentById") {
     console.log("Fetching department list...");
     try {
       const department = await Department.findById(reqBody.id);
-      
+
       console.log("Department fetched successfully:");
-    
+
       return NextResponse.json({
         status: "success",
         message: "return successfully",
         data: department,
+      });
+    } catch (e) {
+      return NextResponse.json(
+        {
+          status: "fail",
+          message: e.message || "An error occurred...",
+        },
+        { status: StatusCodes.BAD_REQUEST }
+      );
+    }
+  }
+
+  // --user-attach-employee
+  if (reqBody.route === "attachEmployees") {
+    try {
+      const { departmentId, team, employeeId, email, password } = reqBody.data;
+
+      // Step 1: Validate required fields
+      if (!departmentId || !team || !employeeId || !email || !password) {
+        return NextResponse.json(
+          { message: "Missing required fields" },
+          { status: StatusCodes.BAD_REQUEST }
+        );
+      }
+      // Step 2: find department and employee
+      const [department, employee] = await Promise.all([
+        Department.findById(departmentId),
+        Employee.findById(employeeId),
+      ]);
+
+      if (!department || !employee) {
+        return NextResponse.json({
+          status: "fail",
+          message: "Department or Employee not found",
+        });
+      }
+
+      // Step 3: Hash default admin password
+      const hashedPassword = await hashPassword(password);
+      if (!hashedPassword) {
+        throw new Error("Failed to hash password");
+      }
+
+      const empObj = {
+        employeeCode: employee.employeeCode,
+        name: employee.name,
+        email: email, //login email
+        password: hashedPassword, //login password
+        status: "active",
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      };
+
+      //find team in department
+      const teamIndex = department.teams.findIndex(
+        (t) => t.title.trim().toLowerCase() === team.title.trim().toLowerCase()
+      );
+
+      if (teamIndex === -1) {
+        return NextResponse.json({
+          status: "fail",
+          message: "Team not found in department",
+        });
+      }
+
+      //push employee in team
+      department.teams[teamIndex].attachedEmployees.push(empObj);
+
+      // Step 5: Update department
+      department.markModified(`teams.${teamIndex}.attachedEmployees`);
+      await department.save();
+      return NextResponse.json({
+        status: "success",
+        message: "return successfully",
       });
     } catch (e) {
       return NextResponse.json(
