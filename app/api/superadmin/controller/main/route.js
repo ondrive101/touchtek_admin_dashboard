@@ -833,6 +833,67 @@ export async function POST(request) {
     }
   }
 
+
+   // --user-detach-employee
+if (reqBody.route === "detachEmployee") {
+  try {
+    const { departmentId, team, employeeCode } = reqBody.data;
+
+    // Step 1: Validate required fields
+    if (!departmentId || !team || !employeeCode) {
+      return NextResponse.json(
+        { message: "Missing required fields" },
+        { status: StatusCodes.BAD_REQUEST }
+      );
+    }
+
+    // Step 2: Find department
+    const department = await Department.findById(departmentId);
+    if (!department) {
+      return NextResponse.json({
+        status: "fail",
+        message: "Department not found",
+      });
+    }
+
+    // Step 3: Find team in department
+    const teamIndex = department.teams.findIndex(
+      (t) => t.title.trim().toLowerCase() === team.trim().toLowerCase()
+    );
+
+    if (teamIndex === -1) {
+      return NextResponse.json({
+        status: "fail",
+        message: "Team not found in department",
+      });
+    }
+
+    // Step 4: Remove employee from the team
+    department.teams[teamIndex].attachedEmployees = department.teams[teamIndex].attachedEmployees.filter(
+      (emp) => emp.employeeCode !== employeeCode
+    );
+
+    // Step 5: Save changes
+    department.markModified(`teams.${teamIndex}.attachedEmployees`);
+    await department.save();
+
+    return NextResponse.json({
+      status: "success",
+      message: "Employee detached successfully",
+    });
+  } catch (e) {
+    return NextResponse.json(
+      {
+        status: "fail",
+        message: e.message || "An error occurred...",
+      },
+      { status: StatusCodes.BAD_REQUEST }
+    );
+  }
+}
+
+
+
   // If no route is matched
   return NextResponse.json(
     {

@@ -16,6 +16,8 @@ import { Button } from "@/components/ui/button";
 import { CardContent, CardFooter, CardHeader } from "@/components/ui/card";
 
 import AttachEmployee from "./modalContents/attach-employee";
+import SettingTeam from "./modalContents/setting-team";
+import TeamViewModel from "./team-view-model";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -180,14 +182,13 @@ const BasicTable = ({ session,department, data, employeeList }) => {
       header: () => <div className="text-center">Action</div>,
       cell: ({ row }) => {
         console.log('department',department)
-        console.log(row);
+        console.log("team",row?.original);
+        console.log('employeeList',employeeList)
         return (
           <div className="flex justify-center items-center gap-2">
             
             <AttachEmployee session={session} employeeList={employeeList} team={row.original} department={department} />
-            <Button size="icon" variant="outline" className=" h-7 w-7">
-              <Icon icon="heroicons:pencil" className=" h-4 w-4  " />
-            </Button>
+            <TeamViewModel session={session} employeeList={employeeList} team={row.original} department={department} />
             <Button
               size="icon"
               variant="outline"

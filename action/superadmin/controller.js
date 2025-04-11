@@ -405,3 +405,43 @@ export async function attachEmployee(data, session) {
     };
   }
 }
+
+
+
+//ERROR CODE:114
+//ROUTE: /superadmin/controller/main
+//FROM: /users/:id
+export async function detachEmployee(data, session) {
+  try {
+    //remove image field from session
+    const sessionNew = {
+      user: (({ image, ...rest }) => rest)(session.user),
+    };
+
+    const payload = {
+      route: "detachEmployee",
+      data,
+      session: sessionNew,
+    };
+
+    // console.log("Payload action:", payload);
+    const response = await api.post("/superadmin/controller/main", payload);
+    revalidatePath("/users");
+    return response.data;
+  } catch (error) {
+    console.error("Error detaching employee:", error);
+    return {
+      status: "fail",
+      success: false,
+      message:
+        error.response.data.message ||
+        error.message ||
+        error.response.data.error ||
+        "Something went wrong! CODE:113",
+    };
+  }
+}
+
+
+
+
