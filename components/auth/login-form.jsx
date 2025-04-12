@@ -65,9 +65,7 @@ const LogInForm = () => {
       if (response?.error) {
         toast.error(response.error);
       } else {
-        // If login is successful, display success message
-        toast.success("Login Successful");
-
+        
         // Wait for the session to be updated
         const session = await getSession();
 
@@ -76,44 +74,48 @@ const LogInForm = () => {
           (session !== null || session !== undefined) &&
           session?.user.department === "admin" && session?.user?.team === "admin"
         ) {
+          // If login is successful, display success message
+          toast.success("Login Successful");
           window.location.assign("/super/dashboard");
           reset();
+        } else {
+          toast.error("You are not authorized to login");
         }
-        if (
-          (session !== null || session !== undefined) &&
-          session?.user.role === "admin"
-        ) {
-          window.location.assign("/admin/dashboard");
-          reset();
-        }
-        if (
-          (session !== null || session !== undefined) &&
-          session?.user.role === "inventory"
-        ) {
-          window.location.assign("/inventory/dashboard");
-          reset();
-        }
-        if (
-          (session !== null || session !== undefined) &&
-          session?.user.role === "purchase"
-        ) {
-          window.location.assign("/purchase/dashboard");
-          reset();
-        }
-        if (
-          (session !== null || session !== undefined) &&
-          session?.user.role === "sales"
-        ) {
-          window.location.assign("/sales/dashboard");
-          reset();
-        }
-        if (
-          (session !== null || session !== undefined) &&
-          session?.user.role === "crm"
-        ) {
-          window.location.assign("/crm/dashboard");
-          reset();
-        }
+        // if (
+        //   (session !== null || session !== undefined) &&
+        //   session?.user.role === "admin"
+        // ) {
+        //   window.location.assign("/admin/dashboard");
+        //   reset();
+        // }
+        // if (
+        //   (session !== null || session !== undefined) &&
+        //   session?.user.role === "inventory"
+        // ) {
+        //   window.location.assign("/inventory/dashboard");
+        //   reset();
+        // }
+        // if (
+        //   (session !== null || session !== undefined) &&
+        //   session?.user.role === "purchase"
+        // ) {
+        //   window.location.assign("/purchase/dashboard");
+        //   reset();
+        // }
+        // if (
+        //   (session !== null || session !== undefined) &&
+        //   session?.user.role === "sales"
+        // ) {
+        //   window.location.assign("/sales/dashboard");
+        //   reset();
+        // }
+        // if (
+        //   (session !== null || session !== undefined) &&
+        //   session?.user.role === "crm"
+        // ) {
+        //   window.location.assign("/crm/dashboard");
+        //   reset();
+        // }
       }
     });
   };
