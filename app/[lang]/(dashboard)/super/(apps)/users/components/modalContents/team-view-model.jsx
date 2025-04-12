@@ -1191,7 +1191,7 @@ const TeamViewModel = ({ session, department, employeeList }) => {
                                         </Button>
 
                                         {/* remove delete button from first member in admin means developer */}
-                                        {employee.employeeCode !== "UO97" && (
+                                        {employee.name !== "developer" && (
                                           <Button
                                             variant="ghost"
                                             type="button"
