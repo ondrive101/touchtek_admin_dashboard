@@ -1,4 +1,4 @@
-import { getCurrentUser } from "@/action/auth-action";
+
 import * as React from "react";
 
 

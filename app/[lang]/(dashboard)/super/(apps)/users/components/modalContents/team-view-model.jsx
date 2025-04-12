@@ -58,6 +58,7 @@ import {
   deleteTeam,
   editTeam,
   editTeamMember,
+  deleteDepartment
 } from "@/action/superadmin/controller";
 
 import {
@@ -801,16 +802,25 @@ const TeamViewModel = ({ session, department, employeeList }) => {
         departmentId: department._id,
       };
 
-      // Here you would call your API to delete the department
-      // For now, let's simulate a successful response
-      // const response = await deleteDepartment(payload, session);
-
-      // Simulate API call with timeout
-      await new Promise((resolve) => setTimeout(resolve, 1000));
-
-      toast.success("Department deleted successfully");
-      setDeleteDepartmentConfirm(false);
-      setShowModal(false);
+ 
+       // Replace this with actual API call
+       const response = await deleteDepartment(payload, session);
+       if (response.status === "success") {
+         toast.success("Department deleted successfully", {
+           autoClose: 1000,
+         });
+ 
+       
+         setLoading(false);
+         setShowModal(false);
+       }
+       if (response.status === "fail") {
+         toast.error(response.message, {
+           autoClose: 1000,
+         });
+         setError(response.message);
+         setLoading(false);
+       }
 
     
     } catch (error) {

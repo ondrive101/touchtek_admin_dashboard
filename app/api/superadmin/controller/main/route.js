@@ -1128,6 +1128,44 @@ export async function POST(request) {
     }
   }
 
+  
+  // --user-delete-department
+  if (reqBody.route === "deleteDepartment") {
+    try {
+      const { departmentId} = reqBody.data;
+
+      // Step 1: Validate required fields
+      if (!departmentId) {
+        return NextResponse.json(
+          { message: "Missing required fields" },
+          { status: StatusCodes.BAD_REQUEST }
+        );
+      }
+      // Step 2: find department and delete
+      const department = await Department.findByIdAndDelete(departmentId);
+
+      if (!department) {
+        return NextResponse.json({
+          status: "fail",
+          message: "Department not found",
+        });
+      }
+  
+      return NextResponse.json({
+        status: "success",
+        message: "return successfully",
+      });
+    } catch (e) {
+      return NextResponse.json(
+        {
+          status: "fail",
+          message: e.message || "An error occurred...",
+        },
+        { status: StatusCodes.BAD_REQUEST }
+      );
+    }
+  }
+
   // If no route is matched
   return NextResponse.json(
     {

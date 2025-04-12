@@ -1,5 +1,5 @@
 export const siteConfig = {
-  name: "Touchtek Admin Template",
+  name: "Touchtek Dashboard",
   description: null,
   theme: "violet",
   layout: "vertical",
