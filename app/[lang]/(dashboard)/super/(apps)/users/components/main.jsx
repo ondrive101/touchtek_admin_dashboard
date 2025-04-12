@@ -3,7 +3,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
 import BasicDataTable from "./table";
 
-const Main = ({userList, session,departmentList}) => {
+const Main = ({ session, departmentList, employeeList }) => {
   return (
     <div className=" space-y-5">
       <Card>
@@ -11,7 +11,11 @@ const Main = ({userList, session,departmentList}) => {
           <CardTitle>Department List</CardTitle>
         </CardHeader>
         <CardContent className="p-0">
-          <BasicDataTable userList={userList} session={session} departmentList={departmentList}/>
+          <BasicDataTable
+            session={session}
+            departmentList={departmentList}
+            employeeList={employeeList}
+          />
         </CardContent>
       </Card>
     </div>

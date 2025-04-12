@@ -13,6 +13,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import TeamViewModel from "./modalContents/team-view-model";
 import {
   flexRender,
   getCoreRowModel,
@@ -55,7 +56,7 @@ import {
   editUserAction_SuperAdmin,
 } from "@/action/superadmin/users-action";
 import { createDepartment } from "@/action/superadmin/controller";
-export function BasicDataTable({session,departmentList }) {
+export function BasicDataTable({session,departmentList,employeeList }) {
   const [sorting, setSorting] = React.useState([]);
   const [columnFilters, setColumnFilters] = React.useState([]);
   const [columnVisibility, setColumnVisibility] = React.useState({});
@@ -99,23 +100,6 @@ export function BasicDataTable({session,departmentList }) {
         </div>
       ),
     },
-    // {
-    //   accessorKey: "email",
-    //   header: ({ column }) => {
-    //     return (
-    //       <Button
-    //         variant="ghost"
-    //         onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
-    //       >
-    //         Email
-    //         <ArrowUpDown className="ml-2 h-4 w-4" />
-    //       </Button>
-    //     );
-    //   },
-    //   cell: ({ row }) => (
-    //     <div className="whitespace-nowrap">{row.getValue("email")}</div>
-    //   ),
-    // },
     {
       accessorKey: "users",
       header: () => <div className="text-center">Users</div>,
@@ -158,30 +142,12 @@ export function BasicDataTable({session,departmentList }) {
       cell: ({ row }) => {
         return (
           <div className="flex gap-3  justify-end">
-            <Link href={`./users/${row?.original?._id}`}>
-              <Button
-                size="icon"
-                variant="soft"
-                className=" h-7 w-7"
-                color="info"
-              >
-                <Icon icon="heroicons:eye" className="h-4 w-4" />
-              </Button>
-              </Link>
-      
-            <Button
-              size="icon"
-              variant="soft"
-              className=" h-7 w-7"
-              color="destructive"
-              onClick={() => {
-                setClickedButton("Delete");
-                setShowModal(true);
-                setSelectedRow(row?.original);
-              }}
-            >
-              <Icon icon="heroicons:trash" className="h-4 w-4" />
-            </Button>
+         
+              <TeamViewModel
+                session={session}
+                department={row?.original}
+                employeeList={employeeList}
+              />
           </div>
         );
       },

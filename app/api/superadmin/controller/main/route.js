@@ -605,17 +605,19 @@ export async function POST(request) {
   // --user-add-department
   if (reqBody.route === "createDepartment") {
     try {
+      console.log("Creating department...");
+      // Step 1: Extract data
       const { name } = reqBody.data;
       const code = generatCode(3, 2);
 
-      // Step 1: Validate required fields
+      // Step 2: Validate required fields
       if (!name) {
         return NextResponse.json(
           { message: "Missing required fields" },
           { status: StatusCodes.BAD_REQUEST }
         );
       }
-      // Step 2: Check if department or code already exists
+      // Step 3: Check if department or code already exists
       const [existingByName, existingByCode] = await Promise.all([
         Department.findOne({ name }),
         Department.findOne({ code }),
@@ -634,44 +636,35 @@ export async function POST(request) {
           { status: StatusCodes.BAD_REQUEST }
         );
       }
-      // Step 3: Hash default admin password
-      const hashedPassword = await hashPassword("admin123");
-      if (!hashedPassword) {
-        throw new Error("Failed to hash password");
-      }
-      // Step 4: Prepare default designation with admin
-      const adminEmail = `admin.${reqBody.data.name}@touchtek.net`;
-      const designations = [
-        {
-          title: "admin",
-          attachedEmployees: [
-            {
-              userID: "admin",
-              email: adminEmail,
-              password: hashedPassword,
-              status: "active",
-              createdAt: new Date(),
-              updatedAt: new Date(),
-            },
-          ],
-        },
-      ];
-      reqBody.data.designations = designations;
-      reqBody.data.status = "active";
-      reqBody.data.code = code;
 
-      // Step 5: Set department series
+      // Step 4: Set department series
       const isFirstDepartment = (await Department.countDocuments()) === 0;
       const series = await Series.findOne();
       const departmentSeries = isFirstDepartment
         ? 1
         : (series.department || 0) + 1;
-      reqBody.data.series = departmentSeries;
+
+      // Step 5: Create initial department
+      const departmentObj = {
+        name: reqBody.data.name,
+        teams: [
+          {
+            title: "admin",
+            attachedEmployees: [],
+            status: "active",
+            createdAt: new Date(),
+            updatedAt: new Date(),
+          },
+        ],
+        status: "active",
+        code, // Assuming `generateCode` is defined/imported
+        series: departmentSeries,
+      };
 
       await Series.updateOne({}, { $set: { department: departmentSeries } });
 
       // Step 6: Create the department
-      const department = await Department.create(reqBody.data);
+      const department = await Department.create(departmentObj);
       if (!department) {
         return NextResponse.json(
           {
@@ -794,6 +787,9 @@ export async function POST(request) {
         employeeCode: employee.employeeCode,
         name: employee.name,
         email: email, //login email
+        rights: {
+          default: true,
+        },
         password: hashedPassword, //login password
         status: "active",
         createdAt: new Date(),
@@ -833,66 +829,304 @@ export async function POST(request) {
     }
   }
 
+  // --user-detach-employee
+  if (reqBody.route === "detachEmployee") {
+    try {
+      const { departmentId, team, employeeCode } = reqBody.data;
 
-   // --user-detach-employee
-if (reqBody.route === "detachEmployee") {
-  try {
-    const { departmentId, team, employeeCode } = reqBody.data;
+      // Step 1: Validate required fields
+      if (!departmentId || !team || !employeeCode) {
+        return NextResponse.json(
+          { message: "Missing required fields" },
+          { status: StatusCodes.BAD_REQUEST }
+        );
+      }
 
-    // Step 1: Validate required fields
-    if (!departmentId || !team || !employeeCode) {
+      // Step 2: Find department
+      const department = await Department.findById(departmentId);
+      if (!department) {
+        return NextResponse.json({
+          status: "fail",
+          message: "Department not found",
+        });
+      }
+
+      // Step 3: Find team in department
+      const teamIndex = department.teams.findIndex(
+        (t) => t.title.trim().toLowerCase() === team.trim().toLowerCase()
+      );
+
+      if (teamIndex === -1) {
+        return NextResponse.json({
+          status: "fail",
+          message: "Team not found in department",
+        });
+      }
+
+      // Step 4: Remove employee from the team
+      department.teams[teamIndex].attachedEmployees = department.teams[
+        teamIndex
+      ].attachedEmployees.filter((emp) => emp.employeeCode !== employeeCode);
+
+      // Step 5: Save changes
+      department.markModified(`teams.${teamIndex}.attachedEmployees`);
+      await department.save();
+
+      return NextResponse.json({
+        status: "success",
+        message: "Employee detached successfully",
+      });
+    } catch (e) {
       return NextResponse.json(
-        { message: "Missing required fields" },
+        {
+          status: "fail",
+          message: e.message || "An error occurred...",
+        },
         { status: StatusCodes.BAD_REQUEST }
       );
     }
-
-    // Step 2: Find department
-    const department = await Department.findById(departmentId);
-    if (!department) {
-      return NextResponse.json({
-        status: "fail",
-        message: "Department not found",
-      });
-    }
-
-    // Step 3: Find team in department
-    const teamIndex = department.teams.findIndex(
-      (t) => t.title.trim().toLowerCase() === team.trim().toLowerCase()
-    );
-
-    if (teamIndex === -1) {
-      return NextResponse.json({
-        status: "fail",
-        message: "Team not found in department",
-      });
-    }
-
-    // Step 4: Remove employee from the team
-    department.teams[teamIndex].attachedEmployees = department.teams[teamIndex].attachedEmployees.filter(
-      (emp) => emp.employeeCode !== employeeCode
-    );
-
-    // Step 5: Save changes
-    department.markModified(`teams.${teamIndex}.attachedEmployees`);
-    await department.save();
-
-    return NextResponse.json({
-      status: "success",
-      message: "Employee detached successfully",
-    });
-  } catch (e) {
-    return NextResponse.json(
-      {
-        status: "fail",
-        message: e.message || "An error occurred...",
-      },
-      { status: StatusCodes.BAD_REQUEST }
-    );
   }
-}
 
+  // --user-create-team
+  if (reqBody.route === "createTeam") {
+    try {
+      const { departmentId, title } = reqBody.data;
 
+      // Step 1: Validate required fields
+      if (!departmentId || !title) {
+        return NextResponse.json(
+          { message: "Missing required fields" },
+          { status: StatusCodes.BAD_REQUEST }
+        );
+      }
+      // Step 2: find department
+      const department = await Department.findById(departmentId);
+
+      if (!department) {
+        return NextResponse.json({
+          status: "fail",
+          message: "Department not found",
+        });
+      }
+
+      // add team in department
+      department.teams.push({
+        title: title,
+        attachedEmployees: [],
+        status: "active",
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      });
+
+      // Step 5: Update department
+      department.markModified("teams");
+      await department.save();
+      return NextResponse.json({
+        status: "success",
+        message: "return successfully",
+      });
+    } catch (e) {
+      return NextResponse.json(
+        {
+          status: "fail",
+          message: e.message || "An error occurred...",
+        },
+        { status: StatusCodes.BAD_REQUEST }
+      );
+    }
+  }
+
+  // --user-delete-team
+  if (reqBody.route === "deleteTeam") {
+    try {
+      const { departmentId, team } = reqBody.data;
+
+      // Step 1: Validate required fields
+      if (!departmentId || !team) {
+        return NextResponse.json(
+          { message: "Missing required fields" },
+          { status: StatusCodes.BAD_REQUEST }
+        );
+      }
+      // Step 2: find department
+      const department = await Department.findById(departmentId);
+
+      if (!department) {
+        return NextResponse.json({
+          status: "fail",
+          message: "Department not found",
+        });
+      }
+
+      // Step 3: Remove team from department
+      department.teams = department.teams.filter((t) => t.title !== team.title);
+
+      // Step 4: Update department
+      department.markModified("teams");
+      await department.save();
+      return NextResponse.json({
+        status: "success",
+        message: "return successfully",
+      });
+    } catch (e) {
+      return NextResponse.json(
+        {
+          status: "fail",
+          message: e.message || "An error occurred...",
+        },
+        { status: StatusCodes.BAD_REQUEST }
+      );
+    }
+  }
+
+  // --user-edit-team
+  if (reqBody.route === "editTeam") {
+    try {
+      const { departmentId, team, title, status } = reqBody.data;
+
+      // Step 1: Validate required fields
+      if (!departmentId || !team || !title || !status) {
+        return NextResponse.json(
+          { message: "Missing required fields" },
+          { status: StatusCodes.BAD_REQUEST }
+        );
+      }
+      // Step 2: find department
+      const department = await Department.findById(departmentId);
+
+      if (!department) {
+        return NextResponse.json({
+          status: "fail",
+          message: "Department not found",
+        });
+      }
+
+      // Step 3: Update team in department
+      const teamIndex = department.teams.findIndex(
+        (t) => t.title.trim().toLowerCase() === team.title.trim().toLowerCase()
+      );
+
+      if (teamIndex === -1) {
+        return NextResponse.json({
+          status: "fail",
+          message: "Team not found in department",
+        });
+      }
+
+      // Step 4: Update team
+      department.teams[teamIndex] = {
+        ...department.teams[teamIndex],
+        title: title,
+        status: status,
+      };
+
+      // Step 5: Update department
+      department.markModified("teams");
+      await department.save();
+      return NextResponse.json({
+        status: "success",
+        message: "return successfully",
+      });
+    } catch (e) {
+      return NextResponse.json(
+        {
+          status: "fail",
+          message: e.message || "An error occurred...",
+        },
+        { status: StatusCodes.BAD_REQUEST }
+      );
+    }
+  }
+
+  // --user-edit-team
+  if (reqBody.route === "editTeamMember") {
+    try {
+      const { departmentId, team, employeeCode, email, status, rights } =
+        reqBody.data;
+
+      // Step 1: Validate required fields
+      if (
+        !departmentId ||
+        !team ||
+        !employeeCode ||
+        !email ||
+        !status ||
+        !rights
+      ) {
+        return NextResponse.json(
+          { message: "Missing required fields" },
+          { status: StatusCodes.BAD_REQUEST }
+        );
+      }
+      // Step 2: find department
+      const department = await Department.findById(departmentId);
+
+      if (!department) {
+        return NextResponse.json({
+          status: "fail",
+          message: "Department not found",
+        });
+      }
+
+      // Step 3: Update team in department
+      const teamIndex = department.teams.findIndex(
+        (t) => t.title.trim().toLowerCase() === team.title.trim().toLowerCase()
+      );
+
+      if (teamIndex === -1) {
+        return NextResponse.json({
+          status: "fail",
+          message: "Team not found in department",
+        });
+      }
+
+      // find team member and update their details
+      const teamMemberIndex = department.teams[
+        teamIndex
+      ].attachedEmployees.findIndex((emp) => emp.employeeCode === employeeCode);
+
+      if (teamMemberIndex === -1) {
+        return NextResponse.json({
+          status: "fail",
+          message: "Team member not found in team",
+        });
+      }
+
+      // Step 4: Update team member
+      department.teams[teamIndex].attachedEmployees[teamMemberIndex] = {
+        ...department.teams[teamIndex].attachedEmployees[teamMemberIndex],
+        email: email,
+        status: status,
+        rights: {
+          default: true,
+        },
+      };
+
+      // if reqBody has password then update password
+      if (reqBody.data.password) {
+        const hashedPassword = await hashPassword(reqBody.data.password);
+        department.teams[teamIndex].attachedEmployees[
+          teamMemberIndex
+        ].password = hashedPassword;
+      }
+
+      // Step 5: Update department
+      department.markModified("teams");
+      await department.save();
+      return NextResponse.json({
+        status: "success",
+        message: "return successfully",
+      });
+    } catch (e) {
+      return NextResponse.json(
+        {
+          status: "fail",
+          message: e.message || "An error occurred...",
+        },
+        { status: StatusCodes.BAD_REQUEST }
+      );
+    }
+  }
 
   // If no route is matched
   return NextResponse.json(

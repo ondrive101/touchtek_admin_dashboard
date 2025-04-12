@@ -390,7 +390,7 @@ export async function attachEmployee(data, session) {
 
     // console.log("Payload action:", payload);
     const response = await api.post("/superadmin/controller/main", payload);
-    revalidatePath("/users");
+    // revalidatePath("/users");
     return response.data;
   } catch (error) {
     console.error("Error attaching employee:", error);
@@ -426,7 +426,7 @@ export async function detachEmployee(data, session) {
 
     // console.log("Payload action:", payload);
     const response = await api.post("/superadmin/controller/main", payload);
-    revalidatePath("/users");
+    // revalidatePath("/users");
     return response.data;
   } catch (error) {
     console.error("Error detaching employee:", error);
@@ -438,6 +438,145 @@ export async function detachEmployee(data, session) {
         error.message ||
         error.response.data.error ||
         "Something went wrong! CODE:113",
+    };
+  }
+}
+
+
+//ERROR CODE:115
+//ROUTE: /superadmin/controller/main
+//FROM: /users/:id
+export async function createTeam(data, session) {
+  try {
+    //remove image field from session
+    const sessionNew = {
+      user: (({ image, ...rest }) => rest)(session.user),
+    };
+
+    const payload = {
+      route: "createTeam",
+      data,
+      session: sessionNew,
+    };
+
+    // console.log("Payload action:", payload);
+    const response = await api.post("/superadmin/controller/main", payload);
+    // revalidatePath("/users");
+    return response.data;
+  } catch (error) {
+    console.error("Error creating team:", error);
+    return {
+      status: "fail",
+      success: false,
+      message:
+        error.response.data.message ||
+        error.message ||
+        error.response.data.error ||
+        "Something went wrong! CODE:115",
+    };
+  }
+}
+
+
+//ERROR CODE:116
+//ROUTE: /superadmin/controller/main
+//FROM: /users/:id
+export async function deleteTeam(data, session) {
+  try {
+    //remove image field from session
+    const sessionNew = {
+      user: (({ image, ...rest }) => rest)(session.user),
+    };
+
+    const payload = {
+      route: "deleteTeam",
+      data,
+      session: sessionNew,
+    };
+
+    // console.log("Payload action:", payload);
+    const response = await api.post("/superadmin/controller/main", payload);
+    // revalidatePath("/users");
+    return response.data;
+  } catch (error) {
+    console.error("Error deleting team:", error);
+    return {
+      status: "fail",
+      success: false,
+      message:
+        error.response.data.message ||
+        error.message ||
+        error.response.data.error ||
+        "Something went wrong! CODE:116",
+    };
+  }
+}
+
+
+//ERROR CODE:117
+//ROUTE: /superadmin/controller/main
+//FROM: /users/:id
+export async function editTeam(data, session) {
+  try {
+    //remove image field from session
+    const sessionNew = {
+      user: (({ image, ...rest }) => rest)(session.user),
+    };
+
+    const payload = {
+      route: "editTeam",
+      data,
+      session: sessionNew,
+    };
+
+    // console.log("Payload action:", payload);
+    const response = await api.post("/superadmin/controller/main", payload);
+    // revalidatePath("/users");
+    return response.data;
+  } catch (error) {
+    console.error("Error edit team:", error);
+    return {
+      status: "fail",
+      success: false,
+      message:
+        error.response.data.message ||
+        error.message ||
+        error.response.data.error ||
+        "Something went wrong! CODE:117",
+    };
+  }
+}
+
+//ERROR CODE:117
+//ROUTE: /superadmin/controller/main
+//FROM: /users/:id
+export async function editTeamMember(data, session) {
+  try {
+    //remove image field from session
+    const sessionNew = {
+      user: (({ image, ...rest }) => rest)(session.user),
+    };
+
+    const payload = {
+      route: "editTeamMember",
+      data,
+      session: sessionNew,
+    };
+
+    // console.log("Payload action:", payload);
+    const response = await api.post("/superadmin/controller/main", payload);
+    // revalidatePath("/users");
+    return response.data;
+  } catch (error) {
+    console.error("Error edit team member:", error);
+    return {
+      status: "fail",
+      success: false,
+      message:
+        error.response.data.message ||
+        error.message ||
+        error.response.data.error ||
+        "Something went wrong! CODE:118",
     };
   }
 }
