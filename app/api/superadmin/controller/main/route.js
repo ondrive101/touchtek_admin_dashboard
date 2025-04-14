@@ -3,6 +3,7 @@ import { StatusCodes } from "http-status-codes";
 import dbConnect from "@/lib/mongoose";
 import User from "@/lib/models/User";
 import Product from "@/lib/models/Product";
+import Supplier from "@/lib/models/Supplier";
 import { hashPassword } from "@/lib/utils/password";
 import { generatCode } from "@/lib/utils/required";
 import Department from "@/lib/models/Department";
@@ -10,6 +11,7 @@ import Series from "@/lib/models/Series";
 import PurchaseOrders from "@/lib/models/PurchaseOrders";
 import multer from "multer";
 import { v2 as cloudinary } from "cloudinary";
+import { nanoid } from "nanoid";
 import streamifier from "streamifier";
 import Sales from "@/lib/models/Sales";
 import Customer from "@/lib/models/Customer";
@@ -55,20 +57,12 @@ const validateSession = async (session, role) => {
     );
     if (employee) {
       matchedEmployee = employee;
-      matchedTeam = team.title;
+      matchedTeam = team;
       break;
     }
   }
 
-  // const user = await User.findOne({ userID: session.user.id });
-  // if (!user) {
-  //   console.log("User not found");
-  //   return {
-  //     valid: false,
-  //     stage: "sv2",
-  //     message: "Unauthorized, please login",
-  //   };
-  // }
+
 
   if (department.name !== role) {
     console.log("Role mismatch");
@@ -646,10 +640,11 @@ export async function POST(request) {
 
       // Step 5: Create initial department
       const departmentObj = {
-        name: reqBody.data.name,
+        name: reqBody.data.name.toLowerCase(),
         teams: [
           {
             title: "admin",
+            teamID: nanoid(24),
             attachedEmployees: [],
             status: "active",
             createdAt: new Date(),
@@ -785,6 +780,7 @@ export async function POST(request) {
 
       const empObj = {
         employeeCode: employee.employeeCode,
+        connectionID: nanoid(24),
         name: employee.name,
         email: email, //login email
         rights: {
@@ -911,7 +907,8 @@ export async function POST(request) {
 
       // add team in department
       department.teams.push({
-        title: title,
+        title: title.toLowerCase(),
+        teamID: nanoid(24),
         attachedEmployees: [],
         status: "active",
         createdAt: new Date(),
@@ -1016,7 +1013,7 @@ export async function POST(request) {
       // Step 4: Update team
       department.teams[teamIndex] = {
         ...department.teams[teamIndex],
-        title: title,
+        title: title.toLowerCase(),
         status: status,
       };
 
@@ -1128,11 +1125,10 @@ export async function POST(request) {
     }
   }
 
-  
   // --user-delete-department
   if (reqBody.route === "deleteDepartment") {
     try {
-      const { departmentId} = reqBody.data;
+      const { departmentId } = reqBody.data;
 
       // Step 1: Validate required fields
       if (!departmentId) {
@@ -1150,11 +1146,111 @@ export async function POST(request) {
           message: "Department not found",
         });
       }
-  
+
       return NextResponse.json({
         status: "success",
         message: "return successfully",
       });
+    } catch (e) {
+      return NextResponse.json(
+        {
+          status: "fail",
+          message: e.message || "An error occurred...",
+        },
+        { status: StatusCodes.BAD_REQUEST }
+      );
+    }
+  }
+
+  if (reqBody.route === "addBulkSuppliers") {
+    console.log("Adding bulk suppliers...", reqBody.data);
+    try {
+      // Check if we should delete previous data (assuming a flag in reqBody)
+      const deletePrevious = reqBody.deletePrevious === true;
+
+      // Function to generate a unique productCode (e.g., PROD-XXXX)
+      const generateSeries = async () => {
+        const series = await Series.findOne();
+        const isFirst = (await Supplier.countDocuments()) === 0;
+        return isFirst ? 1 : series.supplier + 1;
+      };
+
+      // If deletePrevious is true, remove all existing suppliers
+      if (deletePrevious) {
+        await Supplier.deleteMany({});
+        // Reset the series supplierCode to 0 since we're starting fresh
+        await Series.updateOne({}, { $set: { supplier: 0 } });
+      }
+
+      for (const item of reqBody.data) {
+        // Check if product code already exists
+        const isExistCode = await Supplier.findOne({
+          supplierId: item.supplierId,
+        });
+        if (isExistCode) {
+          return NextResponse.json(
+            {
+              status: "fail",
+              message: `Supplier already exists with this supplier code! use another supplier code! ID:${item.supplierId}`,
+            },
+            { status: StatusCodes.BAD_REQUEST }
+          );
+        }
+
+        // Generate unique productCode and add it to the item
+        const supplierCode = await generateSeries();
+
+        // create object to upload
+        const obj = {
+          type: item.type,
+          category: item.category,
+          subCategory: item.subCategory,
+          name: item.name,
+          supplierId: item.supplierId,
+          email: item.email,
+          contactNumber: item.contactNumber,
+          alternativeContactNumber: item.alternativeContactNumber,
+          employeeInformed: { isRefer: "No", referBy: "", referId: "" },
+          gender: item.gender,
+          streetAddress: item.streetAddress,
+          city: item.city,
+          pinCode: item.pinCode,
+          country: item.country,
+          state: item.state,
+          billingAddressSame: item.billingAddressSame,
+          image: item.image,
+          imagePublicId: item.imagePublicId,
+          supplierSeries: supplierCode,
+          status: "active",
+          createdByDepartment: {
+            departmentId: sessionValidation.user.department.code,
+            teamId: sessionValidation.user.team.teamID,
+            employeeId: sessionValidation.user.employeeCode,
+          },
+          approvals: {
+            initial: {
+              status: "approved",
+              approvedBy: "",
+              approvedAt: "",
+            },
+          },
+        };
+       
+
+        // Create and save new product
+        const supplier = new Supplier(obj);
+        await supplier.save();
+        // Update series
+        await Series.updateOne({}, { $set: { supplier: supplierCode } });
+      }
+
+      return NextResponse.json(
+        {
+          status: "success",
+          message: "All suppliers added successfully",
+        },
+        { status: StatusCodes.OK }
+      );
     } catch (e) {
       return NextResponse.json(
         {

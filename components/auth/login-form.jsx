@@ -78,6 +78,20 @@ const LogInForm = () => {
           toast.success("Login Successful");
           window.location.assign("/super/dashboard");
           reset();
+        } else if (
+          (session !== null || session !== undefined) &&
+          session?.user.department === "crm"
+        ) {
+          toast.success("Login Successful");
+          window.location.assign("/crm/dashboard");
+          reset();
+        } else if (
+          (session !== null || session !== undefined) &&
+          session?.user.department === "purchase"
+        ) {
+          toast.success("Login Successful");
+          window.location.assign("/purchase/dashboard");
+          reset();
         } else {
           toast.error("You are not authorized to login");
         }

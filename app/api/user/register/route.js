@@ -67,9 +67,11 @@ export async function POST(request, response) {
       teams: [
         {
           title: "admin",
+          teamID: nanoid(24), 
           attachedEmployees: [
             {
               employeeCode:generatCode(2, 2),
+              connectionID: nanoid(24),
               name: "developer", // Consider aligning this with the actual userID/email
               email: "developer@touchtek.net",
               password: hashedPassword,

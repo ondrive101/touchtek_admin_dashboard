@@ -2059,39 +2059,22 @@ export const menusConfig = {
           {
             title: "Inventory",
             multi_menu: [
-              // {
-              //   title: "Dashboard",
-              //   href: "#",
-              // },
+            
               {
                 title: "Stock",
                 href: "/super/multi-level/inventory/stock/main",
               },
-              // {
-              //   title: "Purchase Orders",
-              //   href: "#",
-              // },
-              // {
-              //   title: "Sales Orders",
-              //   href: "#",
-              // },
             ],
           },
           {
             title: "Purchase",
             multi_menu: [
-              // {
-              //   title: "Dashboard",
-              //   href: "#",
-              // },
+             
               {
-                title: "Vendors",
-                href: "#",
+                title: "Suppliers",
+                href: "/super/multi-level/purchase/vendors/main",
               },
-              // {
-              //   title: "Purchase Orders",
-              //   href: "#",
-              // },
+           
             ],
           },
           {
@@ -2369,22 +2352,68 @@ export const menusConfig = {
         href: "/sales/calendar",
       },
     ],
+    crm: [
+      {
+        isHeader: true,
+        title: "main",
+      },
+
+      {
+        title: "Dashboard",
+        icon: Messages,
+        href: "/crm/dashboard",
+      },
+
+      // {
+      //   title: "Customers",
+      //   icon: Messages,
+      //   href: "/sales/customers",
+      // },
+      {
+        title: "Orders",
+        icon: Messages,
+        href: "/crm/orders/outward",
+      },
+      {
+        isHeader: true,
+        title: "Application",
+      },
+
+      {
+        title: "chat",
+        icon: Messages,
+        href: "/crm/chat",
+      },
+      {
+        title: "email",
+        icon: Envelope,
+        href: "/crm/email",
+      },
+      {
+        title: "calendar",
+        icon: Calendar,
+        href: "/crm/calendar",
+      },
+    ],
   },
 };
 
 export const getMenu = (session) => {
-  console.log(session);
   const menus =
-    (session?.user?.department === "admin") && session?.user?.team === "admin"
+    session?.user?.department === "admin" && session?.user?.team === "admin"
       ? menusConfig?.sidebarNav?.superAdmin
-      // : session?.user?.role === "admin"
-      // ? menusConfig?.sidebarNav?.admin
-      // : session?.user?.role === "inventory"
-      // ? menusConfig?.sidebarNav?.inventory
-      // : session?.user?.role === "purchase"
-      // ? menusConfig?.sidebarNav?.purchase
-      // : session?.user?.role === "sales"
-      // ? menusConfig?.sidebarNav?.sales
-      : [];
+      : session?.user?.department === "crm"
+      ? menusConfig?.sidebarNav?.crm
+      :session?.user?.department === "purchase"
+      ? menusConfig?.sidebarNav?.purchase
+      : // : session?.user?.role === "admin"
+        // ? menusConfig?.sidebarNav?.admin
+        // : session?.user?.role === "inventory"
+        // ? menusConfig?.sidebarNav?.inventory
+        // : session?.user?.role === "purchase"
+        // ? menusConfig?.sidebarNav?.purchase
+        // : session?.user?.role === "sales"
+        // ? menusConfig?.sidebarNav?.sales
+        [];
   return menus;
 };

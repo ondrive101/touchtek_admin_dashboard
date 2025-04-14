@@ -617,5 +617,91 @@ export async function deleteDepartment(data, session) {
 }
 
 
+//ERROR CODE:118
+//ROUTE: /superadmin/controller/main
+//FROM: /inventory/:add-bulk-sku
+export async function addBulkSkus(data,session) {
+  try {
+    //remove image field from session
+    const sessionNew = {
+      user: (({ image, ...rest }) => rest)(session.user)
+    };
+    
+    const payload = {
+      route: "addBulkSkus",
+      data,
+      deletePrevious: true,
+      session: sessionNew
+    };
+    
+      console.log("Payload action:", payload);
+      const response = await api.post("/superadmin/controller/main", payload);
+      revalidatePath("/multi-level/inventory/stock/main");
+    return response.data;
+  } catch (error) {
+    console.error("Error adding bulk products:", error);
+    return { status: "fail", success: false, message: error.response.data.message || error.message || error.response.data.error || "Something went wrong! CODE:118" };
+  }
+}
+
+//ERROR CODE:119
+//ROUTE: /superadmin/controller/image
+//FROM: /multi-level/purchase/vendors/main
+export async function createSupplier(formData, session) {
+  try {
+      const payload = new FormData();
+      for (const [key, value] of formData.entries()) {
+        payload.append(key, value);
+      }
+      payload.append("route", "createSupplier");
+      payload.append("folder", "supplier");
+      payload.append("session", JSON.stringify(session));
+    
+      console.log("Test response:", payload);
+      const response = await api.post("/superadmin/controller/image", payload, {
+        headers: { "Content-Type": "multipart/form-data" },
+      });
+  
+  //   const response = await createNewSku_Inventory(formData,session);
+    revalidatePath("/multi-level/purchase/vendors/main");
+    return response.data;
+  } catch (error) {
+    console.error("Error creating new Supplier:", error);
+    return { status: "fail", success: false, message: error.response.data.message || error.message || error.response.data.error || "Something went wrong! CODE:119" };
+  }
+}
+
+
+//ERROR CODE:120
+//ROUTE: /superadmin/controller/main
+//FROM: /inventory/:add-bulk-sku
+export async function addBulkSuppliers(data,session) {
+  try {
+    //remove image field from session
+    const sessionNew = {
+      user: (({ image, ...rest }) => rest)(session.user)
+    };
+    
+    const payload = {
+      route: "addBulkSuppliers",
+      data,
+      deletePrevious: true,
+      session: sessionNew
+    };
+    
+      console.log("Payload action:", payload);
+      const response = await api.post("/superadmin/controller/main", payload);
+      revalidatePath("/multi-level/purchase/vendors/main");
+    return response.data;
+  } catch (error) {
+    console.error("Error adding bulk suppliers:", error);
+    return { status: "fail", success: false, message: error.response.data.message || error.message || error.response.data.error || "Something went wrong! CODE:120" };
+  }
+}
+ 
+
+
+
+
 
 

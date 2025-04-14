@@ -4,6 +4,7 @@ import dbConnect from "@/lib/mongoose";
 import User from "@/lib/models/User";
 import Product from "@/lib/models/Product";
 import Employee from "@/lib/models/Employee";
+import Supplier from "@/lib/models/Supplier";
 import Department from "@/lib/models/Department";
 import Customer from "@/lib/models/Customer";
 import Series from "@/lib/models/Series";
@@ -67,7 +68,7 @@ const validateSession = async (session, role) => {
      );
      if (employee) {
        matchedEmployee = employee;
-       matchedTeam = team.title;
+       matchedTeam = team;
        break;
      }
    }
@@ -217,6 +218,7 @@ export async function POST(request) {
           subCategory,
           shortDescription,
           longDescription,
+          type,
           image,
           imagePublicId,
         } = data;
@@ -228,6 +230,7 @@ export async function POST(request) {
           !category ||
           !subCategory ||
           !shortDescription ||
+          !type ||
           !longDescription ||
           !image ||
           !imagePublicId
@@ -260,6 +263,7 @@ export async function POST(request) {
           subCategory,
           shortDescription,
           longDescription,
+          type,
           image,
           imagePublicId,
           skucode,
@@ -272,8 +276,11 @@ export async function POST(request) {
               approvedAt: "",
             },
           },
-          createdBy: sessionValidation.user._id,
-          createdByName: sessionValidation.user.name,
+          createdByDepartment: {
+            departmentId: sessionValidation.user.department.code,
+            teamId: sessionValidation.user.team.teamID,
+            employeeId: sessionValidation.user.employeeCode,
+          },
         };
 
         // create product series or update
@@ -496,6 +503,126 @@ export async function POST(request) {
           { status: StatusCodes.OK }
         );
       }
+
+      if (route === "createSupplier") {
+        const {
+          name,
+          supplierId,
+          email,
+          contactNumber,
+          alternativeContactNumber,
+          employeeInformed,
+          gender,
+          type,
+          category,
+          subCategory,
+          streetAddress,
+          city,
+          pinCode,
+          country,
+          state,
+          billingAddressSame,
+          image,
+          imagePublicId,
+        } = data;
+
+        // Validate required fields
+        if (
+          !name ||
+          !supplierId ||
+          !employeeInformed ||
+          !email ||
+          !contactNumber ||
+          !gender ||
+          !streetAddress ||
+          !city ||
+          !pinCode ||
+          !country ||
+          !state ||
+          !billingAddressSame ||
+          !image ||
+          !imagePublicId||
+          !type||
+          !category||
+          !subCategory
+        ) {
+          return NextResponse.json(
+            { status: "fail", message: "Missing required fields" },
+            { status: StatusCodes.BAD_REQUEST }
+          );
+        }
+        //check item already added with customerId
+        const isSupplierExist = await Supplier.findOne({ supplierId });
+        if (isSupplierExist) {
+          return NextResponse.json(
+            {
+              status: "fail",
+              message:
+                "Supplier already exists with this supplierId! use another supplierId",
+            },
+            { status: StatusCodes.BAD_REQUEST }
+          );
+        }
+
+        const isFirstSupplier = (await Supplier.countDocuments()) === 0;
+        const series = await Series.findOne();
+        
+        // create object to upload
+        const obj = {
+          type,
+          category,
+          subCategory,
+          name,
+          supplierId,
+          email,
+          contactNumber,
+          alternativeContactNumber,
+          employeeInformed: { isRefer: "No", referBy: "", referId: "" },
+          gender,
+          streetAddress,
+          city,
+          pinCode,
+          country,
+          state,
+          billingAddressSame,
+          image,
+          imagePublicId,
+          supplierSeries: isFirstSupplier ? 1 : series.supplier + 1,
+          status: "active",
+          createdByDepartment: {
+            departmentId: sessionValidation.user.department.code,
+            teamId: sessionValidation.user.team.teamID,
+            employeeId: sessionValidation.user.employeeCode,
+          },
+          approvals: {
+            initial: {
+              status: "approved",
+              approvedBy: "",
+              approvedAt: "",
+            },
+          },
+        };
+
+        // create product series or update
+        await Series.updateOne({}, { $set: { supplier: obj.supplierSeries } });
+
+        const supplier = await Supplier.create(obj);
+
+        if (!supplier) {
+          return NextResponse.json(
+            { status: "fail", message: "unable to create supplier" },
+            { status: StatusCodes.BAD_REQUEST }
+          );
+        }
+        return NextResponse.json(
+          {
+            status: "success",
+            message: "Product created successfully",
+          },
+          { status: StatusCodes.OK }
+        );
+      }
+
 
       // If no route is matched
       return NextResponse.json(

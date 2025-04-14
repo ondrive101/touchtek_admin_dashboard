@@ -30,6 +30,7 @@ import DeleteConfirmationDialog from "@/components/delete-confirmation-dialog";
 import ViewProduct from "./modalContents/viewProduct";
 import { deleteProduct_Inventory } from "@/action/superadmin/controller";
 import AddItem from "./modalContents/add-item";
+import AddBulkItems from "./modalContents/add-bulk-items";
 import {
   DropdownMenu,
   DropdownMenuCheckboxItem,
@@ -295,18 +296,7 @@ export function BasicDataTable({ productList, session }) {
           className="max-w-sm min-w-[200px] h-10"
         />
         <AddItem session={session}/>
-        {/* <Link href={`./stock/add-item`}>
-          <Button>
-            <Plus className="w-4 h-4  ltr:mr-2 rtl:ml-2 " />
-            Add New Item
-          </Button>
-        </Link> */}
-        <Link href={`./stock/add-items`}>
-          <Button>
-            <Plus className="w-4 h-4  ltr:mr-2 rtl:ml-2 " />
-            Add Bulk Items
-          </Button>
-        </Link>
+        <AddBulkItems session={session}/>
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button variant="outline">

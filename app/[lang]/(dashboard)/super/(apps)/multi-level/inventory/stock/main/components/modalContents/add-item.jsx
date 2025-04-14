@@ -263,6 +263,26 @@ const AddItem = ({ session }) => {
                           </Select>
                         </div>
                         <div>
+                          <Label className="mb-2">Product Type</Label>
+                          <Select
+                            onValueChange={(data) =>
+                              handleInputChange("type", data, "select-one")
+                            }
+                            id="type"
+                            name="type"
+                          >
+                            <SelectTrigger variant="flat" className="rounded-lg">
+                              <SelectValue placeholder="Select Category" />
+                            </SelectTrigger>
+                            <SelectContent className="z-[1000]">
+                              <SelectItem value="Main">Main</SelectItem>
+                              <SelectItem value="Processed">
+                                Processed
+                              </SelectItem>
+                            </SelectContent>
+                          </Select>
+                        </div>
+                        <div>
                           <Label className="mb-2">Product Sub Category</Label>
 
                           <Select
