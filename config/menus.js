@@ -43,6 +43,7 @@ import {
   LucideIcon,
   CustomIcon,
   Mail,
+  SiteLogo,
 } from "@/components/svg";
 
 export const menusConfig = {
