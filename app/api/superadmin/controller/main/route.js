@@ -111,25 +111,6 @@ export async function POST(request) {
   }
   const user = sessionValidation.user;
 
-  if (reqBody.route === "createNewSkus") {
-    try {
-      return NextResponse.json(
-        {
-          status: "success",
-          message: "return successfully",
-        },
-        { status: StatusCodes.OK }
-      );
-    } catch (e) {
-      return NextResponse.json(
-        {
-          status: "fail",
-          message: e.message || "An error occurred...",
-        },
-        { status: StatusCodes.BAD_REQUEST }
-      );
-    }
-  }
   // --multi-level--inventory--stock
   if (reqBody.route === "getProductList") {
     console.log("Fetching product list...");
@@ -443,7 +424,7 @@ export async function POST(request) {
     console.log("Fetching customers list...");
     try {
       const List = await Customer.find({}).sort({
-        createdAt: -1,
+        // createdAt: -1,
       });
 
       console.log("Customers list fetched successfully:", List.length);
@@ -1251,6 +1232,32 @@ export async function POST(request) {
         },
         { status: StatusCodes.OK }
       );
+    } catch (e) {
+      return NextResponse.json(
+        {
+          status: "fail",
+          message: e.message || "An error occurred...",
+        },
+        { status: StatusCodes.BAD_REQUEST }
+      );
+    }
+  }
+
+  // --employee
+  if (reqBody.route === "getSupplierList") {
+    console.log("Fetching supplier list...");
+    try {
+      const List = await Supplier.find({}).sort({
+        // createdAt: -1,
+      });
+
+      console.log("Supplier list fetched successfully:", List.length);
+
+      return NextResponse.json({
+        status: "success",
+        message: "return successfully",
+        data: List,
+      });
     } catch (e) {
       return NextResponse.json(
         {

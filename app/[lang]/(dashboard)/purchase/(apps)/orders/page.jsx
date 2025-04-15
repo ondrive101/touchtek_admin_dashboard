@@ -2,21 +2,16 @@
 import Main from "./components/main";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
-import { getProductList, getCustomerList } from "@/action/purchase/controller";
+import { getProductList, getSupplierList,getPurchaseOrderList } from "@/action/purchase/controller";
 
 export default async function OrdersPage({ params }) {
   const session = await getServerSession(authOptions);
-  const customerList = await getCustomerList(session)
+  const supplierList = await getSupplierList(session)
   const productList = await getProductList(session)
-
-  console.log(customerList)
-
-    
-
-
+  const purchaseOrderList = await getPurchaseOrderList(session)
   return (
     <div>
-      <Main ordersList={[]} session={session} customerList={customerList?.data} productList={productList?.data} />
+      <Main ordersList={purchaseOrderList?.data} session={session} supplierList={supplierList?.data} productList={productList?.data}/>
     </div>
   );
 }

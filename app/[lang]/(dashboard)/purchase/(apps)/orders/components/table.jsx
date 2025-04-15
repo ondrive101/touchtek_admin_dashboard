@@ -2,17 +2,6 @@
 import React, { useState } from "react";
 import Link from "next/link";
 import { ArrowUpDown, ChevronDown, MoreHorizontal } from "lucide-react";
-import toast from "react-hot-toast";
-import UserDetails from "./forms/Details";
-import { Label } from "@/components/ui/label";
-import { Loader2, Heart } from "lucide-react";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import TableBodyPagination from "@/components/ui/custom/tableBodyPagination";
 import {
   flexRender,
@@ -22,10 +11,24 @@ import {
   getSortedRowModel,
   useReactTable,
 } from "@tanstack/react-table";
+import { toast } from "react-hot-toast";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
+import {
+  Avatar,
+  AvatarFallback,
+  AvatarImage,
+  AvatarGroup,
+} from "@/components/ui/avatar";
 import { Plus } from "lucide-react";
 import { ModalComponent } from "@/components/ui/modalBox";
 import { Button } from "@/components/ui/button";
 import DeleteConfirmationDialog from "@/components/delete-confirmation-dialog";
+import { deletePurchaseOrder } from "@/action/purchase/controller";
 import {
   DropdownMenu,
   DropdownMenuCheckboxItem,
@@ -37,16 +40,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import day from "dayjs";
 import { Input } from "@/components/ui/input";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
 
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Icon } from "@iconify/react";
 import { cn } from "@/lib/utils";
@@ -65,27 +59,98 @@ export function BasicDataTable({ ordersList, session }) {
 
   const columns = [
     {
-      accessorKey: "poid",
-      header: () => <div className="text-center">Order ID</div>,
+      accessorKey: "series",
+      header: () => <div className="text-center">#</div>,
       cell: ({ row }) => {
         console.log(row);
         return (
-          <div className="text-center font-medium">#{row?.original?.poid}</div>
+          <div className="text-center font-medium">
+            {row?.original?.orderSeries}
+          </div>
         );
       },
     },
     {
-      accessorKey: "seller",
-      header: "Seller",
+      accessorKey: "id",
+      header: () => <div className="text-center">ID</div>,
+      cell: ({ row }) => {
+        console.log(row);
+        return (
+          <div className="text-center font-medium">
+            {row?.original?.orderCode}
+          </div>
+        );
+      },
+    },
+    {
+      accessorKey: "supplier",
+      header: "Supplier",
       cell: ({ row }) => (
         <div className="  font-medium  text-card-foreground/80">
           <div className="flex space-x-3  rtl:space-x-reverse items-center">
             <span className="capitalize whitespace-nowrap">
-              {row?.original?.seller?.name}
+              {row?.original?.data?.supplier?.name}
             </span>
           </div>
         </div>
       ),
+    },
+    {
+      accessorKey: "items",
+      header: "Items",
+      cell: ({ row }) => (
+        <div className="flex-1">
+          {row?.original?.data?.items?.length > 0 && (
+            <div>
+              <AvatarGroup
+                max={3}
+                total={row?.original?.data?.items?.length}
+                countClass="h-7 w-7"
+              >
+                {row?.original?.data?.items?.map((item, index) => (
+                  <TooltipProvider>
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                        <Avatar
+                          className="ring-1 ring-background ring-offset-[2px]  ring-offset-background h-7 w-7 "
+                          key={`assign-member-${index}`}
+                        >
+                          <AvatarImage src={item?.image?.src} />
+                          <AvatarFallback>
+                            {item?.productName?.slice(0, 2)}
+                          </AvatarFallback>
+                        </Avatar>
+                      </TooltipTrigger>
+                      {/* make it content more beautifull */}
+                      <TooltipContent>
+                        <div className="flex flex-col gap-2">
+                          <p>Code: {item?.skucode}</p>
+                          <p>Product: {item?.productName}</p>
+                          <p>Quantity: {item?.quantity}</p>
+                          <p>Rate: {item?.ratePerUnit}</p>
+                        </div>
+                      </TooltipContent>
+                    </Tooltip>
+                  </TooltipProvider>
+                ))}
+              </AvatarGroup>
+            </div>
+          )}
+        </div>
+      ),
+    },
+
+    {
+      accessorKey: "amount",
+      header: () => <div className="text-center">Amount</div>,
+      cell: ({ row }) => {
+        console.log(row);
+        return (
+          <div className="text-center font-medium">
+            {row?.original?.data?.financialSummary?.grandTotal}
+          </div>
+        );
+      },
     },
     {
       accessorKey: "createdAt",
@@ -124,26 +189,12 @@ export function BasicDataTable({ ordersList, session }) {
               size="icon"
               variant="soft"
               className=" h-7 w-7"
-              color="info"
-              // onClick={() => {
-              //   setClickedButton("edit");
-              //   setShowModal(true);
-              //   setSelectedRow(row?.original);
-              // }}
-            >
-              <Icon icon="heroicons:pencil" className="h-4 w-4" />
-            </Button>
-
-            <Button
-              size="icon"
-              variant="soft"
-              className=" h-7 w-7"
               color="destructive"
-              // onClick={() => {
-              //   setClickedButton("Delete");
-              //   setShowModal(true);
-              //   setSelectedRow(row?.original);
-              // }}
+              onClick={() => {
+                setClickedButton("Delete");
+                setShowModal(true);
+                setSelectedRow(row?.original);
+              }}
             >
               <Icon icon="heroicons:trash" className="h-4 w-4" />
             </Button>
@@ -162,7 +213,33 @@ export function BasicDataTable({ ordersList, session }) {
   };
 
   const handleSubmit = async () => {
-    console.log("submit");
+    if (clickedButton === "Delete") {
+      try {
+        setLoading(true);
+        const response = await deletePurchaseOrder(
+          selectedRow._id,
+          session
+        );
+        if (response.status === "success") {
+          toast.success("Purchase order deleted successfully", {
+            autoClose: 1000,
+          });
+          handleClose();
+        }
+        if (response.status === "fail") {
+          toast.error(response.message, {
+            autoClose: 1000,
+          });
+          setLoading(false);
+        }
+      } catch (error) {
+        console.log(error);
+        toast.error(error.response.data.msg, {
+          autoClose: 1000,
+        });
+      }
+    }
+
   };
 
   const table = useReactTable({
@@ -228,7 +305,6 @@ export function BasicDataTable({ ordersList, session }) {
         </DropdownMenu>
       </div>
       <TableBodyPagination table={table} columns={columns} />
-  
     </>
   );
 }

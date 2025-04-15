@@ -21,7 +21,7 @@ export async function createNewSku_Inventory(formData, session) {
         });
     
     //   const response = await createNewSku_Inventory(formData,session);
-      revalidatePath("/multi-level/inventory/stock/add-item");
+      revalidatePath("/multi-level/inventory/stock/main");
       return response.data;
     } catch (error) {
       console.error("Error creating new SKU:", error);
@@ -698,7 +698,36 @@ export async function addBulkSuppliers(data,session) {
     return { status: "fail", success: false, message: error.response.data.message || error.message || error.response.data.error || "Something went wrong! CODE:120" };
   }
 }
- 
+
+//ERROR CODE:121
+//ROUTE: /superadmin/controller/main
+//FROM: /multi-level/purchase/vendors
+export async function getSupplierList(session) {
+  try {
+    //remove image field from session
+    const sessionNew = {
+      user: (({ image, ...rest }) => rest)(session.user)
+    };
+    
+    const payload = {
+      route: "getSupplierList",
+      session: sessionNew
+    };
+    
+      console.log("Payload action:", payload);
+      const response = await api.post("/superadmin/controller/main", payload);
+      revalidatePath("/multi-level/purchase/vendors/main");
+      return response.data;
+    } catch (error) {
+      console.error("Error fetching list:", error);
+      return { status: "fail", success: false, message: error.response.data.message || error.message || error.response.data.error || "Something went wrong! CODE:121" };
+    }
+}
+
+
+
+
+  
 
 
 

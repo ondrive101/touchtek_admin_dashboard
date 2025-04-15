@@ -8,19 +8,19 @@ import Table from "./table";
 const Main = ({productList, session}) => {
   return (
     <div className=" space-y-5">
-         <div className="flex flex-wrap gap-4 items-center justify-between">
+         {/* <div className="flex flex-wrap gap-4 items-center justify-between">
         <div className="text-2xl font-medium text-default-800">
           Inventory Summary
         </div>
         <DatePickerWithRange />
-      </div>
-      <Card>
+      </div> */}
+      {/* <Card>
         <CardContent className="p-4">
           <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4">
             <Cards />
           </div>
         </CardContent>
-      </Card>
+      </Card> */}
       <Card>
         <CardHeader>
           <CardTitle>Inventory Items</CardTitle>

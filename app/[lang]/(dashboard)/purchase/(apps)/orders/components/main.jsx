@@ -1,30 +1,17 @@
 "use client";
 import React, { useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import DatePickerWithRange from "@/components/date-picker-with-range";
+
 import Stats from "./statsheader";
 import NoData from "./no-data";
-import { Button } from "@/components/ui/button";
+
 import { Switch } from "@/components/ui/switch";
-import { Plus, Send } from "lucide-react";
-import Link from "next/link";
-import {
-  Dialog,
-  DialogClose,
-  DialogContent,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from "@/components/ui/dialog";
 
 import BasicDataTable from "./table";
 import CreateOrderModal from "./modalContents/createOrder";
-import CreateReturnOrderModal from "./modalContents/createReturnOrder";
 
-const Main = ({ session,ordersList, customerList, productList }) => {
+const Main = ({ session,ordersList, supplierList, productList }) => {
   const [showData, setShowData] = useState(false);
-
 
   return (
     <div className="space-y-5">
@@ -33,9 +20,11 @@ const Main = ({ session,ordersList, customerList, productList }) => {
           Orders Summary
         </div>
         <div className="flex items-center space-x-4">
-        <CreateOrderModal session={session} customerList={[]} productList={[]}/>
-        {/* <CreateReturnOrderModal session={session} customerList={customerList} salesOrderList={[]} productList={productList}/> */}
-
+          <CreateOrderModal
+            session={session}
+            supplierList={supplierList}
+            productList={productList}
+          />
           <div className="flex items-center space-x-2">
             <span className="text-sm text-gray-600">
               {showData ? "Data View" : "No Data"}
@@ -45,7 +34,7 @@ const Main = ({ session,ordersList, customerList, productList }) => {
         </div>
       </div>
       <div>
-        <Stats salesOrderList={[]}/>
+        <Stats salesOrderList={[]} />
       </div>
 
       {!showData ? (
@@ -55,7 +44,7 @@ const Main = ({ session,ordersList, customerList, productList }) => {
       ) : (
         <Card className="rounded-lg shadow-none">
           <CardContent className="p-4 pt-8">
-            <BasicDataTable  session={session} ordersList={[]}/>
+            <BasicDataTable session={session} ordersList={ordersList} />
           </CardContent>
         </Card>
       )}

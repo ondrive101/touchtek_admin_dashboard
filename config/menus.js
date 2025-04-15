@@ -2059,7 +2059,6 @@ export const menusConfig = {
           {
             title: "Inventory",
             multi_menu: [
-            
               {
                 title: "Stock",
                 href: "/super/multi-level/inventory/stock/main",
@@ -2069,29 +2068,19 @@ export const menusConfig = {
           {
             title: "Purchase",
             multi_menu: [
-             
               {
                 title: "Suppliers",
                 href: "/super/multi-level/purchase/vendors/main",
               },
-           
             ],
           },
           {
             title: "Sales",
             multi_menu: [
-              // {
-              //   title: "Dashboard",
-              //   href: "#",
-              // },
               {
                 title: "Customers",
                 href: "/super/multi-level/sales/customers/main",
               },
-              // {
-              //   title: "Sales Orders",
-              //   href: "#",
-              // },
             ],
           },
           {
@@ -2100,6 +2089,38 @@ export const menusConfig = {
               {
                 title: "Orders",
                 href: "#",
+              },
+            ],
+          },
+        ],
+      },
+      {
+        title: "Orders",
+        icon: MenuBar,
+        child: [
+          {
+            title: "Purchase",
+            multi_menu: [
+              {
+                title: "Inwards",
+                href: "/super/multi-level/purchase/orders/inward/main",
+              },
+              {
+                title: "Outwards",
+                href: "/super/multi-level/purchase/orders/outward/main",
+              },
+            ],
+          },
+          {
+            title: "Sales",
+            multi_menu: [
+              {
+                title: "Inwards",
+                href: "/super/multi-level/sales/orders/inward/main",
+              },
+              {
+                title: "Outwards",
+                href: "/super/multi-level/sales/orders/outward/main",
               },
             ],
           },
@@ -2404,7 +2425,7 @@ export const getMenu = (session) => {
       ? menusConfig?.sidebarNav?.superAdmin
       : session?.user?.department === "crm"
       ? menusConfig?.sidebarNav?.crm
-      :session?.user?.department === "purchase"
+      : session?.user?.department === "purchase"
       ? menusConfig?.sidebarNav?.purchase
       : // : session?.user?.role === "admin"
         // ? menusConfig?.sidebarNav?.admin

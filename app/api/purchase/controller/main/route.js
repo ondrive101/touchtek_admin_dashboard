@@ -6,14 +6,17 @@ import Product from "@/lib/models/Product";
 import { hashPassword } from "@/lib/utils/password";
 import { generatCode } from "@/lib/utils/required";
 import Department from "@/lib/models/Department";
+
 import Series from "@/lib/models/Series";
 import PurchaseOrders from "@/lib/models/PurchaseOrders";
+import Purchase from "@/lib/models/Purchase";
 import multer from "multer";
 import { v2 as cloudinary } from "cloudinary";
 import { nanoid } from "nanoid";
 import streamifier from "streamifier";
 import Sales from "@/lib/models/Sales";
 import Customer from "@/lib/models/Customer";
+import Supplier from "@/lib/models/Supplier";
 import Employee from "@/lib/models/Employee";
 import {
   processPurchaseOrders,
@@ -24,7 +27,7 @@ import { revalidatePath } from "next/cache";
 
 // Session validation function
 const validateSession = async (session, role) => {
-  console.log("Validating session...");
+  // console.log("Validating session...");
   if (!session || !session.user || !session.user.id) {
     console.log("Invalid session");
     return {
@@ -61,7 +64,7 @@ const validateSession = async (session, role) => {
     }
   }
 
-  if (department.name !== role) {
+  if (department.name !== role && department.name !== "admin") {
     console.log("Role mismatch");
     return {
       valid: false,
@@ -70,7 +73,7 @@ const validateSession = async (session, role) => {
     };
   }
 
-  console.log("Session validated successfully");
+  // console.log("Session validated successfully");
   return {
     valid: true,
     user: {
@@ -110,22 +113,22 @@ export async function POST(request) {
 
   // --orders
   if (reqBody.route === "getProductList") {
-    console.log("Fetching product list...");
+    // console.log("Fetching product list...");
     try {
       const List = await Product.find({}).sort({
         createdAt: -1,
       });
 
-      console.log("Product list fetched successfully:", List.length);
+      // console.log("Product list fetched successfully:", List.length);
 
       const list = List.map((product) => {
         // Return the final structured object for the product
         return {
           ...product._doc,
         };
-      })
+      });
 
-      console.log("Product list processed successfully:", list.length);
+      // console.log("Product list processed successfully:", list.length);
 
       return NextResponse.json({
         status: "success",
@@ -142,28 +145,25 @@ export async function POST(request) {
       );
     }
   }
- 
+
   // --orders
-  if (reqBody.route === "getCustomerList") {
-    console.log("Fetching customers list...");
+  if (reqBody.route === "getSupplierList") {
+    console.log("Fetching suppliers list...");
     try {
-      const List = await Customer.find({}).sort({
-        createdAt: -1,
+      const List = await Supplier.find({}).sort({
+        // createdAt: -1,
       });
 
-      console.log("Customers list fetched successfully:", List.length);
+      console.log("Suppliers list fetched successfully:", List.length);
 
-      // Use Promise.all to await all asynchronous operations inside map
-      const list = await Promise.all(
-        List.map(async (customer) => {
-          // Return the final structured object for the product
-          return {
-            ...customer._doc,
-          };
-        })
-      );
+      const list = List.map((supplier) => {
+        // Return the final structured object for the product
+        return {
+          ...supplier._doc,
+        };
+      });
 
-      console.log("Customer list processed successfully:", list.length);
+      console.log("Supplier list processed successfully:", list.length);
 
       return NextResponse.json({
         status: "success",
@@ -180,7 +180,151 @@ export async function POST(request) {
       );
     }
   }
- 
+
+  if (reqBody.route === "createPurchaseOrder") {
+    try {
+      console.log(reqBody.data);
+      const { supplier, items, financialSummary } = reqBody.data;
+      // // // Validate required fields
+      if (!supplier || !items || !financialSummary) {
+        return NextResponse.json(
+          { status: "fail", message: "Missing required fields" },
+          { status: StatusCodes.BAD_REQUEST }
+        );
+      }
+
+      // Step 4: Set department series
+      const isFirstDocument = (await Purchase.countDocuments()) === 0;
+      const series = await Series.findOne();
+      const purchaseSeries = isFirstDocument ? 1 : (series.purchase || 0) + 1;
+
+      // create object to upload
+      const obj = {
+        type: "purchase",
+        data: {
+          ...reqBody.data,
+        },
+        orderCode:generatCode(3,3),
+        orderSeries: purchaseSeries,
+        createdByDepartment: {
+          departmentId: sessionValidation.user.department.code,
+          teamId: sessionValidation.user.team.teamID,
+          employeeId: sessionValidation.user.employeeCode,
+        },
+        status: "in-progress",
+        approvals: {
+          initial: {
+            status: "pending",
+            approvedBy: "",
+            approvedAt: "",
+          },
+        },
+        createdBy: user._id,
+        createdByName: user.name,
+      };
+
+      // // create product series or update
+      await Series.updateOne({}, { $set: { purchase: purchaseSeries } });
+      const order = await Purchase.create(obj);
+
+      if (!order) {
+        return NextResponse.json(
+          { status: "fail", message: "unable to create new purchase order" },
+          { status: StatusCodes.BAD_REQUEST }
+        );
+      }
+
+      return NextResponse.json(
+        {
+          status: "success",
+          message: "return successfully",
+        },
+        { status: StatusCodes.OK }
+      );
+    } catch (e) {
+      return NextResponse.json(
+        {
+          status: "fail",
+          message: e.message || "An error occurred...",
+        },
+        { status: StatusCodes.BAD_REQUEST }
+      );
+    }
+  }
+
+   // --orders
+   if (reqBody.route === "getPurchaseOrderList") {
+    console.log("Fetching purchase order list...");
+    try {
+      const List = await Purchase.find({}).sort({
+        // createdAt: -1,
+      });
+
+      console.log("Purchase order list fetched successfully:", List.length);
+
+      const list = List.map((order) => {
+        // Return the final structured object for the product
+        return {
+          ...order._doc,
+        };
+      });
+
+      console.log("Purchase order list processed successfully:", list.length);
+
+      return NextResponse.json({
+        status: "success",
+        message: "return successfully",
+        data: list,
+      });
+    } catch (e) {
+      return NextResponse.json(
+        {
+          status: "fail",
+          message: e.message || "An error occurred...",
+        },
+        { status: StatusCodes.BAD_REQUEST }
+      );
+    }
+  }
+
+  // --orders
+  if (reqBody.route === "deletePurchaseOrder") {
+    try {
+      // Validate required fields
+      if (!reqBody.id) {
+        return NextResponse.json(
+          { status: "fail", message: "Missing required fields" },
+          { status: StatusCodes.BAD_REQUEST }
+        );
+      }
+
+      const order = await Purchase.findById(reqBody.id);
+      if (!order) {
+        return NextResponse.json(
+          { status: "fail", message: "Purchase order not found" },
+          { status: StatusCodes.BAD_REQUEST }
+        );
+      }
+
+      await order.deleteOne();
+
+      return NextResponse.json(
+        {
+          status: "success",
+          message: "deleted successfully",
+        },
+        { status: StatusCodes.OK }
+      );
+    } catch (e) {
+      return NextResponse.json(
+        {
+          status: "fail",
+          message: e.message || "An error occurred...",
+        },
+        { status: StatusCodes.BAD_REQUEST }
+      );
+    }
+  }
 
   // If no route is matched
   return NextResponse.json(

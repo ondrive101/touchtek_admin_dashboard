@@ -47,13 +47,11 @@ export function BasicDataTable({ list, session }) {
 
   const columns = [
     {
-      accessorKey: "customerSeries",
+      accessorKey: "supplierSeries",
       header: () => <div className="text-center">#</div>,
       cell: ({ row }) => {
         return (
-          <div className="text-center font-medium">
-            {row?.original?.customerSeries}
-          </div>
+          <div className="text-center font-medium">{row?.original?.supplierSeries}</div>
         );
       },
     },
@@ -76,12 +74,12 @@ export function BasicDataTable({ list, session }) {
       ),
     },
     {
-      accessorKey: "customerId",
-      header: () => <div className="text-center">Customer ID</div>,
+      accessorKey: "supplierId",
+      header: () => <div className="text-center">Supplier ID</div>,
       cell: ({ row }) => {
         return (
           <div className="text-center font-medium">
-            {row?.original?.customerId}
+            {row?.original?.supplierId}
           </div>
         );
       },
@@ -104,25 +102,12 @@ export function BasicDataTable({ list, session }) {
       ),
     },
     {
-      accessorKey: "customerType",
-      header: () => <div className="text-center">Customer Type</div>,
+      accessorKey: "type",
+      header: () => <div className="text-center">Type</div>,
       cell: ({ row }) => {
         return (
           <div className="text-center font-medium capitalize">
-            {row?.original?.customerType}
-          </div>
-        );
-      },
-    },
-    {
-      accessorKey: "referBy",
-      header: () => <div className="text-center">Refer By</div>,
-      cell: ({ row }) => {
-        return (
-          <div className="text-center font-medium capitalize">
-            {row?.original?.employeeInformed?.referBy === ""
-              ? "None"
-              : row?.original?.employeeInformed?.referBy}
+            {row?.original?.type}
           </div>
         );
       },

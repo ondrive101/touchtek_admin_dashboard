@@ -6,7 +6,6 @@ import { authOptions } from "@/lib/auth";
 
 export default async function UserPage({ params }) {
   const session = await getServerSession(authOptions);
-  // const UsersList = await getUsersList_SuperAdmin(session);
   const DepartmentList = await getDepartmentList(session);
   const emloyeeList = await getEmployeeList(session);
   return (
