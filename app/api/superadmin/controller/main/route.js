@@ -1243,7 +1243,131 @@ export async function POST(request) {
     }
   }
 
-  // --employee
+  if (reqBody.route === "addBulkSkus") {
+    console.log("Adding bulk product...", reqBody.data);
+    try {
+      // Check if we should delete previous data (assuming a flag in reqBody)
+      const deletePrevious = reqBody.deletePrevious === true;
+
+      // Function to generate a unique productCode (e.g., PROD-XXXX)
+      const generateSeries = async () => {
+        const series = await Series.findOne();
+        const isFirst = (await Product.countDocuments()) === 0;
+        return isFirst ? 1 : series.productCode + 1;
+      };
+
+      // If deletePrevious is true, remove all existing suppliers
+      if (deletePrevious) {
+        await Product.deleteMany({});
+        // Reset the series productCode to 0 since we're starting fresh
+        await Series.updateOne({}, { $set: { productCode: 0 } });
+      }
+
+      for (const item of reqBody.data) {
+        // Check if product code already exists
+        const isExistCode = await Product.findOne({
+          skucode: item.skucode,
+        });
+        if (isExistCode) {
+          return NextResponse.json(
+            {
+              status: "fail",
+              message: `Product already exists with this sku code! use another sku code! ID:${item.skucode}`,
+            },
+            { status: StatusCodes.BAD_REQUEST }
+          );
+        }
+
+        // Generate unique productCode and add it to the item
+        const productCode = await generateSeries();
+
+        // create object to upload
+        const obj = {
+          productName: item.productName,
+          category: item.category,
+          subCategory: item.subCategory,
+          shortDescription: item.shortDescription,
+          longDescription: item.longDescription,
+          type: item.type,
+          image: item.image,
+          imagePublicId: item.imagePublicId,
+          skucode: item.skucode,
+          productCode,
+          status: "active",
+          approvals: {
+            initial: {
+              status: "approved",
+              approvedBy: "",
+              approvedAt: "",
+            },
+          },
+          createdByDepartment: {
+            departmentId: sessionValidation.user.department.code,
+            teamId: sessionValidation.user.team.teamID,
+            employeeId: sessionValidation.user.employeeCode,
+          },
+        };
+        // const obj = {
+        //   type: item.type,
+        //   category: item.category,
+        //   subCategory: item.subCategory,
+        //   name: item.name,
+        //   supplierId: item.supplierId,
+        //   email: item.email,
+        //   contactNumber: item.contactNumber,
+        //   alternativeContactNumber: item.alternativeContactNumber,
+        //   employeeInformed: { isRefer: "No", referBy: "", referId: "" },
+        //   gender: item.gender,
+        //   streetAddress: item.streetAddress,
+        //   city: item.city,
+        //   pinCode: item.pinCode,
+        //   country: item.country,
+        //   state: item.state,
+        //   billingAddressSame: item.billingAddressSame,
+        //   image: item.image,
+        //   imagePublicId: item.imagePublicId,
+        //   supplierSeries: supplierCode,
+        //   status: "active",
+        //   createdByDepartment: {
+        //     departmentId: sessionValidation.user.department.code,
+        //     teamId: sessionValidation.user.team.teamID,
+        //     employeeId: sessionValidation.user.employeeCode,
+        //   },
+        //   approvals: {
+        //     initial: {
+        //       status: "approved",
+        //       approvedBy: "",
+        //       approvedAt: "",
+        //     },
+        //   },
+        // };
+       
+
+        // Create and save new product
+        const product = new Product(obj);
+        await product.save();
+        // Update series
+        await Series.updateOne({}, { $set: { productCode } });
+      }
+
+      return NextResponse.json(
+        {
+          status: "success",
+          message: "All products added successfully",
+        },
+        { status: StatusCodes.OK }
+      );
+    } catch (e) {
+      return NextResponse.json(
+        {
+          status: "fail",
+          message: e.message || "An error occurred...",
+        },
+        { status: StatusCodes.BAD_REQUEST }
+      );
+    }
+  }
+
   if (reqBody.route === "getSupplierList") {
     console.log("Fetching supplier list...");
     try {

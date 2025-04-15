@@ -326,6 +326,77 @@ export async function POST(request) {
     }
   }
 
+  if (reqBody.route === "createPurchaseOrder") {
+    try {
+      console.log(reqBody.data);
+      const { supplier, items, financialSummary } = reqBody.data;
+      // // // Validate required fields
+      if (!supplier || !items || !financialSummary) {
+        return NextResponse.json(
+          { status: "fail", message: "Missing required fields" },
+          { status: StatusCodes.BAD_REQUEST }
+        );
+      }
+
+      // Step 4: Set department series
+      const isFirstDocument = (await Purchase.countDocuments()) === 0;
+      const series = await Series.findOne();
+      const purchaseSeries = isFirstDocument ? 1 : (series.purchase || 0) + 1;
+
+      // create object to upload
+      const obj = {
+        type: "purchase",
+        data: {
+          ...reqBody.data,
+        },
+        orderCode:generatCode(3,3),
+        orderSeries: purchaseSeries,
+        createdByDepartment: {
+          departmentId: sessionValidation.user.department.code,
+          teamId: sessionValidation.user.team.teamID,
+          employeeId: sessionValidation.user.employeeCode,
+        },
+        status: "in-progress",
+        approvals: {
+          initial: {
+            status: "pending",
+            approvedBy: "",
+            approvedAt: "",
+          },
+        },
+        createdBy: user._id,
+        createdByName: user.name,
+      };
+
+      // // create product series or update
+      await Series.updateOne({}, { $set: { purchase: purchaseSeries } });
+      const order = await Purchase.create(obj);
+
+      if (!order) {
+        return NextResponse.json(
+          { status: "fail", message: "unable to create new purchase order" },
+          { status: StatusCodes.BAD_REQUEST }
+        );
+      }
+
+      return NextResponse.json(
+        {
+          status: "success",
+          message: "return successfully",
+        },
+        { status: StatusCodes.OK }
+      );
+    } catch (e) {
+      return NextResponse.json(
+        {
+          status: "fail",
+          message: e.message || "An error occurred...",
+        },
+        { status: StatusCodes.BAD_REQUEST }
+      );
+    }
+  }
+
   // If no route is matched
   return NextResponse.json(
     {

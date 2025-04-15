@@ -35,7 +35,7 @@ const TableBodyPagination = ({ table, columns }) => {
         
         <Table className="overflow-y-auto">
           <TableHeader>
-            {table.getHeaderGroups().map((headerGroup) => (
+            {table?.getHeaderGroups().map((headerGroup) => (
               <TableRow key={headerGroup.id}>
                 {headerGroup.headers.map((header) => {
                   return (
@@ -53,8 +53,8 @@ const TableBodyPagination = ({ table, columns }) => {
             ))}
           </TableHeader>
           <TableBody>
-            {table.getRowModel().rows?.length ? (
-              table.getRowModel().rows.map((row) => (
+            {table?.getRowModel().rows?.length ? (
+              table?.getRowModel().rows.map((row) => (
                 <TableRow
                   key={row.id}
                   data-state={row.getIsSelected() && "selected"}
@@ -87,8 +87,8 @@ const TableBodyPagination = ({ table, columns }) => {
 
       <div className="flex items-center flex-wrap gap-4 px-4 py-4">
         <div className="flex-1 text-sm text-muted-foreground whitespace-nowrap">
-          {table.getFilteredSelectedRowModel().rows.length} of{" "}
-          {table.getFilteredRowModel().rows.length} row(s) selected.
+          {table?.getFilteredSelectedRowModel().rows.length} of{" "}
+          {table?.getFilteredRowModel().rows.length} row(s) selected.
         </div>
 
         <div className="flex gap-2  items-center">
@@ -97,9 +97,9 @@ const TableBodyPagination = ({ table, columns }) => {
               Rows per page
             </p>
             <Select
-              value={`${table.getState().pagination.pageSize}`}
+              value={`${table?.getState().pagination.pageSize}`}
               onValueChange={(value) => {
-                table.setPageSize(Number(value));
+                table?.setPageSize(Number(value));
               }}
             >
               <SelectTrigger className="h-8 w-[70px]">
@@ -117,8 +117,8 @@ const TableBodyPagination = ({ table, columns }) => {
             </Select>
           </div>
           <div className="flex w-[100px] items-center justify-center text-sm font-medium text-muted-foreground">
-            Page {table.getState().pagination.pageIndex + 1} of{" "}
-            {table.getPageCount()}
+            Page {table?.getState().pagination.pageIndex + 1} of{" "}
+            {table?.getPageCount()}
           </div>
 
           <Button

@@ -9,7 +9,7 @@ export default async function StockPage({ params }) {
  
   return (
     <div>
-      <Main productList={productList.data} session={session}/>
+      <Main productList={productList?.data} session={session}/>
     </div>
   );
 }

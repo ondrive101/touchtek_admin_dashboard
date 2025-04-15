@@ -37,6 +37,7 @@ import {
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
+import { confirmPurchaseOrder } from "@/action/purchase/controller";
 import {
   Table,
   TableBody,
@@ -297,8 +298,6 @@ const ConfirmOrder = ({ session, supplierList, productList, order }) => {
         return;
       }
 
-      // Prepare receipt summary
-      const receiptSummary = calculateReceiptSummary();
 
       // Prepare financial summary
       const financialSummary = calculateFinancialSummary();
@@ -315,9 +314,6 @@ const ConfirmOrder = ({ session, supplierList, productList, order }) => {
         warehouseNotes: receiptData.warehouseNotes,
         qualityCheck: receiptData.qualityCheck,
 
-        // Supplier information
-        supplier: order?.data?.supplier,
-
         // Items received
         items: receivedItems.map((item) => {
           const taxAmount = item.taxRate ? (item.totalValue * item.taxRate / 100) : 0;
@@ -333,7 +329,6 @@ const ConfirmOrder = ({ session, supplierList, productList, order }) => {
         }),
 
         // Summaries
-        receiptSummary,
         financialSummary: {
           subtotalBeforeTax: financialSummary.subtotalBeforeTax,
           taxableAmount: financialSummary.taxableAmount,
@@ -360,16 +355,17 @@ const ConfirmOrder = ({ session, supplierList, productList, order }) => {
         // Reset form or close modal
       }, 1500);
 
-      // Actual API call would be here
-      // const response = await confirmOrderReceipt(receiptSubmitData);
-      // if (response.success) {
-      //   toast.success("Order receipt confirmed successfully");
-      //   setLoading(false);
-      //   // Reset form or close modal
-      // } else {
-      //   toast.error(response.message || "Failed to confirm receipt");
-      //   setLoading(false);
-      // }
+      // Actual API call would be here with revalidate route
+      const response = await confirmPurchaseOrder(receiptSubmitData, session, "/multi-level/purchase/orders/inward/main");
+      if (response.success) {
+        toast.success("Order receipt confirmed successfully");
+        setLoading(false);
+        resetForm();
+        // Reset form or close modal
+      } else {
+        toast.error(response.message || "Failed to confirm receipt");
+        setLoading(false);
+      }
     } catch (error) {
       console.error(error);
       toast.error("An error occurred while confirming receipt");

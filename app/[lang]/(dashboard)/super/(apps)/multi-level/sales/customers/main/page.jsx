@@ -11,7 +11,7 @@ export default async function UserPage({ params }) {
 
   return (
     <div>
-      <Main list={customersList.data} session={session}/>
+      <Main list={customersList?.data} session={session}/>
     </div>
   );
 }

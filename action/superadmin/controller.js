@@ -229,7 +229,7 @@ export async function getCustomerList_Sales(session) {
     
       console.log("Payload action:", payload);
       const response = await api.post("/superadmin/controller/main", payload);
-      revalidatePath("/sales/customers/main");
+      revalidatePath("/multi-level/sales/customers/main");
     return response.data;
   } catch (error) {
     console.error("Error fetching list:", error);
