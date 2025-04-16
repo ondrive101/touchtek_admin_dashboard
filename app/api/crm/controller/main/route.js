@@ -8,6 +8,7 @@ import { generatCode } from "@/lib/utils/required";
 import Department from "@/lib/models/Department";
 import Series from "@/lib/models/Series";
 import PurchaseOrders from "@/lib/models/PurchaseOrders";
+import Purchase from "@/lib/models/Purchase";
 import multer from "multer";
 import { v2 as cloudinary } from "cloudinary";
 import { nanoid } from "nanoid";
@@ -56,7 +57,7 @@ const validateSession = async (session, role) => {
     );
     if (employee) {
       matchedEmployee = employee;
-      matchedTeam = team.title;
+      matchedTeam = team;
       break;
     }
   }
@@ -108,7 +109,6 @@ export async function POST(request) {
   }
   const user = sessionValidation.user;
 
-  // --multi-level--inventory--stock
   if (reqBody.route === "getProductList") {
     console.log("Fetching product list...");
     try {
@@ -129,44 +129,47 @@ export async function POST(request) {
             orders: [],
           };
 
-          const returns = {
-            quantity: 0,
-            amount: 0,
-            rate: 0,
-            orders: [],
-          };
+          // const returns = {
+          //   quantity: 0,
+          //   amount: 0,
+          //   rate: 0,
+          //   orders: [],
+          // };
 
           // Query Purchase Orders
-          const purchaseOrders = await PurchaseOrders.find({
-            "items.itemCode": product.productCode,
-            status: "received",
+          const purchaseOrders = await Purchase.find({
+            "data.previousReceipts": {
+              $elemMatch: {
+                items: { $elemMatch: { skucode: product.skucode } }
+              }
+            }
           });
 
           // Query Sales Orders
-          const salesOrders = await Sales.find({
-            "initial.data.items.productCode": product.productCode,
-          });
-
+          // const salesOrders = await Sales.find({
+          //   "initial.data.items.productCode": product.productCode,
+          // });
+console.log(purchaseOrders)
           // Use utils to process orders
-          processPurchaseOrders(purchaseOrders, product, main);
-          processSalesOrders(salesOrders, product, main);
-          processReturnOrders(salesOrders, product, main, returns);
+          // processPurchaseOrders(purchaseOrders, product, main);
+          // processSalesOrders(salesOrders, product, main);
+          // processReturnOrders(salesOrders, product, main, returns);
 
           // Return the final structured object for the product
           return {
             ...product._doc,
             main, // Include main stock details
-            returns, // Include return details
+            //returns, // Include return details
           };
         })
       );
 
-      console.log("Product list processed successfully:", list.length);
+      // console.log("Product list processed successfully:", list.length);
 
       return NextResponse.json({
         status: "success",
         message: "return successfully",
-        data: list,
+        // data: list,
       });
     } catch (e) {
       return NextResponse.json(
@@ -178,8 +181,7 @@ export async function POST(request) {
       );
     }
   }
- 
-  // --multi-level--customer
+
   if (reqBody.route === "getCustomerList") {
     console.log("Fetching customers list...");
     try {
@@ -189,15 +191,12 @@ export async function POST(request) {
 
       console.log("Customers list fetched successfully:", List.length);
 
-      // Use Promise.all to await all asynchronous operations inside map
-      const list = await Promise.all(
-        List.map(async (customer) => {
-          // Return the final structured object for the product
-          return {
-            ...customer._doc,
-          };
-        })
-      );
+      const list = List.map((customer) => {
+        // Return the final structured object for the product
+        return {
+          ...customer._doc,
+        };
+      });
 
       console.log("Customer list processed successfully:", list.length);
 
@@ -216,7 +215,6 @@ export async function POST(request) {
       );
     }
   }
- 
 
   // If no route is matched
   return NextResponse.json(

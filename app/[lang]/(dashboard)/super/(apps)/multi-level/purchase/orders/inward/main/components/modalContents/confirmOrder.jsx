@@ -8,6 +8,7 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
+import { History, ChevronUp, ChevronDown, FileText, Calendar, FileCheck, StickyNote } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { toast } from "react-hot-toast";
 import {
@@ -54,6 +55,7 @@ import { Progress } from "@/components/ui/progress";
 const receiptStatuses = ["Complete", "Partial", "Rejected"];
 
 const ConfirmOrder = ({ session, supplierList, productList, order }) => {
+  console.log("order details", order);
   // State for loading
   const [loading, setLoading] = useState(false);
 
@@ -80,6 +82,11 @@ const ConfirmOrder = ({ session, supplierList, productList, order }) => {
   // State for showing damage report input
   const [showDamageInput, setShowDamageInput] = useState({});
 
+  // State for tracking previous receipts
+  const [previousReceipts, setPreviousReceipts] = useState([]);
+  const [showPreviousReceipts, setShowPreviousReceipts] = useState(false);
+  const [totalPreviouslyReceived, setTotalPreviouslyReceived] = useState({});
+
   const resetForm = () => {
     setReceiptData({
       receiptDate: day().format("YYYY-MM-DD"),
@@ -92,26 +99,56 @@ const ConfirmOrder = ({ session, supplierList, productList, order }) => {
     setShowNoteInput({});
     setDamageReports({});
     setShowDamageInput({});
-  }
+    setPreviousReceipts([]);
+    setShowPreviousReceipts(false);
+    setTotalPreviouslyReceived({});
+  };
 
   // Initialize component with order data
   useEffect(() => {
     if (order && order.data && order.data.items) {
+      // Check for previous receipts
+      const prevReceipts = order.data.previousReceipts || [];
+      setPreviousReceipts(prevReceipts);
+
+      // Calculate total previously received quantities for each item
+      const prevReceivedTotals = {};
+      prevReceipts.forEach((receipt) => {
+        receipt?.items?.forEach((item) => {
+          if (!prevReceivedTotals[item.itemId]) {
+            prevReceivedTotals[item.itemId] = 0;
+          }
+          prevReceivedTotals[item.itemId] += item.receivedQuantity || 0;
+        });
+      });
+      setTotalPreviouslyReceived(prevReceivedTotals);
+
       // Map order items to received items with initial values
-      const initialReceivedItems = order.data.items.map((item) => ({
-        itemId: item.itemId,
-        productName: item.productName,
-        category: item.category,
-        subCategory: item.subCategory,
-        skucode: item.skucode,
-        orderedQuantity: item.quantity,
-        receivedQuantity: 0, // Default to 0 received
-        ratePerUnit: item.ratePerUnit,
-        totalValue: 0, // Will be calculated
-        taxRate: item.taxRate || 0,
-        receiptStatus: "Pending", // Default status
-        options: item.options,
-      }));
+      const initialReceivedItems = order.data.items.map((item) => {
+        // Calculate remaining quantity to be received
+        const previouslyReceived = prevReceivedTotals[item.itemId] || 0;
+        const remainingQuantity = Math.max(
+          0,
+          item.quantity - previouslyReceived
+        );
+
+        return {
+          itemId: item.itemId,
+          productName: item.productName,
+          category: item.category,
+          subCategory: item.subCategory,
+          skucode: item.skucode,
+          orderedQuantity: item.quantity,
+          remainingQuantity: remainingQuantity,
+          previouslyReceived: previouslyReceived,
+          receivedQuantity: 0, // Default to 0 received
+          ratePerUnit: item.ratePerUnit,
+          totalValue: 0, // Will be calculated
+          taxRate: item.taxRate || 0,
+          receiptStatus: "Pending", // Default status
+          options: item.options,
+        };
+      });
 
       setReceivedItems(initialReceivedItems);
 
@@ -139,10 +176,10 @@ const ConfirmOrder = ({ session, supplierList, productList, order }) => {
     setReceivedItems((prevItems) =>
       prevItems.map((item) => {
         if (item.itemId === id) {
-          // Ensure quantity doesn't exceed ordered amount
+          // Ensure quantity doesn't exceed remaining amount
           const validQuantity = Math.min(
             Math.max(0, quantity),
-            item.orderedQuantity
+            item.remainingQuantity
           );
 
           // Calculate new total value
@@ -152,7 +189,7 @@ const ConfirmOrder = ({ session, supplierList, productList, order }) => {
           let status = "Pending";
           if (validQuantity === 0) {
             status = "Pending";
-          } else if (validQuantity < item.orderedQuantity) {
+          } else if (validQuantity < item.remainingQuantity) {
             status = "Partial";
           } else {
             status = "Complete";
@@ -204,14 +241,25 @@ const ConfirmOrder = ({ session, supplierList, productList, order }) => {
 
   // Calculate receipt summary
   const calculateReceiptSummary = () => {
+    // Calculate totals for current receipt
     const totalOrdered = receivedItems.reduce(
       (sum, item) => sum + item.orderedQuantity,
+      0
+    );
+    const totalRemaining = receivedItems.reduce(
+      (sum, item) => sum + item.remainingQuantity,
       0
     );
     const totalReceived = receivedItems.reduce(
       (sum, item) => sum + item.receivedQuantity,
       0
     );
+    const totalPrevReceived = receivedItems.reduce(
+      (sum, item) => sum + item.previouslyReceived,
+      0
+    );
+
+    // Calculate item status counts
     const completeItems = receivedItems.filter(
       (item) => item.receiptStatus === "Complete"
     ).length;
@@ -222,30 +270,41 @@ const ConfirmOrder = ({ session, supplierList, productList, order }) => {
       (item) => item.receiptStatus === "Pending"
     ).length;
 
+    // Calculate overall order completion percentage
     const percentReceived =
-      totalOrdered > 0 ? Math.round((totalReceived / totalOrdered) * 100) : 0;
+      totalRemaining > 0
+        ? Math.round((totalReceived / totalRemaining) * 100)
+        : 100;
+
+    // Calculate overall order completion (including previous receipts)
+    const overallReceived = totalPrevReceived + totalReceived;
+    const overallPercentComplete =
+      totalOrdered > 0 ? Math.round((overallReceived / totalOrdered) * 100) : 0;
 
     return {
       totalOrdered,
+      totalRemaining,
       totalReceived,
+      totalPrevReceived,
+      overallReceived,
       completeItems,
       partialItems,
       pendingItems,
       percentReceived,
+      overallPercentComplete,
       totalItems: receivedItems.length,
     };
   };
 
   // Calculate financial summary
   const calculateFinancialSummary = () => {
-    const subtotal = receivedItems.reduce(
-      (sum, item) => sum + item.totalValue,
-      0
-    );
+    const subtotal = receivedItems
+      .filter((item) => item.receivedQuantity > 0)
+      .reduce((sum, item) => sum + item.totalValue, 0);
 
     // Group items by tax rate
     const taxGroups = {};
-    receivedItems.forEach((item) => {
+    receivedItems.filter((item) => item.receivedQuantity > 0).forEach((item) => {
       const taxRate = item.taxRate || 0;
       if (!taxGroups[taxRate]) {
         taxGroups[taxRate] = {
@@ -266,17 +325,23 @@ const ConfirmOrder = ({ session, supplierList, productList, order }) => {
     const grandTotal = subtotal + totalTax;
 
     // Separate taxable and non-taxable items
-    const taxableItems = receivedItems.filter(item => item.taxRate > 0);
-    const nonTaxableItems = receivedItems.filter(item => !item.taxRate || item.taxRate === 0);
+    const taxableItems = receivedItems.filter((item) => item.receivedQuantity > 0 && item.taxRate > 0);
+    const nonTaxableItems = receivedItems.filter((item) => item.receivedQuantity > 0 && (!item.taxRate || item.taxRate === 0));
 
     return {
       subtotalBeforeTax: subtotal,
-      taxableAmount: taxableItems.reduce((sum, item) => sum + item.totalValue, 0),
-      nonTaxableAmount: nonTaxableItems.reduce((sum, item) => sum + item.totalValue, 0),
+      taxableAmount: taxableItems.reduce(
+        (sum, item) => sum + item.totalValue,
+        0
+      ),
+      nonTaxableAmount: nonTaxableItems.reduce(
+        (sum, item) => sum + item.totalValue,
+        0
+      ),
       taxGroups: Object.values(taxGroups),
       totalTax,
       grandTotal,
-      currency: "INR"
+      currency: "INR",
     };
   };
 
@@ -298,9 +363,10 @@ const ConfirmOrder = ({ session, supplierList, productList, order }) => {
         return;
       }
 
-
       // Prepare financial summary
       const financialSummary = calculateFinancialSummary();
+       // Get receipt summary for display
+      const receiptSummary = calculateReceiptSummary();
 
       // Create the receipt data object
       const receiptSubmitData = {
@@ -315,10 +381,13 @@ const ConfirmOrder = ({ session, supplierList, productList, order }) => {
         qualityCheck: receiptData.qualityCheck,
 
         // Items received
-        items: receivedItems.map((item) => {
-          const taxAmount = item.taxRate ? (item.totalValue * item.taxRate / 100) : 0;
+        items: receivedItems.filter((item) => item.receivedQuantity !== 0).map((item) => {
+
+          const taxAmount = item.taxRate
+            ? (item.totalValue * item.taxRate) / 100
+            : 0;
           const totalWithTax = item.totalValue + taxAmount;
-          
+
           return {
             ...item,
             taxAmount,
@@ -336,40 +405,42 @@ const ConfirmOrder = ({ session, supplierList, productList, order }) => {
           taxGroups: financialSummary.taxGroups,
           totalTax: financialSummary.totalTax,
           grandTotal: financialSummary.grandTotal,
-          currency: "INR"
+          currency: "INR",
         },
+
+        receiptSummary: receiptSummary,
 
         // Metadata
         createdAt: new Date().toISOString(),
       };
 
-      console.log("Receipt data:", receiptSubmitData);
-
       // Show loading state
       setLoading(true);
-
-      // Simulate API call
-      setTimeout(() => {
-        toast.success("Order receipt confirmed successfully");
-        setLoading(false);
-        // Reset form or close modal
-      }, 1500);
-
       // Actual API call would be here with revalidate route
-      const response = await confirmPurchaseOrder(receiptSubmitData, session, "/multi-level/purchase/orders/inward/main");
-      if (response.success) {
-        toast.success("Order receipt confirmed successfully");
+      const response = await confirmPurchaseOrder(
+        receiptSubmitData,
+        session,
+        "/multi-level/purchase/orders/inward/main"
+      );
+      if (response.status === "success") {
+        toast.success("Order receipt confirmed successfully", {
+          autoClose: 1000,
+        });
         setLoading(false);
         resetForm();
-        // Reset form or close modal
-      } else {
-        toast.error(response.message || "Failed to confirm receipt");
+      }
+      if (response.status === "fail") {
+        toast.error(response.message, {
+          autoClose: 1000,
+        });
         setLoading(false);
       }
     } catch (error) {
-      console.error(error);
-      toast.error("An error occurred while confirming receipt");
+      console.log(error);
       setLoading(false);
+      toast.error(error.response.data.msg, {
+        autoClose: 1000,
+      });
     }
   };
 
@@ -403,9 +474,8 @@ const ConfirmOrder = ({ session, supplierList, productList, order }) => {
                   Order Summary
                 </CardTitle>
                 <Badge
-                  variant={
-                    order?.status === "in-progress" ? "outline" : "secondary"
-                  }
+                  variant="outline"
+                  className="mr-2"
                 >
                   {order?.status || ""}
                 </Badge>
@@ -498,9 +568,10 @@ const ConfirmOrder = ({ session, supplierList, productList, order }) => {
                     id="receiptDate"
                     type="date"
                     value={receiptData.receiptDate}
-                    onChange={(e) =>
-                      handleInputChange("receiptDate", e.target.value)
-                    }
+                    disabled={true}
+                    // onChange={(e) =>
+                    //   handleInputChange("receiptDate", e.target.value)
+                    // }
                     className="mt-1"
                   />
                 </div>
@@ -567,18 +638,33 @@ const ConfirmOrder = ({ session, supplierList, productList, order }) => {
           <Card className="mb-4 border-green-100">
             <CardContent className="pt-4">
               <div className="flex justify-between items-center mb-2">
-                <h3 className="font-medium">Receipt Progress</h3>
+                <h3 className="font-medium">Current Receipt Progress</h3>
                 <Badge
                   variant="outline"
                   className="bg-green-50 text-green-700 border-green-200"
                 >
-                  {receiptSummary.percentReceived}% Received
+                  {receiptSummary.percentReceived}% of Remaining
                 </Badge>
               </div>
 
               <Progress
                 value={receiptSummary.percentReceived}
                 className="h-2 mb-4"
+              />
+
+              <div className="flex justify-between items-center mb-2 mt-4">
+                <h3 className="font-medium">Overall Order Completion</h3>
+                <Badge
+                  variant="outline"
+                  className="bg-blue-50 text-blue-700 border-blue-200"
+                >
+                  {receiptSummary.overallPercentComplete}% Complete
+                </Badge>
+              </div>
+
+              <Progress
+                value={receiptSummary.overallPercentComplete}
+                className="h-2 mb-4 bg-blue-100"
               />
 
               <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-center">
@@ -590,29 +676,216 @@ const ConfirmOrder = ({ session, supplierList, productList, order }) => {
                 </div>
 
                 <div className="p-2 bg-green-50 rounded-md">
-                  <p className="text-sm text-gray-600">Complete</p>
+                  <p className="text-sm text-gray-600">Previously Received</p>
                   <p className="text-xl font-semibold text-green-700">
-                    {receiptSummary.completeItems}
+                    {receiptSummary.totalPrevReceived} of{" "}
+                    {receiptSummary.totalOrdered}
                   </p>
                 </div>
 
                 <div className="p-2 bg-yellow-50 rounded-md">
-                  <p className="text-sm text-gray-600">Partial</p>
+                  <p className="text-sm text-gray-600">Current Receipt</p>
                   <p className="text-xl font-semibold text-yellow-700">
-                    {receiptSummary.partialItems}
+                    {receiptSummary.totalReceived} of{" "}
+                    {receiptSummary.totalRemaining}
                   </p>
                 </div>
 
-                <div className="p-2 bg-gray-50 rounded-md">
-                  <p className="text-sm text-gray-600">Pending</p>
-                  <p className="text-xl font-semibold text-gray-700">
-                    {receiptSummary.pendingItems}
+                <div className="p-2 bg-purple-50 rounded-md">
+                  <p className="text-sm text-gray-600">Overall Progress</p>
+                  <p className="text-xl font-semibold text-purple-700">
+                    {receiptSummary.overallReceived} of{" "}
+                    {receiptSummary.totalOrdered}
                   </p>
                 </div>
               </div>
             </CardContent>
           </Card>
 
+          {/* Previous Receipts Section */}
+          {previousReceipts?.length > 0 && (
+            <Card className="mb-4 border-amber-100 overflow-hidden">
+              <CardHeader className="pb-3 bg-gradient-to-r from-amber-50 to-amber-100 border-b border-amber-200">
+                <div className="flex justify-between items-center">
+                  <div className="flex items-center gap-2">
+                    <History className="h-5 w-5 text-amber-600" />
+                    <CardTitle className="text-lg text-amber-700">
+                      Previous Receipts
+                    </CardTitle>
+                    <Badge variant="outline" className="bg-amber-50 border-amber-300 text-amber-700 ml-2">
+                      {previousReceipts?.length}
+                    </Badge>
+                  </div>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() =>
+                      setShowPreviousReceipts(!showPreviousReceipts)
+                    }
+                    className="text-amber-700 hover:bg-amber-200 hover:text-amber-900 transition-all"
+                  >
+                    {showPreviousReceipts ? (
+                      <>
+                        <ChevronUp className="h-4 w-4 mr-1" />
+                        Hide Details
+                      </>
+                    ) : (
+                      <>
+                        <ChevronDown className="h-4 w-4 mr-1" />
+                        Show Details
+                      </>
+                    )}
+                  </Button>
+                </div>
+              </CardHeader>
+
+              <CardContent className="pt-4 bg-gradient-to-b from-amber-50/50 to-transparent">
+                {!showPreviousReceipts ? (
+                  <div className="text-center py-3 text-amber-700">
+                    <FileText className="h-8 w-8 mx-auto mb-2 opacity-50" />
+                    <p className="text-sm font-medium">
+                      This order has {previousReceipts?.length} previous receipt
+                      {previousReceipts?.length > 1 ? "s" : ""}
+                    </p>
+                    <p className="text-xs text-amber-600 mt-1">
+                      Click "Show Details" to view the receipt history
+                    </p>
+                  </div>
+                ) : (
+                  <div className="space-y-4">
+                    {previousReceipts?.map((receipt, index) => (
+                      <div
+                        key={receipt.receiptID || index}
+                        className="border border-amber-200 rounded-md overflow-hidden bg-white shadow-sm hover:shadow-md transition-shadow"
+                      >
+                        {/* Receipt Header */}
+                        <div className="bg-gradient-to-r from-amber-50 to-amber-100 p-3 border-b border-amber-200">
+                          <div className="flex justify-between items-center">
+                            <div className="flex items-center gap-2">
+                              <FileCheck className="h-4 w-4 text-amber-600" />
+                              <span className="font-medium text-amber-800">
+                                Receipt {index + 1}:
+                              </span>
+                              <span className="font-medium">
+                                {receipt.receiptID || "No ID"}
+                              </span>
+                            </div>
+                            <div className="flex items-center gap-2">
+                              <Calendar className="h-4 w-4 text-amber-600" />
+                              <span className="text-sm">
+                                {receipt.receiptDate || "No date"}
+                              </span>
+                            </div>
+                          </div>
+                        </div>
+
+                        {/* Receipt Details */}
+                        <div className="p-3">
+                          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-3">
+                            <div className="bg-amber-50 rounded-md p-2 flex flex-col items-center justify-center">
+                              <div className="text-xs text-amber-600 mb-1">Status</div>
+                              <Badge
+                                variant="outline"
+                                className={
+                                  receipt.receiptStatus === "Complete"
+                                    ? "bg-green-50 text-green-700 border-green-200"
+                                    : receipt.receiptStatus === "Partial"
+                                    ? "bg-yellow-50 text-yellow-700 border-yellow-200"
+                                    : receipt.receiptStatus === "Rejected"
+                                    ? "bg-red-50 text-red-700 border-red-200"
+                                    : "bg-gray-50 text-gray-700 border-gray-200"
+                                }
+                              >
+                                {receipt.receiptStatus}
+                              </Badge>
+                            </div>
+                            <div className="bg-blue-50 rounded-md p-2 flex flex-col items-center justify-center">
+                              <div className="text-xs text-blue-600 mb-1">Quality Check</div>
+                              <Badge variant="outline" className="bg-blue-50 text-blue-700 border-blue-200">
+                                {receipt.qualityCheck || "Not Specified"}
+                              </Badge>
+                            </div>
+                            <div className="bg-green-50 rounded-md p-2 flex flex-col items-center justify-center">
+                              <div className="text-xs text-green-600 mb-1">Total Value</div>
+                              <span className="font-semibold text-green-700">
+                                ₹{receipt.financialSummary?.grandTotal?.toLocaleString() ||
+                                  "0"}
+                              </span>
+                            </div>
+                          </div>
+
+                          {receipt.warehouseNotes && (
+                            <div className="bg-gray-50 p-3 rounded-md mb-3 border border-gray-100">
+                              <div className="flex items-center gap-2 mb-1">
+                                <StickyNote className="h-4 w-4 text-gray-500" />
+                                <span className="text-sm font-medium text-gray-700">Warehouse Notes:</span>
+                              </div>
+                              <p className="text-sm text-gray-600">{receipt.warehouseNotes}</p>
+                            </div>
+                          )}
+
+                          {/* Items Table */}
+                          <div className="border border-gray-100 rounded-md overflow-hidden">
+                            <div className="bg-gray-50 p-2 border-b border-gray-100">
+                              <div className="flex items-center gap-2">
+                                <Package className="h-4 w-4 text-gray-500" />
+                                <span className="text-sm font-medium text-gray-700">Received Items</span>
+                              </div>
+                            </div>
+                            <Table>
+                              <TableHeader>
+                                <TableRow className="bg-gray-50">
+                                  <TableHead>Product</TableHead>
+                                  <TableHead className="text-center">Qty</TableHead>
+                                  <TableHead>Value</TableHead>
+                                  <TableHead>Notes</TableHead>
+                                </TableRow>
+                              </TableHeader>
+                              <TableBody>
+                                {receipt.items
+                                  .filter((item) => item.receivedQuantity > 0)
+                                  .map((item) => (
+                                    <TableRow key={item.itemId}>
+                                      <TableCell>
+                                        <div className="font-medium">
+                                          {item.productName}
+                                        </div>
+                                        <div className="text-xs text-gray-500">
+                                          {item.skucode}
+                                        </div>
+                                      </TableCell>
+                                      <TableCell className="text-center">{item.receivedQuantity}</TableCell>
+                                      <TableCell>
+                                        ₹{item.totalValue?.toLocaleString() || "0"}
+                                      </TableCell>
+                                      <TableCell>
+                                        {item.note || item.damageReport ? (
+                                          <div className="text-xs">
+                                            {item.note && <div>{item.note}</div>}
+                                            {item.damageReport && (
+                                              <div className="text-red-500 mt-1 flex items-center gap-1">
+                                                <AlertTriangle className="h-3 w-3" />
+                                                {item.damageReport}
+                                              </div>
+                                            )}
+                                          </div>
+                                        ) : (
+                                          "-"
+                                        )}
+                                      </TableCell>
+                                    </TableRow>
+                                  ))}
+                              </TableBody>
+                            </Table>
+                          </div>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+          )}
           {/* Items Table */}
           <Card className="mb-4">
             <CardHeader className="pb-2">
@@ -625,11 +898,12 @@ const ConfirmOrder = ({ session, supplierList, productList, order }) => {
                   <TableRow>
                     <TableHead>Product</TableHead>
                     <TableHead>Ordered</TableHead>
-                    <TableHead>Received</TableHead>
-                    <TableHead>Status</TableHead>
+                    <TableHead>Remaining</TableHead>
+                    <TableHead><div className="text-center">Received</div></TableHead>
+                    <TableHead><div className="text-center">Status</div></TableHead>
                     <TableHead>Rate (₹)</TableHead>
                     <TableHead>Value (₹)</TableHead>
-                    <TableHead>Actions</TableHead>
+                    <TableHead><div className="text-center">Actions</div></TableHead>
                   </TableRow>
                 </TableHeader>
 
@@ -656,12 +930,17 @@ const ConfirmOrder = ({ session, supplierList, productList, order }) => {
                         {item.orderedQuantity}
                       </TableCell>
 
-                      <TableCell>
-                        <div className="flex items-center gap-2">
+                      <TableCell className="font-medium">
+                        {item.remainingQuantity}
+                      </TableCell>
+
+                      <TableCell className="text-center w-24">
+                        <div className="flex items-center justify-center gap-2">
                           <Button
                             variant="outline"
                             size="icon"
                             className="h-7 w-7"
+                            disabled={item.remainingQuantity === 0}
                             onClick={() =>
                               updateReceivedQuantity(
                                 item.itemId,
@@ -675,7 +954,8 @@ const ConfirmOrder = ({ session, supplierList, productList, order }) => {
                           <Input
                             type="number"
                             min="0"
-                            max={item.orderedQuantity}
+                            max={item.remainingQuantity}
+                            disabled={item.remainingQuantity === 0}
                             value={item.receivedQuantity || 0}
                             onChange={(e) =>
                               updateReceivedQuantity(
@@ -683,13 +963,14 @@ const ConfirmOrder = ({ session, supplierList, productList, order }) => {
                                 parseInt(e.target.value) || 0
                               )
                             }
-                            className="w-16 text-center"
+                            className="w-24 text-center"
                           />
 
                           <Button
                             variant="outline"
                             size="icon"
                             className="h-7 w-7"
+                            disabled={item.remainingQuantity === 0}
                             onClick={() =>
                               updateReceivedQuantity(
                                 item.itemId,
@@ -702,18 +983,22 @@ const ConfirmOrder = ({ session, supplierList, productList, order }) => {
                         </div>
                       </TableCell>
 
-                      <TableCell>
+                      <TableCell className="text-center">
                         <Badge
                           variant="outline"
                           className={
-                            item.receiptStatus === "Complete"
+                            item.remainingQuantity === 0
                               ? "bg-green-50 text-green-700 border-green-200"
-                              : item.receiptStatus === "Partial"
-                              ? "bg-yellow-50 text-yellow-700 border-yellow-200"
-                              : "bg-gray-50 text-gray-700 border-gray-200"
+                              : item.remainingQuantity < item.orderedQuantity
+                                ? "bg-yellow-50 text-yellow-700 border-yellow-200"
+                                : "bg-gray-50 text-gray-700 border-gray-200"
                           }
                         >
-                          {item.receiptStatus}
+                          {item.remainingQuantity === 0
+                            ? "Fully Received"
+                            : item.remainingQuantity < item.orderedQuantity
+                              ? "Partially Received"
+                              : "Pending"}
                         </Badge>
                       </TableCell>
 
@@ -725,8 +1010,8 @@ const ConfirmOrder = ({ session, supplierList, productList, order }) => {
                         {item.totalValue?.toLocaleString()}
                       </TableCell>
 
-                      <TableCell>
-                        <div className="flex gap-1">
+                      <TableCell className="text-center">
+                        <div className="flex items-center justify-center gap-1">
                           <Button
                             variant="ghost"
                             size="icon"
@@ -886,7 +1171,7 @@ const ConfirmOrder = ({ session, supplierList, productList, order }) => {
 
           <div className="flex gap-3">
             <DialogClose asChild>
-              <Button variant="outline" type="button" onClick={resetForm}> 
+              <Button variant="outline" type="button" onClick={resetForm}>
                 Cancel
               </Button>
             </DialogClose>

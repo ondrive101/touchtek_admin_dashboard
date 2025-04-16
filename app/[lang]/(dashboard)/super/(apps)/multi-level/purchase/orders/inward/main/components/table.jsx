@@ -43,9 +43,13 @@ import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Icon } from "@iconify/react";
 
-
-export function BasicDataTable({ ordersList, session, supplierList, productList }) {
-  console.log("data",ordersList)
+export function BasicDataTable({
+  ordersList,
+  session,
+  supplierList,
+  productList,
+}) {
+  console.log("data", ordersList);
   const [sorting, setSorting] = React.useState([]);
   const [columnFilters, setColumnFilters] = React.useState([]);
   const [columnVisibility, setColumnVisibility] = React.useState({});
@@ -164,18 +168,22 @@ export function BasicDataTable({ ordersList, session, supplierList, productList 
     {
       accessorKey: "status",
       header: "Status",
-      cell: ({ row }) => (
-        <Badge
-          variant="soft"
-          color={
-            (row.getValue("status") === "in-progress" && "destructive") ||
-            (row.getValue("status") === "completed" && "success")
-          }
-          className=" capitalize"
-        >
-          {row.getValue("status")}
-        </Badge>
-      ),
+      cell: ({ row }) => {
+        return (
+          
+          <Badge
+            variant="soft"
+            color={
+              (row.getValue("status") === "in-progress" && "destructive") ||
+              (row.getValue("status") === "partial" && "info") ||
+              (row.getValue("status") === "completed" && "success")
+            }
+            className=" capitalize"
+          >
+            {row.getValue("status")}
+          </Badge>
+        );
+      },
     },
 
     {
@@ -185,7 +193,12 @@ export function BasicDataTable({ ordersList, session, supplierList, productList 
       cell: ({ row }) => {
         return (
           <div className="flex gap-3  justify-end">
-            <ConfirmOrderModal session={session} supplierList={supplierList} productList={productList} order={row?.original}/>
+            <ConfirmOrderModal
+              session={session}
+              supplierList={supplierList}
+              productList={productList}
+              order={row?.original}
+            />
             <Button
               size="icon"
               variant="soft"
@@ -217,10 +230,7 @@ export function BasicDataTable({ ordersList, session, supplierList, productList 
     if (clickedButton === "Delete") {
       try {
         setLoading(true);
-        const response = await deletePurchaseOrder(
-          selectedRow._id,
-          session
-        );
+        const response = await deletePurchaseOrder(selectedRow._id, session);
         if (response.status === "success") {
           toast.success("Purchase order deleted successfully", {
             autoClose: 1000,
@@ -240,7 +250,6 @@ export function BasicDataTable({ ordersList, session, supplierList, productList 
         });
       }
     }
-
   };
 
   const table = useReactTable({

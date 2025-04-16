@@ -222,29 +222,6 @@ export async function POST(request) {
         );
       }
 
-      // add details in inprogress in each product document
-      // for (const item of items) {
-      //   const product = await Product.findOne({ productCode: item.itemCode });
-      //   if (!product) {
-      //     return NextResponse.json(
-      //       {
-      //         status: "fail",
-      //         message: "Product not found",
-      //       },
-      //       { status: StatusCodes.NOT_FOUND }
-      //     );
-      //   }
-      //   const {id, ...rest} = item;
-      //   product.inProcessOrders.push({
-      //     data: rest,
-      //     orderId: order._id.toString(),
-      //     type: "purchase",
-      //     createdAt: new Date(),
-      //   });
-
-      //   await product.save();
-      // }
-
       return NextResponse.json(
         {
           status: "success",

@@ -203,8 +203,9 @@ export async function POST(request) {
         type: "purchase",
         data: {
           ...reqBody.data,
+          previousReceipts: [],
         },
-        orderCode:generatCode(3,3),
+        orderCode: generatCode(3, 3),
         orderSeries: purchaseSeries,
         createdByDepartment: {
           departmentId: sessionValidation.user.department.code,
@@ -252,8 +253,8 @@ export async function POST(request) {
     }
   }
 
-   // --orders
-   if (reqBody.route === "getPurchaseOrderList") {
+  // --orders
+  if (reqBody.route === "getPurchaseOrderList") {
     console.log("Fetching purchase order list...");
     try {
       const List = await Purchase.find({}).sort({
@@ -326,58 +327,43 @@ export async function POST(request) {
     }
   }
 
-  if (reqBody.route === "createPurchaseOrder") {
+  if (reqBody.route === "confirmPurchaseOrder") {
     try {
-      console.log(reqBody.data);
-      const { supplier, items, financialSummary } = reqBody.data;
+      const { items, financialSummary } = reqBody.data;
       // // // Validate required fields
-      if (!supplier || !items || !financialSummary) {
+      if (!items || !financialSummary) {
         return NextResponse.json(
           { status: "fail", message: "Missing required fields" },
           { status: StatusCodes.BAD_REQUEST }
         );
       }
 
-      // Step 4: Set department series
-      const isFirstDocument = (await Purchase.countDocuments()) === 0;
-      const series = await Series.findOne();
-      const purchaseSeries = isFirstDocument ? 1 : (series.purchase || 0) + 1;
-
-      // create object to upload
-      const obj = {
-        type: "purchase",
-        data: {
-          ...reqBody.data,
-        },
-        orderCode:generatCode(3,3),
-        orderSeries: purchaseSeries,
-        createdByDepartment: {
-          departmentId: sessionValidation.user.department.code,
-          teamId: sessionValidation.user.team.teamID,
-          employeeId: sessionValidation.user.employeeCode,
-        },
-        status: "in-progress",
-        approvals: {
-          initial: {
-            status: "pending",
-            approvedBy: "",
-            approvedAt: "",
-          },
-        },
-        createdBy: user._id,
-        createdByName: user.name,
-      };
-
-      // // create product series or update
-      await Series.updateOne({}, { $set: { purchase: purchaseSeries } });
-      const order = await Purchase.create(obj);
-
+      const order = await Purchase.findById(reqBody.data.orderId);
       if (!order) {
         return NextResponse.json(
-          { status: "fail", message: "unable to create new purchase order" },
+          { status: "fail", message: "Purchase order not found" },
           { status: StatusCodes.BAD_REQUEST }
         );
       }
+      const receiptObj = {
+        ...reqBody.data,
+        receiptID: generatCode(4, 3),
+      };
+
+
+      const receiptSummary = reqBody.data.receiptSummary;
+      console.log(receiptSummary);
+      if(receiptSummary.overallPercentComplete > 0 && receiptSummary.overallPercentComplete < 100) {
+        order.status = "partial";
+      }
+      if(receiptSummary.overallPercentComplete === 100) {
+        order.status = "completed";
+      }
+
+      // puss the object in order.data
+      order.data.previousReceipts.push(receiptObj);
+      order.markModified("data.previousReceipts");
+      await order.save();
 
       return NextResponse.json(
         {

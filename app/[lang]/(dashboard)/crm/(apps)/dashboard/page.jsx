@@ -6,7 +6,7 @@ const DummyPage = async () => {
     <>
       <div className="flex flex-wrap mb-7">
         <div className="text-xl font-medium text-default-900 flex-1">
-          Super Admin Dashboard
+          Admin Dashboard
         </div>
         <div className="flex-none">
           <BreadCrumbs />
