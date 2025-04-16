@@ -19,7 +19,7 @@ import {
   Minus,
   X,
   Check,
-  Upload
+  Upload,
 } from "lucide-react";
 import { Icon } from "@iconify/react";
 import { Input } from "@/components/ui/input";
@@ -43,7 +43,6 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-
 
 const AddItem = ({ session }) => {
   const [loading, setLoading] = useState(false);
@@ -190,212 +189,293 @@ const AddItem = ({ session }) => {
             <div className="grid grid-cols-12 gap-6">
               <Card className="col-span-12 xl:col-span-12  p-2">
                 <ScrollArea className="h-[500px]">
-                <CardContent>
-                  <div className="flex flex-wrap gap-4">
-                    <div className="flex-1 min-w-[250px]">
-                      <div className="w-full md:w-[375px] space-y-4">
-                        <div>
-                          <Label className="mb-2">Product Name</Label>
-                          <Input
-                            type="text"
-                            placeholder="Product Name"
-                            size="lg"
-                            variant="flat"
-                            name="productName"
-                            id="productName"
-                            value={formData?.productName || ""}
-                            onChange={(data) =>
-                              handleInputChange(
-                                "productName",
-                                data.target.value,
-                                "input"
-                              )
-                            }
-                          />
-                        </div>
-                        <div>
-                          <Label className="mb-2">Product Code</Label>
-                          <div className="flex gap-2">
+                  <CardContent>
+                    <div className="flex flex-wrap gap-4">
+                      <div className="flex-1 min-w-[250px]">
+                        <div className="w-full md:w-[375px] space-y-4">
+                          <div>
+                            <Label className="mb-2">Product Name</Label>
                             <Input
                               type="text"
-                              placeholder="Product Code"
+                              placeholder="Product Name"
                               size="lg"
                               variant="flat"
-                              name="skucode"
-                              id="skucode"
-                              value={formData?.skucode || ""}
+                              name="productName"
+                              id="productName"
+                              value={formData?.productName || ""}
                               onChange={(data) =>
                                 handleInputChange(
-                                  "skucode",
+                                  "productName",
                                   data.target.value,
                                   "input"
                                 )
                               }
                             />
-                            <Button
-                              type="button"
-                              variant="soft"
-                              className="rounded-lg"
-                              onClick={generateSkuCode}
+                          </div>
+                          <div>
+                            <Label className="mb-2">Product Code</Label>
+                            <div className="flex gap-2">
+                              <Input
+                                type="text"
+                                placeholder="Product Code"
+                                size="lg"
+                                variant="flat"
+                                name="skucode"
+                                id="skucode"
+                                value={formData?.skucode || ""}
+                                onChange={(data) =>
+                                  handleInputChange(
+                                    "skucode",
+                                    data.target.value,
+                                    "input"
+                                  )
+                                }
+                              />
+                              <Button
+                                type="button"
+                                variant="soft"
+                                className="rounded-lg"
+                                onClick={generateSkuCode}
+                              >
+                                Generate
+                              </Button>
+                            </div>
+                          </div>
+                          <div>
+                            <Label className="mb-2">Product Category</Label>
+                            <Select
+                              onValueChange={(data) =>
+                                handleInputChange(
+                                  "category",
+                                  data,
+                                  "select-one"
+                                )
+                              }
+                              id="category"
+                              name="category"
                             >
-                              Generate
-                            </Button>
+                              <SelectTrigger
+                                variant="flat"
+                                className="rounded-lg"
+                              >
+                                <SelectValue placeholder="Select Category" />
+                              </SelectTrigger>
+                              <SelectContent className="z-[1000]">
+                                <SelectItem value="Battery">Battery</SelectItem>
+                                <SelectItem value="Accessories">
+                                  Accessories
+                                </SelectItem>
+                              </SelectContent>
+                            </Select>
+                          </div>
+                          <div>
+                            <Label className="mb-2">Product Type</Label>
+                            <Select
+                              onValueChange={(data) =>
+                                handleInputChange("type", data, "select-one")
+                              }
+                              id="type"
+                              name="type"
+                            >
+                              <SelectTrigger
+                                variant="flat"
+                                className="rounded-lg"
+                              >
+                                <SelectValue placeholder="Select Category" />
+                              </SelectTrigger>
+                              <SelectContent className="z-[1000]">
+                                <SelectItem value="Main">Main</SelectItem>
+                                <SelectItem value="Processed">
+                                  Processed
+                                </SelectItem>
+                              </SelectContent>
+                            </Select>
+                          </div>
+                          <div>
+                            <Label className="mb-2">Product Sub Category</Label>
+
+                            <Select
+                              onValueChange={(data) =>
+                                handleInputChange(
+                                  "subCategory",
+                                  data,
+                                  "select-one"
+                                )
+                              }
+                              id="subCategory"
+                              name="subCategory"
+                            >
+                              <SelectTrigger variant="flat">
+                                <SelectValue placeholder="Select Sub Category" />
+                              </SelectTrigger>
+                              <SelectContent className="z-[1000]">
+                                <SelectItem value="TWS">TWS</SelectItem>
+                                <SelectItem value="Chargers">
+                                  Chargers
+                                </SelectItem>
+                                <SelectItem value="Data Cables">
+                                  Data Cables
+                                </SelectItem>
+                                <SelectItem value="Earphones">
+                                  Earphones
+                                </SelectItem>
+                                <SelectItem value="OTG">OTG</SelectItem>
+                                <SelectItem value="Power Banks">
+                                  Power Banks
+                                </SelectItem>
+                                <SelectItem value="Speakers">
+                                  Speakers
+                                </SelectItem>
+                              </SelectContent>
+                            </Select>
+                          </div>
+
+                          {formData?.subCategory === "Chargers" && (
+                            <div>
+                              <Label className="mb-2">Charger Type</Label>
+                              <Select
+                                onValueChange={(data) =>
+                                  handleInputChange(
+                                    "chargerType",
+                                    data,
+                                    "select-one"
+                                  )
+                                }
+                                id="chargerType"
+                                name="chargerType"
+                              >
+                                <SelectTrigger
+                                  variant="flat"
+                                  className="rounded-lg"
+                                >
+                                  <SelectValue placeholder="Select Category" />
+                                </SelectTrigger>
+                                <SelectContent className="z-[1000]">
+                                  <SelectItem value="with-cable">
+                                    With Cable
+                                  </SelectItem>
+                                  <SelectItem value="without-cable">
+                                    Without Cable
+                                  </SelectItem>
+                                </SelectContent>
+                              </Select>
+                            </div>
+                          )}
+
+                          {formData?.subCategory === "Chargers" &&
+                            formData?.chargerType ===
+                              "with-cable" && (
+                                <div>
+                                  <Label className="mb-2">Cable Type</Label>
+                                  <Select
+                                    onValueChange={(data) =>
+                                      handleInputChange(
+                                        "cableType",
+                                        data,
+                                        "select-one"
+                                      )
+                                    }
+                                    id="cableType"
+                                    name="cableType"
+                                  >
+                                    <SelectTrigger
+                                      variant="flat"
+                                      className="rounded-lg"
+                                    >
+                                      <SelectValue placeholder="Select Category" />
+                                    </SelectTrigger>
+                                    <SelectContent className="z-[1000]">
+                                      <SelectItem value="C">C</SelectItem>
+                                      <SelectItem value="V8">V8</SelectItem>
+                                      <SelectItem value="Lightning">
+                                        Lightning
+                                      </SelectItem>
+                                      <SelectItem value="3in1">3in1</SelectItem>
+                                    </SelectContent>
+                                  </Select>
+                                </div>
+                              )}
+
+                          <div>
+                            <Label className="mb-2">
+                              Product Short Description (5-10) words
+                            </Label>
+                            <Textarea
+                              type="text"
+                              id="shortDescription"
+                              onChange={(data) =>
+                                handleInputChange(
+                                  "shortDescription",
+                                  data.target.value,
+                                  "input"
+                                )
+                              }
+                              className="rounded h-10"
+                              variant="flat"
+                              placeholder="Enter here product short description..."
+                            />
                           </div>
                         </div>
-                        <div>
-                          <Label className="mb-2">Product Category</Label>
-                          <Select
-                            onValueChange={(data) =>
-                              handleInputChange("category", data, "select-one")
-                            }
-                            id="category"
-                            name="category"
-                          >
-                            <SelectTrigger variant="flat" className="rounded-lg">
-                              <SelectValue placeholder="Select Category" />
-                            </SelectTrigger>
-                            <SelectContent className="z-[1000]">
-                              <SelectItem value="Battery">Battery</SelectItem>
-                              <SelectItem value="Accessories">
-                                Accessories
-                              </SelectItem>
-                            </SelectContent>
-                          </Select>
-                        </div>
-                        <div>
-                          <Label className="mb-2">Product Type</Label>
-                          <Select
-                            onValueChange={(data) =>
-                              handleInputChange("type", data, "select-one")
-                            }
-                            id="type"
-                            name="type"
-                          >
-                            <SelectTrigger variant="flat" className="rounded-lg">
-                              <SelectValue placeholder="Select Category" />
-                            </SelectTrigger>
-                            <SelectContent className="z-[1000]">
-                              <SelectItem value="Main">Main</SelectItem>
-                              <SelectItem value="Processed">
-                                Processed
-                              </SelectItem>
-                            </SelectContent>
-                          </Select>
-                        </div>
-                        <div>
-                          <Label className="mb-2">Product Sub Category</Label>
-
-                          <Select
-                            onValueChange={(data) =>
-                              handleInputChange(
-                                "subCategory",
-                                data,
-                                "select-one"
-                              )
-                            }
-                            id="subCategory"
-                            name="subCategory"
-                          >
-                            <SelectTrigger variant="flat">
-                              <SelectValue placeholder="Select Sub Category" />
-                            </SelectTrigger>
-                            <SelectContent className="z-[1000]">
-                              <SelectItem value="TWS">TWS</SelectItem>
-                              <SelectItem value="Chargers">Chargers</SelectItem>
-                              <SelectItem value="Data Cables">
-                                Data Cables
-                              </SelectItem>
-                              <SelectItem value="Earphones">
-                                Earphones
-                              </SelectItem>
-                              <SelectItem value="OTG">OTG</SelectItem>
-                              <SelectItem value="Power Banks">
-                                Power Banks
-                              </SelectItem>
-                              <SelectItem value="Speakers">Speakers</SelectItem>
-                            </SelectContent>
-                          </Select>
-                        </div>
-
-                        <div>
-                          <Label className="mb-2">
-                            Product Short Description (5-10) words
-                          </Label>
-                          <Textarea
-                            type="text"
-                            id="shortDescription"
+                      </div>
+                      <div className="flex-1 md:flex-none flex flex-col items-end w-[222px] min-w-[222px]">
+                        <Label
+                          htmlFor="uploadFile"
+                          className="cursor-pointer  w-full md:w-[220px] h-[180px] bg-default-100 dark:bg-default-50 rounded-md flex justify-center items-center"
+                        >
+                          {previewImage ? (
+                            <img
+                              src={previewImage}
+                              alt="Preview"
+                              className="w-full h-full object-cover rounded-md"
+                            />
+                          ) : (
+                            <div className="flex flex-col items-center w-full">
+                              <Upload className="ltr:mr-2 rtl:ml-2 h-7 w-7 mb-2 text-primary" />
+                              <span className="text-sm font-medium text-primary">
+                                Upload Logo
+                              </span>
+                            </div>
+                          )}
+                          <Input
+                            type="file"
+                            className="hidden"
+                            id="uploadFile"
+                            accept="image/*"
                             onChange={(data) =>
-                              handleInputChange(
-                                "shortDescription",
-                                data.target.value,
-                                "input"
-                              )
+                              handleInputChange("image", data, "file")
                             }
-                            className="rounded h-10"
-                            variant="flat"
-                            placeholder="Enter here product short description..."
                           />
+                        </Label>
+                        <div className="mt-2 text-[10px] text-default-600">
+                          240 x 240 pixels @ 72 DPI, Maximum size of 1MB to
+                          3.5MB.
                         </div>
                       </div>
                     </div>
-                    <div className="flex-1 md:flex-none flex flex-col items-end w-[222px] min-w-[222px]">
-                      <Label
-                        htmlFor="uploadFile"
-                        className="cursor-pointer  w-full md:w-[220px] h-[180px] bg-default-100 dark:bg-default-50 rounded-md flex justify-center items-center"
-                      >
-                        {previewImage ? (
-                          <img
-                            src={previewImage}
-                            alt="Preview"
-                            className="w-full h-full object-cover rounded-md"
-                          />
-                        ) : (
-                          <div className="flex flex-col items-center w-full">
-                            <Upload className="ltr:mr-2 rtl:ml-2 h-7 w-7 mb-2 text-primary" />
-                            <span className="text-sm font-medium text-primary">
-                              Upload Logo
-                            </span>
-                          </div>
-                        )}
-                        <Input
-                          type="file"
-                          className="hidden"
-                          id="uploadFile"
-                          accept="image/*"
+
+                    <div className="mt-6">
+                      <div>
+                        <Label className="mb-2">
+                          Product Long Description (10-40) words
+                        </Label>
+
+                        <Textarea
+                          type="text"
+                          id="longDescription"
                           onChange={(data) =>
-                            handleInputChange("image", data, "file")
+                            handleInputChange(
+                              "longDescription",
+                              data.target.value,
+                              "input"
+                            )
                           }
+                          variant="flat"
+                          className="rounded h-10"
+                          placeholder="Enter here product long description.."
                         />
-                      </Label>
-                      <div className="mt-2 text-[10px] text-default-600">
-                        240 x 240 pixels @ 72 DPI, Maximum size of 1MB to 3.5MB.
                       </div>
                     </div>
-                  </div>
-
-                  <div className="mt-6">
-                    <div>
-                      <Label className="mb-2">
-                        Product Long Description (10-40) words
-                      </Label>
-
-                      <Textarea
-                        type="text"
-                        id="longDescription"
-                        onChange={(data) =>
-                          handleInputChange(
-                            "longDescription",
-                            data.target.value,
-                            "input"
-                          )
-                        }
-                        variant="flat"
-                        className="rounded h-10"
-                        placeholder="Enter here product long description.."
-                      />
-                    </div>
-                  </div>
-                </CardContent>
+                  </CardContent>
                 </ScrollArea>
               </Card>
             </div>

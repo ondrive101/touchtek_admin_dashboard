@@ -62,8 +62,6 @@ const validateSession = async (session, role) => {
     }
   }
 
-
-
   if (department.name !== role) {
     console.log("Role mismatch");
     return {
@@ -1216,7 +1214,6 @@ export async function POST(request) {
             },
           },
         };
-       
 
         // Create and save new product
         const supplier = new Supplier(obj);
@@ -1288,6 +1285,7 @@ export async function POST(request) {
           subCategory: item.subCategory,
           shortDescription: item.shortDescription,
           longDescription: item.longDescription,
+          data: [],
           type: item.type,
           image: item.image,
           imagePublicId: item.imagePublicId,
@@ -1307,41 +1305,18 @@ export async function POST(request) {
             employeeId: sessionValidation.user.employeeCode,
           },
         };
-        // const obj = {
-        //   type: item.type,
-        //   category: item.category,
-        //   subCategory: item.subCategory,
-        //   name: item.name,
-        //   supplierId: item.supplierId,
-        //   email: item.email,
-        //   contactNumber: item.contactNumber,
-        //   alternativeContactNumber: item.alternativeContactNumber,
-        //   employeeInformed: { isRefer: "No", referBy: "", referId: "" },
-        //   gender: item.gender,
-        //   streetAddress: item.streetAddress,
-        //   city: item.city,
-        //   pinCode: item.pinCode,
-        //   country: item.country,
-        //   state: item.state,
-        //   billingAddressSame: item.billingAddressSame,
-        //   image: item.image,
-        //   imagePublicId: item.imagePublicId,
-        //   supplierSeries: supplierCode,
-        //   status: "active",
-        //   createdByDepartment: {
-        //     departmentId: sessionValidation.user.department.code,
-        //     teamId: sessionValidation.user.team.teamID,
-        //     employeeId: sessionValidation.user.employeeCode,
-        //   },
-        //   approvals: {
-        //     initial: {
-        //       status: "approved",
-        //       approvedBy: "",
-        //       approvedAt: "",
-        //     },
-        //   },
-        // };
-       
+
+        if (item.subCategory === "Chargers") {
+          obj.data.push({
+            type: "Chargers",
+            data: {
+              isCharger: true,
+              isCable: item.chargerType === "with-cable",
+              chargerType: item.chargerType,
+              cableType: item.cableType || "",
+            },
+          });
+        }
 
         // Create and save new product
         const product = new Product(obj);
