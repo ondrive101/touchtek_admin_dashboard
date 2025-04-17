@@ -16,7 +16,7 @@ export default async function OutwardPage({ params }) {
 
   return (
     <div>
-      <Main session={session} customerList={customerList?.data} productList={productList?.data} salesOrderList={[]}/>
+      <Main session={session} customerList={customerList?.data} productList={productList?.data} orderList={salesOrderList?.data}/>
     </div>
   );
   

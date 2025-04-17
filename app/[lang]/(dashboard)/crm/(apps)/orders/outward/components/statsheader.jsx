@@ -10,7 +10,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 
-const Stats = ({salesOrderList}) => {
+const Stats = ({orderList}) => {
   return (
     <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-8">
       <Card className="rounded-xl shadow-none md:col-span-1">
@@ -35,7 +35,7 @@ const Stats = ({salesOrderList}) => {
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             <StatCard
               title="All Orders"
-              value={salesOrderList.length}
+              value={orderList.length}
               change="+16.80%"
               color="blue"
               icon={Users}
@@ -43,7 +43,7 @@ const Stats = ({salesOrderList}) => {
             />
             <StatCard
               title="Completed"
-              value={salesOrderList.filter((order) => order.status === "completed").length}
+              value={orderList.filter((order) => order.status === "completed").length}
               change="+85%"
               color="green"
               icon={CheckCircle}
@@ -51,7 +51,7 @@ const Stats = ({salesOrderList}) => {
             />
             <StatCard
               title="Pending"
-              value={salesOrderList.filter((order) => order.status === "in-progress").length}
+              value={orderList.filter((order) => order.status === "in-progress").length}
               change="-10%"
               color="red"
               icon={XCircle}
@@ -81,7 +81,7 @@ const Stats = ({salesOrderList}) => {
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             <StatCard
               title="Cancelled"
-              value={salesOrderList.filter((order) => order.status === "cancelled").length}
+              value={orderList.filter((order) => order.status === "cancelled").length}
               change="+16.80%"
               color="blue"
               icon={Users}
@@ -89,7 +89,7 @@ const Stats = ({salesOrderList}) => {
             />
             <StatCard
               title="Returned"
-              value={salesOrderList.filter((order) => order.status === "returned").length}
+              value={orderList.filter((order) => order.status === "returned").length}
               change="+85%"
               color="green"
               icon={CheckCircle}
@@ -97,7 +97,7 @@ const Stats = ({salesOrderList}) => {
             />
             <StatCard
               title="Damaged"
-              value={salesOrderList.filter((order) => order.status === "damaged").length}
+              value={orderList.filter((order) => order.status === "damaged").length}
               change="-10%"
               color="red"
               icon={XCircle}

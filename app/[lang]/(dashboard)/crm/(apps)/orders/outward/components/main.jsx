@@ -22,9 +22,9 @@ import BasicDataTable from "./table";
 import CreateOrderModal from "./modalContents/createOrder";
 import CreateReturnOrderModal from "./modalContents/createReturnOrder";
 
-const Main = ({ session,customerList ,productList,salesOrderList}) => {
-  const [showData, setShowData] = useState(false);
-  console.log(salesOrderList)
+const Main = ({ session,customerList ,productList,orderList}) => {
+  const [showData, setShowData] = useState(true);
+
 
   return (
     <div className="space-y-5">
@@ -34,7 +34,7 @@ const Main = ({ session,customerList ,productList,salesOrderList}) => {
         </div>
         <div className="flex items-center space-x-4">
         <CreateOrderModal session={session} customerList={customerList} productList={productList}/>
-        <CreateReturnOrderModal session={session} customerList={customerList} salesOrderList={salesOrderList} productList={productList}/>
+        <CreateReturnOrderModal session={session} customerList={customerList} salesOrderList={orderList} productList={productList}/>
 
           <div className="flex items-center space-x-2">
             <span className="text-sm text-gray-600">
@@ -45,7 +45,7 @@ const Main = ({ session,customerList ,productList,salesOrderList}) => {
         </div>
       </div>
       <div>
-        <Stats salesOrderList={salesOrderList}/>
+        <Stats orderList={orderList}/>
       </div>
 
       {!showData ? (
@@ -55,7 +55,7 @@ const Main = ({ session,customerList ,productList,salesOrderList}) => {
       ) : (
         <Card className="rounded-lg shadow-none">
           <CardContent className="p-4 pt-8">
-            <BasicDataTable  session={session} salesOrderList={salesOrderList}/>
+            <BasicDataTable  session={session} orderList={orderList} productList={productList}/>
           </CardContent>
         </Card>
       )}

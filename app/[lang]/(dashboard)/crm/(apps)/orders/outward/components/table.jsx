@@ -3,9 +3,21 @@ import React, { useState } from "react";
 import Link from "next/link";
 import { ArrowUpDown, ChevronDown, MoreHorizontal } from "lucide-react";
 import toast from "react-hot-toast";
-import { statuses , orderType, paymentType} from "./table-required/data";
+import { statuses, orderType, paymentType } from "./table-required/data";
 import { Label } from "@/components/ui/label";
 import { Loader2, Heart } from "lucide-react";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
+import {
+  Avatar,
+  AvatarFallback,
+  AvatarImage,
+  AvatarGroup,
+} from "@/components/ui/avatar";
 import {
   Select,
   SelectContent,
@@ -25,11 +37,12 @@ import {
 import { DataTablePagination } from "./table-required/pagination";
 import { DataTableFacetedFilter } from "./table-required/faceted-filter";
 
-
 import { Plus } from "lucide-react";
 import { ModalComponent } from "@/components/ui/modalBox";
 import { Button } from "@/components/ui/button";
 import DeleteConfirmationDialog from "@/components/delete-confirmation-dialog";
+import ViewOrder from "./modalContents/viewOrder";
+
 import {
   DropdownMenu,
   DropdownMenuCheckboxItem,
@@ -50,104 +63,155 @@ import {
   TableRow,
 } from "@/components/ui/table";
 
-
 import { Badge } from "@/components/ui/badge";
 import { Icon } from "@iconify/react";
 import { cn } from "@/lib/utils";
 
-export function BasicDataTable({ salesOrderList, session }) {
+export function BasicDataTable({ orderList, session,productList }) {
   const [sorting, setSorting] = React.useState([]);
   const [columnFilters, setColumnFilters] = React.useState([]);
   const [columnVisibility, setColumnVisibility] = React.useState({});
   const [rowSelection, setRowSelection] = React.useState({});
 
-  console.log("salesOrderList",salesOrderList)
-
-
   const columns = [
     {
-      accessorKey: "order id",
-      header: () => <div className="text-center">Order ID</div>,
+      accessorKey: "series",
+      header: () => <div className="text-center">#</div>,
       cell: ({ row }) => {
-
+        console.log(row);
         return (
-          <div className="text-center font-medium">#{row?.original?.soid}</div>
+          <div className="text-center font-medium">
+            {row?.original?.orderSeries}
+          </div>
+        );
+      },
+    },
+    {
+      accessorKey: "id",
+      header: () => <div className="text-center">ID</div>,
+      cell: ({ row }) => {
+        console.log(row);
+        return (
+          <div className="text-center font-medium">
+            {row?.original?.orderCode}
+          </div>
         );
       },
     },
     {
       accessorKey: "customer",
-      header: () => <div className="text-center">Customer</div>,
-      cell: ({ row }) => {
-
-        return (
-          <div className="text-center font-medium">{row?.original?.customer?.name}</div>
-        );
-      },
+      header: "Customer",
+      cell: ({ row }) => (
+        <div className="  font-medium  text-card-foreground/80">
+          <div className="flex space-x-3  rtl:space-x-reverse items-center">
+            <span className="capitalize whitespace-nowrap">
+              {row?.original?.data?.customer?.name}
+            </span>
+          </div>
+        </div>
+      ),
     },
     {
-      accessorKey: "payment",
-      header: ({ column }) => <div className="text-center"><DataTableFacetedFilter column={column} title="Payment Type" options={paymentType} /></div>,
-      cell: ({ row }) => {
-
-        return (
-          <div className="text-center font-medium">{row?.original?.initial?.data?.paymentType}</div>
-        );
-      },
+      accessorKey: "items",
+      header: "Items",
+      cell: ({ row }) => (
+        <div className="flex-1">
+          {row?.original?.data?.items?.length > 0 && (
+            <div>
+              <AvatarGroup
+                max={3}
+                total={row?.original?.data?.items?.length}
+                countClass="h-7 w-7"
+              >
+                {row?.original?.data?.items?.map((item, index) => (
+                  <TooltipProvider>
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                        <Avatar
+                          className="ring-1 ring-background ring-offset-[2px]  ring-offset-background h-7 w-7 "
+                          key={`assign-member-${index}`}
+                        >
+                          <AvatarImage src={item?.image?.src} />
+                          <AvatarFallback>
+                            {item?.productName?.slice(0, 2)}
+                          </AvatarFallback>
+                        </Avatar>
+                      </TooltipTrigger>
+                      {/* make it content more beautifull */}
+                      <TooltipContent>
+                        <div className="flex flex-col gap-2">
+                          <p>Code: {item?.skucode}</p>
+                          <p>Product: {item?.productName}</p>
+                          <p>Quantity: {item?.quantitySelected}</p>
+                          <p>Rate: {item?.ratePerUnit}</p>
+                        </div>
+                      </TooltipContent>
+                    </Tooltip>
+                  </TooltipProvider>
+                ))}
+              </AvatarGroup>
+            </div>
+          )}
+        </div>
+      ),
     },
-    {
-      accessorKey: "orderType",
-      header: ({ column }) => <div className="text-center"><DataTableFacetedFilter column={column} title="Order Type" options={orderType} /></div>,
-      cell: ({ row }) => {
 
-        return (
-          <div className="text-center font-medium">{row?.original?.initial?.data?.orderType}</div>
-        );
-      },
-    },
     {
-      accessorKey: "bill amount",
-      header: () => <div className="text-center">Bill Amount</div>,
+      accessorKey: "amount",
+      header: () => <div className="text-center">Amount</div>,
       cell: ({ row }) => {
-
         return (
-          <div className="text-center font-medium">{row?.original?.initial?.data?.subTotal}</div>
+          <div className="text-center font-medium">
+            {row?.original?.data?.financialSummary?.grandTotal}
+          </div>
         );
       },
     },
     {
       accessorKey: "createdAt",
-      header: () => <div className="text-center">Created Date</div>,
+      header: "Created Date",
       cell: ({ row }) => (
-        <div className="lowercase whitespace-nowrap text-center">
+        <div className="lowercase whitespace-nowrap">
           {day(row.getValue("createdAt")).format("DD-MM-YYYY hh:mm A")}
         </div>
       ),
     },
-    {
-      accessorKey: "status",
-      header: ({ column }) => (
-        <DataTableFacetedFilter column={column} title="Status" options={statuses} />
-      ),
-      cell: ({ row }) => (
-        <Badge
-          variant="soft"
-          color={
-            (row.getValue("status") === "in-progress" && "destructive") ||
-            (row.getValue("status") === "completed" && "success")
-          }
-          className=" capitalize"
-        >
-          {row.getValue("status")}
-        </Badge>
-      ),
-    },
+
     {
       accessorKey: "stage",
       header: () => <div className="text-center">Stage</div>,
       cell: ({ row }) => {
         return (
-          <div className="text-center font-medium">{row?.original?.stage}</div>
+          <div className="text-center">
+            <Badge variant="soft" color="info" className=" capitalize">
+              {
+                row?.original?.data?.stage.filter(
+                  (item) => item.status === "pending"
+                )[0]?.type
+              }
+            </Badge>
+          </div>
+        );
+      },
+    },
+    {
+      accessorKey: "status",
+      header: () => <div className="text-center">Status</div>,
+      cell: ({ row }) => {
+        return (
+          <div className="text-center">
+            <Badge
+              variant="soft"
+              color={
+                (row.getValue("status") === "in-progress" && "destructive") ||
+                (row.getValue("status") === "partial" && "info") ||
+                (row.getValue("status") === "completed" && "success")
+              }
+              className=" capitalize"
+            >
+              {row.getValue("status")}
+            </Badge>
+          </div>
         );
       },
     },
@@ -158,49 +222,16 @@ export function BasicDataTable({ salesOrderList, session }) {
       enableHiding: false,
       cell: ({ row }) => {
         return (
-          
           <div className="flex gap-3  justify-center">
-
-      
-          <Link href={`./customers/view-customer/${row?.original?._id}`}>
-            <Button
-              size="icon"
-              variant="soft"
-              className=" h-7 w-7"
-              onClick={() => {
-                setClickedButton("view");
-                setShowModal(true);
-                setSelectedRow(row?.original);
-              }}
-            >
-              <Icon icon="heroicons:eye" className="h-4 w-4" />
-            </Button>
-            </Link>
-
-            {/* <Button
-              size="icon"
-              variant="soft"
-              className=" h-7 w-7"
-              color="destructive"
-              onClick={() => {
-                setClickedButton("Delete");
-                setShowModal(true);
-                setSelectedRow(row?.original);
-              }}
-            >
-              <Icon icon="heroicons:trash" className="h-4 w-4" />
-            </Button> */}
-  
-      </div>
+            <ViewOrder order={row?.original} session={session}  productList={productList}/>
+          </div>
         );
       },
     },
   ];
 
-
-
   const table = useReactTable({
-    data: salesOrderList,
+    data: orderList,
     columns,
     onSortingChange: setSorting,
     onColumnFiltersChange: setColumnFilters,
@@ -220,7 +251,6 @@ export function BasicDataTable({ salesOrderList, session }) {
 
   return (
     <>
-
       <div className="flex items-center flex-wrap gap-2  px-4">
         <Input
           placeholder="Filter emails..."
@@ -264,9 +294,9 @@ export function BasicDataTable({ salesOrderList, session }) {
                       {header.isPlaceholder
                         ? null
                         : flexRender(
-                          header.column.columnDef.header,
-                          header.getContext()
-                        )}
+                            header.column.columnDef.header,
+                            header.getContext()
+                          )}
                     </TableHead>
                   );
                 })}
@@ -307,7 +337,6 @@ export function BasicDataTable({ salesOrderList, session }) {
       {/* //pagination */}
 
       <DataTablePagination table={table} />
-
     </>
   );
 }
