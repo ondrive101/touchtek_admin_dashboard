@@ -42,6 +42,7 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { motion, AnimatePresence } from "framer-motion";
 import {createSalesOrderAction_Sales} from "@/action/sales/sales-action";
+import { createSalesOrder } from "@/action/crm/controller";
 
 const paymentTypes = ["Cash", "Credit Card", "Bank Transfer"];
 const orderTypes = ["Online", "In-Store"];
@@ -49,15 +50,13 @@ const orderTypes = ["Online", "In-Store"];
 
 
 const CreateOrder = ({ session, customerList, productList }) => {
-  console.log(customerList)
+
+ 
   const [loading, setLoading] = useState(false);
   const [formData, setFormData] = useState({
     customer: "",
-    orderStatus: "",
     payment: "",
     orderType: "",
-    orderDate: "",
-    orderTime: "",
   });
   const [selectedItems, setSelectedItems] = useState([]); // Store selected items
   const [searchQuery, setSearchQuery] = useState("");
@@ -75,13 +74,6 @@ const CreateOrder = ({ session, customerList, productList }) => {
         setFormData({
           ...formData,
           customer: selectedValue,
-        });
-      }
-
-      if (name === "orderStatus") {
-        setFormData({
-          ...formData,
-          orderStatus: selectedValue,
         });
       }
 
@@ -108,7 +100,8 @@ const CreateOrder = ({ session, customerList, productList }) => {
 
   // Function to filter items based on search input
   const filteredItems = productList.filter((item) =>
-    item.skucode.toLowerCase().includes(searchQuery.toLowerCase())
+    item.skucode.toLowerCase().includes(searchQuery.toLowerCase()) ||
+  item.productName?.toLowerCase().includes(searchQuery.toLowerCase())
   );
 
   // Function to search for a customer by ID or name
@@ -121,9 +114,6 @@ const CreateOrder = ({ session, customerList, productList }) => {
     }
 
     const searchTerm = customerSearchInput.trim().toLowerCase();
-
-    console.log(searchTerm);
-    console.log('customerList', customerList);
 
     const customer = customerList.find(
       (cust) =>
@@ -263,12 +253,7 @@ const CreateOrder = ({ session, customerList, productList }) => {
         });
         return;
       }
-      if (!formData.orderStatus) {
-        toast.error("Order Status is required", {
-          autoClose: 1000,
-        });
-        return;
-      }
+    
       if (!formData.payment) {
         toast.error("Payment is required", {
           autoClose: 1000,
@@ -277,18 +262,6 @@ const CreateOrder = ({ session, customerList, productList }) => {
       }
       if (!formData.orderType) {
         toast.error("Order Type is required", {
-          autoClose: 1000,
-        });
-        return;
-      }
-      if (!formData.orderDate) {
-        toast.error("Order Date is required", {
-          autoClose: 1000,
-        });
-        return;
-      }
-      if (!formData.orderTime) {
-        toast.error("Order Time is required", {
           autoClose: 1000,
         });
         return;
@@ -308,16 +281,41 @@ const CreateOrder = ({ session, customerList, productList }) => {
         productCode: item.productCode,
         skucode: item.skucode,
         subCategory: item.subCategory,
+        data: item.data,
         quantitySelected: item.quantitySelected,
-        rate: item.main.rate,
-        amount: (item.main.rate) * (item.quantitySelected || 1),
-        
+        ratePerUnit: item.main.rate,
+        totalValue: (item.main.rate) * (item.quantitySelected || 1),
       }));
+
+
+      const payload = {
+        ...formData,
+        items: filteredItems,
+
+        // Customer information
+        customer: {
+          id: formData.customer,
+          name: customerList.find((item) => item._id === formData.customer)?.name,
+          email: customerList.find((item) => item._id === formData.customer)?.email,
+          contactNumber: customerList.find((item) => item._id === formData.customer)?.contactNumber,
+          address: customerList.find((item) => item._id === formData.customer)?.streetAddress
+            ? `${customerList.find((item) => item._id === formData.customer)?.streetAddress}, ${
+                customerList.find((item) => item._id === formData.customer)?.city || ""
+              }, ${customerList.find((item) => item._id === formData.customer)?.state || ""}`
+            : "No address provided",
+        },
+     
+        // Financial details
+        financialSummary: {
+          grandTotal: totalPrice,
+          currency: "INR",
+        },
+      }
 
 
       
       setLoading(true);
-      const response = await createSalesOrderAction_Sales({...formData,items: filteredItems, subTotal: totalPrice, customerObj: customerList.find((item) => item._id === formData.customer)}, session);
+     const response = await createSalesOrder(payload, session, "/orders/outward");
   
       if (response.status === "success") {
         toast.success("order created successfully", {
@@ -327,9 +325,7 @@ const CreateOrder = ({ session, customerList, productList }) => {
         setLoading(false);
         setSelectedItems([]);
         setShowModal(false);
-       
-        
-      }
+        }
       if (response.status === "fail" || response.status === "error") {
         toast.error(response.message, {
           autoClose: 1000,
@@ -342,7 +338,7 @@ const CreateOrder = ({ session, customerList, productList }) => {
         autoClose: 1000,
       });
     }
-    }
+  }
 
 
 
@@ -576,14 +572,17 @@ const CreateOrder = ({ session, customerList, productList }) => {
                                   <AvatarFallback>CD</AvatarFallback>
                                 </Avatar>
                                 <div>
-                                  <p className="text-sm font-semibold text-gray-900 mb-1">
+                                <p className="text-sm font-semibold text-gray-900 mb-1">
+                                    {item.productName}
+                                  </p>
+                                  {/* <p className="text-xs font-semibold text-gray-900 mb-1">
                                     {item.skucode}
+                                  </p> */}
+                                  <p className="text-xs font-medium text-gray-700  mb-1">
+                                    {item.skucode} • {item.category} • {`${item.subCategory} ${item.data.filter((data) => data.type === "Chargers")[0]?.data.cableType ? `• ${item.data.filter((data) => data.type === "Chargers")[0].data.cableType}` : ""}`}
                                   </p>
-                                  <p className="text-xs font-medium text-gray-700">
-                                    {item.subCategory}
-                                  </p>
-
-                                  {item.main.quantity !== 0 && (
+                          
+                                 {item.main.quantity !== 0 && (
                                     <p className="text-xs font-semibold text-gray-800 flex gap-4">
                                       <span className="text-green-600">
                                       

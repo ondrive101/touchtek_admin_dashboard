@@ -17,7 +17,7 @@ export async function getSupplierList(session) {
       session: sessionNew,
     };
 
-    console.log("Payload action:", payload);
+    // console.log("Payload action:", payload);
     const response = await api.post("/purchase/controller/main", payload);
     revalidatePath("/orders");
     return response.data;
@@ -50,7 +50,7 @@ export async function getProductList(session) {
       session: sessionNew,
     };
 
-    console.log("Payload action:", payload);
+    // console.log("Payload action:", payload);
     const response = await api.post("/purchase/controller/main", payload);
     revalidatePath("/orders");
     return response.data;
@@ -117,7 +117,7 @@ export async function getPurchaseOrderList(session) {
       session: sessionNew,
     };
 
-    console.log("Payload action:", payload);
+    // console.log("Payload action:", payload);
     const response = await api.post("/purchase/controller/main", payload);
     revalidatePath("/orders");
     return response.data;
@@ -151,7 +151,7 @@ export async function deletePurchaseOrder(id, session) {
       session: sessionNew,
     };
 
-    console.log("Payload action:", payload);
+    // console.log("Payload action:", payload);
     const response = await api.post("/purchase/controller/main", payload);
     revalidatePath("/orders");
     return response.data;
@@ -199,6 +199,41 @@ export async function confirmPurchaseOrder(data, session, revalidateRoute) {
         error.message ||
         error.response.data.error ||
         "Something went wrong! CODE:106",
+    };
+  }
+}
+
+
+//ERROR CODE:107
+//ROUTE: /purchase/controller/main
+//FROM: /orders
+export async function deletePurchaseReceipt(data, session,revalidateRoute) {
+  try {
+    //remove image field from session
+    const sessionNew = {
+      user: (({ image, ...rest }) => rest)(session.user),
+    };
+
+    const payload = {
+      route: "deletePurchaseReceipt",
+      data,
+      session: sessionNew,
+    };
+
+    // console.log("Payload action:", payload);
+    const response = await api.post("/purchase/controller/main", payload);
+    revalidatePath(revalidateRoute);
+    return response.data;
+  } catch (error) {
+    console.error("Error deleting purchase order receipt:", error);
+    return {
+      status: "fail",
+      success: false,
+      message:
+        error.response.data.message ||
+        error.message ||
+        error.response.data.error ||
+        "Something went wrong! CODE:107",
     };
   }
 }

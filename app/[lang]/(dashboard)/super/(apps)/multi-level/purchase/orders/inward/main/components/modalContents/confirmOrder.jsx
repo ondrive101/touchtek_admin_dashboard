@@ -8,7 +8,7 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
-import { History, ChevronUp, ChevronDown, FileText, Calendar, FileCheck, StickyNote } from "lucide-react";
+import { History, ChevronUp, ChevronDown, FileText, Calendar, FileCheck, StickyNote, Trash } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { toast } from "react-hot-toast";
 import {
@@ -38,7 +38,7 @@ import {
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
-import { confirmPurchaseOrder } from "@/action/purchase/controller";
+import { confirmPurchaseOrder,deletePurchaseReceipt } from "@/action/purchase/controller";
 import {
   Table,
   TableBody,
@@ -55,7 +55,7 @@ import { Progress } from "@/components/ui/progress";
 const receiptStatuses = ["Complete", "Partial", "Rejected"];
 
 const ConfirmOrder = ({ session, supplierList, productList, order }) => {
-  console.log("order details", order);
+
   // State for loading
   const [loading, setLoading] = useState(false);
 
@@ -137,6 +137,7 @@ const ConfirmOrder = ({ session, supplierList, productList, order }) => {
           productName: item.productName,
           category: item.category,
           subCategory: item.subCategory,
+          productCode: item.productCode,
           skucode: item.skucode,
           orderedQuantity: item.quantity,
           remainingQuantity: remainingQuantity,
@@ -426,6 +427,7 @@ const ConfirmOrder = ({ session, supplierList, productList, order }) => {
         toast.success("Order receipt confirmed successfully", {
           autoClose: 1000,
         });
+
         setLoading(false);
         resetForm();
       }
@@ -443,7 +445,36 @@ const ConfirmOrder = ({ session, supplierList, productList, order }) => {
       });
     }
   };
+  
+  const handleDeleteReceipt = async (receiptID) => {
 
+    const payload = {
+      receiptId: receiptID,
+      orderId: order._id,
+    }
+    try {
+      const response = await deletePurchaseReceipt(payload, session, "/multi-level/purchase/orders/inward/main");
+      if (response.status === "success") {
+        toast.success("Receipt deleted successfully", {
+          autoClose: 1000
+        });
+        resetForm();
+        setLoading(false);
+      }
+      if (response.status === "fail") {
+        toast.error(response.message, {
+          autoClose: 1000
+        });
+      }
+    } catch (error) {
+      console.log(error);
+      setLoading(false);
+      toast.error(error.response.data.msg, {
+        autoClose: 1000,
+      });
+    }
+  };
+  
   // Get receipt summary for display
   const receiptSummary = calculateReceiptSummary();
 
@@ -770,11 +801,23 @@ const ConfirmOrder = ({ session, supplierList, productList, order }) => {
                                 {receipt.receiptID || "No ID"}
                               </span>
                             </div>
+                            
                             <div className="flex items-center gap-2">
-                              <Calendar className="h-4 w-4 text-amber-600" />
-                              <span className="text-sm">
-                                {receipt.receiptDate || "No date"}
-                              </span>
+                              {/* add delete button */}
+                              <Button
+                                variant="soft"
+                                size="sm"
+                                onClick={() => handleDeleteReceipt(receipt.receiptID)}
+                              >
+                                <Trash className="h-4 w-4" /> Delete
+                              </Button>
+                              
+                              <div className="flex items-center gap-2">
+                                <Calendar className="h-4 w-4 text-amber-600" />
+                                <span className="text-sm">
+                                  {receipt.receiptDate || "No date"}
+                                </span>
+                              </div>
                             </div>
                           </div>
                         </div>

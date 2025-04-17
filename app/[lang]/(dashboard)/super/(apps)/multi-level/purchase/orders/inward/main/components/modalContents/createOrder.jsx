@@ -115,12 +115,7 @@ const CreateOrder = ({ session, supplierList, productList }) => {
     return product.subCategory?.toLowerCase() === "charger";
   };
 
-  const toggleCableOption = (id, hasCable) => {
-    setChargerProducts({
-      ...chargerProducts,
-      [id]: hasCable,
-    });
-  };
+
 
   const toggleProductTax = (id, isTaxable) => {
     setProductTaxes({
@@ -406,11 +401,7 @@ const CreateOrder = ({ session, supplierList, productList }) => {
           taxRate: taxRate || 0,
           taxAmount: taxAmount,
           totalWithTax: itemTotal + taxAmount,
-          options: checkIfCharger(item)
-            ? {
-                withCable: chargerProducts[item._id] || false,
-              }
-            : null,
+          data: item.data,
         };
       });
 
@@ -491,7 +482,6 @@ const CreateOrder = ({ session, supplierList, productList }) => {
         },
       };
 
-      console.log(purchaseOrderData);
       const response = await createPurchaseOrder(purchaseOrderData, session);
 
       if (response.status === "success") {
@@ -944,9 +934,6 @@ const CreateOrder = ({ session, supplierList, productList }) => {
                               <TableHead>
                                 <div className="text-center">Tax</div>
                               </TableHead>
-                              <TableHead>
-                                <div className="text-center">Options</div>
-                              </TableHead>
                               <TableHead className="text-center w-[80px]">
                                 Actions
                               </TableHead>
@@ -1093,35 +1080,6 @@ const CreateOrder = ({ session, supplierList, productList }) => {
                                       </div>
                                     )}
                                   </div>
-                                </TableCell>
-                                <TableCell className="text-center">
-                                  {checkIfCharger(item) && (
-                                    <Select
-                                      value={
-                                        chargerProducts[item._id]
-                                          ? "with-cable"
-                                          : "without-cable"
-                                      }
-                                      onValueChange={(value) =>
-                                        toggleCableOption(
-                                          item._id,
-                                          value === "with-cable"
-                                        )
-                                      }
-                                    >
-                                      <SelectTrigger className="w-full">
-                                        <SelectValue />
-                                      </SelectTrigger>
-                                      <SelectContent className="z-[1000]">
-                                        <SelectItem value="with-cable">
-                                          With Cable
-                                        </SelectItem>
-                                        <SelectItem value="without-cable">
-                                          Without Cable
-                                        </SelectItem>
-                                      </SelectContent>
-                                    </Select>
-                                  )}
                                 </TableCell>
                                 <TableCell className="text-center">
                                   <Button

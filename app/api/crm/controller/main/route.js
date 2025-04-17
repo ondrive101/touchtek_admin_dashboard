@@ -25,7 +25,7 @@ import { revalidatePath } from "next/cache";
 
 // Session validation function
 const validateSession = async (session, role) => {
-  console.log("Validating session...");
+  // console.log("Validating session...");
   if (!session || !session.user || !session.user.id) {
     console.log("Invalid session");
     return {
@@ -62,7 +62,7 @@ const validateSession = async (session, role) => {
     }
   }
 
-  if (department.name !== role) {
+  if (department.name !== role && department.name !== "admin") {
     console.log("Role mismatch");
     return {
       valid: false,
@@ -71,7 +71,7 @@ const validateSession = async (session, role) => {
     };
   }
 
-  console.log("Session validated successfully");
+  // console.log("Session validated successfully");
   return {
     valid: true,
     user: {
@@ -110,66 +110,30 @@ export async function POST(request) {
   const user = sessionValidation.user;
 
   if (reqBody.route === "getProductList") {
-    console.log("Fetching product list...");
+    // console.log("Fetching product list...");
     try {
       const List = await Product.find({}).sort({
         createdAt: -1,
       });
 
-      console.log("Product list fetched successfully:", List.length);
-
-      // Use Promise.all to await all asynchronous operations inside map
-      const list = await Promise.all(
-        List.map(async (product) => {
-          // Initialize main and returns objects to track stock and return data
-          const main = {
+      // console.log("Product list fetched successfully:", List.length);
+      const list = List.map((product) => {
+        // Return the final structured object for the product
+        return {
+          ...product._doc,
+          main: product.data.find((data) => data.type === "base") || {
             quantity: 0,
-            amount: 0,
+            amount:0,
             rate: 0,
-            orders: [],
-          };
+          },
+        };
+      });
 
-          // const returns = {
-          //   quantity: 0,
-          //   amount: 0,
-          //   rate: 0,
-          //   orders: [],
-          // };
-
-          // Query Purchase Orders
-          const purchaseOrders = await Purchase.find({
-            "data.previousReceipts": {
-              $elemMatch: {
-                items: { $elemMatch: { skucode: product.skucode } }
-              }
-            }
-          });
-
-          // Query Sales Orders
-          // const salesOrders = await Sales.find({
-          //   "initial.data.items.productCode": product.productCode,
-          // });
-console.log(purchaseOrders)
-          // Use utils to process orders
-          // processPurchaseOrders(purchaseOrders, product, main);
-          // processSalesOrders(salesOrders, product, main);
-          // processReturnOrders(salesOrders, product, main, returns);
-
-          // Return the final structured object for the product
-          return {
-            ...product._doc,
-            main, // Include main stock details
-            //returns, // Include return details
-          };
-        })
-      );
-
-      // console.log("Product list processed successfully:", list.length);
 
       return NextResponse.json({
         status: "success",
         message: "return successfully",
-        // data: list,
+        data: list,
       });
     } catch (e) {
       return NextResponse.json(
@@ -183,13 +147,13 @@ console.log(purchaseOrders)
   }
 
   if (reqBody.route === "getCustomerList") {
-    console.log("Fetching customers list...");
+    // console.log("Fetching customers list...");
     try {
       const List = await Customer.find({}).sort({
         createdAt: -1,
       });
 
-      console.log("Customers list fetched successfully:", List.length);
+      // console.log("Customers list fetched successfully:", List.length);
 
       const list = List.map((customer) => {
         // Return the final structured object for the product
@@ -198,7 +162,129 @@ console.log(purchaseOrders)
         };
       });
 
-      console.log("Customer list processed successfully:", list.length);
+      // console.log("Customer list processed successfully:", list.length);
+
+      return NextResponse.json({
+        status: "success",
+        message: "return successfully",
+        data: list,
+      });
+    } catch (e) {
+      return NextResponse.json(
+        {
+          status: "fail",
+          message: e.message || "An error occurred...",
+        },
+        { status: StatusCodes.BAD_REQUEST }
+      );
+    }
+  }
+
+  if (reqBody.route === "createSalesOrder") {
+    try {
+      const { customer, items, financialSummary } = reqBody.data;
+      // // // Validate required fields
+      if (!customer || !items || !financialSummary) {
+        return NextResponse.json(
+          { status: "fail", message: "Missing required fields" },
+          { status: StatusCodes.BAD_REQUEST }
+        );
+      }
+
+      // Step 4: Set department series
+      const isFirstDocument = (await Sales.countDocuments()) === 0;
+      const series = await Series.findOne();
+      const salesSeries = isFirstDocument ? 1 : (series.sales || 0) + 1;
+
+      // create object to upload
+      const obj = {
+        type: "sales",
+        data: {
+          ...reqBody.data,
+          stage:[
+            {
+              type: "punched",
+              status: "completed",
+              createdBy: {
+                departmentId: sessionValidation.user.department.code,
+                teamId: sessionValidation.user.team.teamID,
+                employeeId: sessionValidation.user.employeeCode,
+              },
+              date: new Date(),
+            },
+            {
+              type: "verification",
+              status: "pending",
+              createdBy: "",
+              date: "",
+            },
+          ],
+        },
+        orderCode: generatCode(3, 3),
+        orderSeries: salesSeries,
+        createdByDepartment: {
+          departmentId: sessionValidation.user.department.code,
+          teamId: sessionValidation.user.team.teamID,
+          employeeId: sessionValidation.user.employeeCode,
+        },
+        status: "in-progress",
+        approvals: {
+          initial: {
+            status: "pending",
+            approvedBy: "",
+            approvedAt: "",
+          },
+        },
+      };
+
+      // // create product series or update
+      await Series.updateOne({}, { $set: { sales: salesSeries } });
+      const order = await Sales.create(obj);
+
+      if (!order) {
+        return NextResponse.json(
+          { status: "fail", message: "unable to create new sales order" },
+          { status: StatusCodes.BAD_REQUEST }
+        );
+      }
+
+      return NextResponse.json(
+        {
+          status: "success",
+          message: "return successfully",
+        },
+        { status: StatusCodes.OK }
+      );
+    } catch (e) {
+      return NextResponse.json(
+        {
+          status: "fail",
+          message: e.message || "An error occurred...",
+        },
+        { status: StatusCodes.BAD_REQUEST }
+      );
+    }
+  }
+
+
+  // --orders
+  if (reqBody.route === "getSalesOrderList") {
+    // console.log("Fetching purchase order list...");
+    try {
+      const List = await Sales.find({}).sort({
+        // createdAt: -1,
+      });
+
+      // console.log("Purchase order list fetched successfully:", List.length);
+
+      const list = List.map((order) => {
+        // Return the final structured object for the product
+        return {
+          ...order._doc,
+        };
+      });
+
+      // console.log("Purchase order list processed successfully:", list.length);
 
       return NextResponse.json({
         status: "success",

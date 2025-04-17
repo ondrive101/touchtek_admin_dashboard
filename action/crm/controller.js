@@ -20,7 +20,7 @@ export async function getCustomerList(session) {
       session: sessionNew
     };
     
-      console.log("Payload action:", payload);
+      // console.log("Payload action:", payload);
       const response = await api.post("/crm/controller/main", payload);
       revalidatePath("/orders/outward");
     return response.data;
@@ -46,7 +46,7 @@ export async function getProductList(session) {
       session: sessionNew
     };
     
-      console.log("Payload action:", payload);
+      // console.log("Payload action:", payload);
       const response = await api.post("/crm/controller/main", payload);
       revalidatePath("/orders/outward");
     return response.data;
@@ -56,6 +56,73 @@ export async function getProductList(session) {
   }
 }
 
+
+//ERROR CODE:104
+//ROUTE: /crm/controller/main
+//FROM: /orders
+export async function createSalesOrder(data, session,revalidateRoute) {
+  try {
+    //remove image field from session
+    const sessionNew = {
+      user: (({ image, ...rest }) => rest)(session.user),
+    };
+
+    const payload = {
+      route: "createSalesOrder",
+      data,
+      session: sessionNew,
+    };
+
+    // console.log("Payload action:", payload);
+    const response = await api.post("/crm/controller/main", payload);
+    revalidatePath(revalidateRoute);
+    return response.data;
+  } catch (error) {
+    console.error("Error creating sales order:", error);
+    return {
+      status: "fail",
+      success: false,
+      message:
+        error.response.data.message ||
+        error.message ||
+        error.response.data.error ||
+        "Something went wrong! CODE:104",
+    };
+  }
+}
+
+//ERROR CODE:105
+//ROUTE: /crm/controller/main
+//FROM: /orders
+export async function getSalesOrderList(session) {
+  try {
+    //remove image field from session
+    const sessionNew = {
+      user: (({ image, ...rest }) => rest)(session.user),
+    };
+
+    const payload = {
+      route: "getSalesOrderList",
+      session: sessionNew,
+    };
+
+    // console.log("Payload action:", payload);
+    const response = await api.post("/crm/controller/main", payload);
+    revalidatePath("/orders");
+    return response.data;
+  } catch (error) {
+    console.error("Error fetching list:", error);
+    return {
+      status: "fail",
+      success: false,
+      message:
+        error.response.data.message ||
+        error.message ||
+        error.response.data.error ||
+        "Something went wrong! CODE:105",
+    };
+  }
+}
 
 
 

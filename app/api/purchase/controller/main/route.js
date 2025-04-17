@@ -148,13 +148,13 @@ export async function POST(request) {
 
   // --orders
   if (reqBody.route === "getSupplierList") {
-    console.log("Fetching suppliers list...");
+    // console.log("Fetching suppliers list...");
     try {
       const List = await Supplier.find({}).sort({
         // createdAt: -1,
       });
 
-      console.log("Suppliers list fetched successfully:", List.length);
+      // console.log("Suppliers list fetched successfully:", List.length);
 
       const list = List.map((supplier) => {
         // Return the final structured object for the product
@@ -163,7 +163,7 @@ export async function POST(request) {
         };
       });
 
-      console.log("Supplier list processed successfully:", list.length);
+      // console.log("Supplier list processed successfully:", list.length);
 
       return NextResponse.json({
         status: "success",
@@ -183,7 +183,6 @@ export async function POST(request) {
 
   if (reqBody.route === "createPurchaseOrder") {
     try {
-      console.log(reqBody.data);
       const { supplier, items, financialSummary } = reqBody.data;
       // // // Validate required fields
       if (!supplier || !items || !financialSummary) {
@@ -255,13 +254,13 @@ export async function POST(request) {
 
   // --orders
   if (reqBody.route === "getPurchaseOrderList") {
-    console.log("Fetching purchase order list...");
+    // console.log("Fetching purchase order list...");
     try {
       const List = await Purchase.find({}).sort({
         // createdAt: -1,
       });
 
-      console.log("Purchase order list fetched successfully:", List.length);
+      // console.log("Purchase order list fetched successfully:", List.length);
 
       const list = List.map((order) => {
         // Return the final structured object for the product
@@ -270,7 +269,7 @@ export async function POST(request) {
         };
       });
 
-      console.log("Purchase order list processed successfully:", list.length);
+      // console.log("Purchase order list processed successfully:", list.length);
 
       return NextResponse.json({
         status: "success",
@@ -308,6 +307,114 @@ export async function POST(request) {
       }
 
       await order.deleteOne();
+
+      //update product with quantity received and remove history
+      for (const receipt of order.data.previousReceipts) {
+        for (const item of receipt.items) {
+          const product = await Product.findOne({
+            productCode: item.productCode,
+          });
+
+          if (product) {
+            // create a object contains order details and update quantity, price, rate
+            const baseData = product.data.find((data) => data.type === "base");
+            if (baseData) {
+              baseData.quantity -= Number(item.receivedQuantity);
+              baseData.amount -=
+                Number(item.receivedQuantity) * Number(item.ratePerUnit);
+              baseData.rate = baseData.amount / baseData.quantity || 0;
+              baseData.history = baseData.history.filter(
+                (history) => history.orderId !== order._id.toString()
+              );
+            }
+
+            product.markModified("data");
+            await product.save();
+          }
+        }
+      }
+
+      return NextResponse.json(
+        {
+          status: "success",
+          message: "deleted successfully",
+        },
+        { status: StatusCodes.OK }
+      );
+    } catch (e) {
+      return NextResponse.json(
+        {
+          status: "fail",
+          message: e.message || "An error occurred...",
+        },
+        { status: StatusCodes.BAD_REQUEST }
+      );
+    }
+  }
+
+  // --orders
+  if (reqBody.route === "deletePurchaseReceipt") {
+    try {
+      // Validate required fields
+      if (!reqBody.data) {
+        return NextResponse.json(
+          { status: "fail", message: "Missing required fields" },
+          { status: StatusCodes.BAD_REQUEST }
+        );
+      }
+
+      const order = await Purchase.findById(reqBody.data.orderId);
+      if (!order) {
+        return NextResponse.json(
+          { status: "fail", message: "Purchase order not found" },
+          { status: StatusCodes.BAD_REQUEST }
+        );
+      }
+
+      const receipt = order.data.previousReceipts.find(
+        (receipt) => receipt.receiptID === reqBody.data.receiptId
+      );
+      if (!receipt) {
+        return NextResponse.json(
+          { status: "fail", message: "Receipt not found" },
+          { status: StatusCodes.BAD_REQUEST }
+        );
+      }
+
+      order.data.previousReceipts = order.data.previousReceipts.filter(
+        (receipt) => receipt.receiptID !== reqBody.data.receiptId
+      );
+
+      if (order.data.previousReceipts.length === 0) {
+        order.status = "in-progress";
+      }
+
+      //update product with quantity received and remove history
+      for (const item of receipt.items) {
+        const product = await Product.findOne({
+          productCode: item.productCode,
+        });
+
+        if (product) {
+          // create a object contains order details and update quantity, price, rate
+          const baseData = product.data.find((data) => data.type === "base");
+          if (baseData) {
+            baseData.quantity -= Number(item.receivedQuantity);
+            baseData.amount -=
+              Number(item.receivedQuantity) * Number(item.ratePerUnit);
+            baseData.rate = baseData.amount / baseData.quantity || 0;
+            baseData.history = baseData.history.filter(
+              (history) => history.receiptID !== receipt.receiptID
+            );
+          }
+
+          product.markModified("data");
+          await product.save();
+        }
+      }
+
+      order.markModified("data.previousReceipts");
+      await order.save();
 
       return NextResponse.json(
         {
@@ -350,13 +457,14 @@ export async function POST(request) {
         receiptID: generatCode(4, 3),
       };
 
-
       const receiptSummary = reqBody.data.receiptSummary;
-      console.log(receiptSummary);
-      if(receiptSummary.overallPercentComplete > 0 && receiptSummary.overallPercentComplete < 100) {
+      if (
+        receiptSummary.overallPercentComplete > 0 &&
+        receiptSummary.overallPercentComplete < 100
+      ) {
         order.status = "partial";
       }
-      if(receiptSummary.overallPercentComplete === 100) {
+      if (receiptSummary.overallPercentComplete === 100) {
         order.status = "completed";
       }
 
@@ -364,6 +472,54 @@ export async function POST(request) {
       order.data.previousReceipts.push(receiptObj);
       order.markModified("data.previousReceipts");
       await order.save();
+
+      //update product with quantity received
+      for (const item of items) {
+        const product = await Product.findOne({
+          productCode: item.productCode,
+        });
+        if (product) {
+          // create a object contains order details and update quantity, price, rate
+          //first find is there any object with type base
+          const baseData = product.data.find((data) => data.type === "base");
+          if (baseData) {
+            baseData.quantity += Number(item.receivedQuantity);
+            baseData.amount +=
+              Number(item.receivedQuantity) * Number(item.ratePerUnit);
+            baseData.rate = baseData.amount / baseData.quantity;
+            baseData.history.push({
+              type: order.type,
+              orderId: order._id.toString(),
+              receiptID: receiptObj.receiptID,
+              effect: "+", // Purchase increases stock
+              effectQuantity: Number(item.receivedQuantity),
+              effectAmount:
+                Number(item.receivedQuantity) * Number(item.ratePerUnit),
+            });
+          } else {
+            product.data.push({
+              type: "base",
+              quantity: Number(item.receivedQuantity),
+              amount: Number(item.receivedQuantity) * Number(item.ratePerUnit),
+              rate: Number(item.ratePerUnit),
+              history: [
+                {
+                  type: order.type,
+                  orderId: order._id.toString(),
+                  receiptID: receiptObj.receiptID,
+                  effect: "+", // Purchase increases stock
+                  effectQuantity: Number(item.receivedQuantity),
+                  effectAmount:
+                    Number(item.receivedQuantity) * Number(item.ratePerUnit),
+                },
+              ],
+            });
+          }
+
+          product.markModified("data");
+          await product.save();
+        }
+      }
 
       return NextResponse.json(
         {
