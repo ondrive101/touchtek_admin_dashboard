@@ -123,12 +123,11 @@ export async function POST(request) {
           ...product._doc,
           main: product.data.find((data) => data.type === "base") || {
             quantity: 0,
-            amount:0,
+            amount: 0,
             rate: 0,
           },
         };
       });
-
 
       return NextResponse.json({
         status: "success",
@@ -201,10 +200,13 @@ export async function POST(request) {
         type: "sales",
         data: {
           ...reqBody.data,
-          stage:[
+          stage: [
             {
               type: "punched",
               status: "completed",
+              data: {
+                note: "order punched",
+              },
               createdBy: {
                 departmentId: sessionValidation.user.department.code,
                 teamId: sessionValidation.user.team.teamID,
@@ -266,7 +268,6 @@ export async function POST(request) {
     }
   }
 
-
   // --orders
   if (reqBody.route === "getSalesOrderList") {
     // console.log("Fetching purchase order list...");
@@ -291,6 +292,86 @@ export async function POST(request) {
         message: "return successfully",
         data: list,
       });
+    } catch (e) {
+      return NextResponse.json(
+        {
+          status: "fail",
+          message: e.message || "An error occurred...",
+        },
+        { status: StatusCodes.BAD_REQUEST }
+      );
+    }
+  }
+
+  if (reqBody.route === "updateSalesOrderStage") {
+    try {
+      const { id } = reqBody.data;
+      // // // Validate required fields
+      if (!id) {
+        return NextResponse.json(
+          { status: "fail", message: "Missing required fields" },
+          { status: StatusCodes.BAD_REQUEST }
+        );
+      }
+
+      const order = await Sales.findById(id);
+      if (!order) {
+        return NextResponse.json(
+          { status: "fail", message: "Order not found" },
+          { status: StatusCodes.NOT_FOUND }
+        );
+      }
+
+      const stage = order.data.stage.find((stage) => stage.type === reqBody.data.type);
+      if (!stage) {
+        return NextResponse.json(
+          { status: "fail", message: "Stage not found" },
+          { status: StatusCodes.NOT_FOUND }
+        );
+      }
+
+      stage.status = reqBody.data.status;
+      stage.data = {
+        note: reqBody.data.note,
+      };
+      stage.createdBy = {
+        departmentId: sessionValidation.user.department.code,
+        teamId: sessionValidation.user.team.teamID,
+        employeeId: sessionValidation.user.employeeCode,
+      };
+      stage.date = new Date();
+
+
+
+      // add next empty stage for packing stage
+      if(reqBody.data.type === "verification"){
+        order.data.stage.push({
+          type: "packing",
+          status: "pending",
+          createdBy: "",
+          date: "",
+        });
+      }
+      // add next empty stage for delivery stage
+      if(reqBody.data.type === "packing"){
+        order.data.stage.push({
+          type: "delivery",
+          status: "pending",
+          createdBy: "",
+          date: "",
+        });
+      }
+
+      order.markModified("data");
+      await order.save();
+
+      return NextResponse.json(
+        {
+          status: "success",
+          message: "return successfully",
+        },
+        { status: StatusCodes.OK }
+      );
     } catch (e) {
       return NextResponse.json(
         {

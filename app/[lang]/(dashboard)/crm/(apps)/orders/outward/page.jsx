@@ -10,7 +10,7 @@ export default async function OutwardPage({ params }) {
   const customerList = await getCustomerList(session)
   const salesOrderList = await getSalesOrderList(session)
   const productList = await getProductList(session)
-  console.log(salesOrderList)
+
 
 
 

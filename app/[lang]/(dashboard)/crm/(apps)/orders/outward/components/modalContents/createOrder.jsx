@@ -41,7 +41,7 @@ import {
 } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { motion, AnimatePresence } from "framer-motion";
-import {createSalesOrderAction_Sales} from "@/action/sales/sales-action";
+
 import { createSalesOrder } from "@/action/crm/controller";
 
 const paymentTypes = ["Cash", "Credit Card", "Bank Transfer"];
