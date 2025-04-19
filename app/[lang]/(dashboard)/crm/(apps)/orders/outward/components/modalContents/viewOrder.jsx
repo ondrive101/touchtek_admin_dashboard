@@ -53,6 +53,7 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import {
   updateSalesOrderStage,
   revalidateCurrentPath,
+  deleteCancelReOpenSalesOrder,
 } from "@/action/crm/controller";
 import {
   Avatar,
@@ -63,14 +64,7 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { motion, AnimatePresence } from "framer-motion";
 import { usePathname } from "next/navigation";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
+
 import {
   Card,
   CardContent,
@@ -79,37 +73,21 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import {
-  Accordion,
-  AccordionContent,
-  AccordionItem,
-  AccordionTrigger,
-} from "@/components/ui/accordion";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-  AlertDialogTrigger,
-} from "@/components/ui/alert-dialog";
+
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 const ViewOrder = ({ order, session, productList }) => {
   const pathname = usePathname();
   const [loading, setLoading] = useState(false);
+  const [cancelLoading, setCancelLoading] = useState(false);
+  const [deleteLoading, setDeleteLoading] = useState(false);
+  const [reopenLoading, setReopenLoading] = useState(false);
   const [editMode, setEditMode] = useState(false);
   const [showAddItemModal, setShowAddItemModal] = useState(false);
-  const [showStageUpdateModal, setShowStageUpdateModal] = useState(false);
-  const [selectedStage, setSelectedStage] = useState("");
+
   const [orderData, setOrderData] = useState(order);
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedItems, setSelectedItems] = useState([]);
-  const [deleteLoading, setDeleteLoading] = useState(false);
-  const [cancelLoading, setCancelLoading] = useState(false);
 
   // Role-specific modal states
   const [showVerifyModal, setShowVerifyModal] = useState(false);
@@ -124,24 +102,11 @@ const ViewOrder = ({ order, session, productList }) => {
   const [deliveryDate, setDeliveryDate] = useState("");
   const [packingItems, setPackingItems] = useState([]);
 
-  // Dummy user data (replace with actual user data later)
-  const dummyUser = {
-    departmentId: "CRM",
-    teamId: "verification", // Options: "verification", "packing", "delivery"
-    employeeId: "EMP123",
-    name: "John Doe",
-  };
-
-  // Get current user department/team from dummy data
-
-  const userTeam = orderData.data.stage.find(
-    (stage) => stage.status === "pending"
-  )?.type;
-
   // Check if user belongs to specific teams
-  const isVerificationTeam = userTeam === "verification";
-  const isPackingTeam = userTeam === "packing";
-  const isDeliveryTeam = userTeam === "delivery";
+  const isPunchingTeam = session?.user?.team === "punching";
+  const isVerificationTeam = session?.user?.team === "verification";
+  const isPackingTeam = session?.user?.team === "packing";
+  const isDeliveryTeam = session?.user?.team === "delivery";
 
   // Check order stage status
   const isPunched =
@@ -288,20 +253,6 @@ const ViewOrder = ({ order, session, productList }) => {
     toast.success("Item removed from order");
   };
 
-  // Handle order cancellation
-  const cancelOrder = () => {
-    setCancelLoading(true);
-    // Here you would typically make an API call to cancel the order
-    setTimeout(() => {
-      setOrderData((prev) => ({
-        ...prev,
-        status: "cancelled",
-      }));
-      setCancelLoading(false);
-      toast.success("Order cancelled successfully");
-    }, 1000);
-  };
-
   // Handle save changes
   const saveChanges = () => {
     setLoading(true);
@@ -310,16 +261,6 @@ const ViewOrder = ({ order, session, productList }) => {
       setLoading(false);
       setEditMode(false);
       toast.success("Order updated successfully");
-    }, 1000);
-  };
-
-  // Handle delete order
-  const deleteOrder = () => {
-    setDeleteLoading(true);
-    // Here you would typically make an API call to delete the order
-    setTimeout(() => {
-      setDeleteLoading(false);
-      toast.success("Order deleted successfully");
     }, 1000);
   };
 
@@ -495,6 +436,114 @@ const ViewOrder = ({ order, session, productList }) => {
     }
   };
 
+  // Handle deliver order
+  const deleteOrder = async () => {
+    try {
+      const payload = {
+        id: orderData._id,
+        type: "delete",
+      };
+      setDeleteLoading(true);
+      const response = await deleteCancelReOpenSalesOrder(
+        payload,
+        session,
+        "/orders/outward"
+      );
+
+      if (response.status === "success") {
+        toast.success("order deleted successfully", {
+          autoClose: 1000,
+        });
+
+        setDeleteLoading(false);
+        await revalidateCurrentPath(pathname);
+      }
+      if (response.status === "fail" || response.status === "error") {
+        toast.error(response.message, {
+          autoClose: 1000,
+        });
+        setDeleteLoading(false);
+      }
+    } catch (error) {
+      console.log(error);
+      toast.error(error.message, {
+        autoClose: 1000,
+      });
+    }
+  };
+  // Handle cancel order
+  const cancelOrder = async () => {
+    try {
+      const payload = {
+        id: orderData._id,
+        type: "cancel",
+      };
+      setCancelLoading(true);
+      const response = await deleteCancelReOpenSalesOrder(
+        payload,
+        session,
+        "/orders/outward"
+      );
+
+      if (response.status === "success") {
+        toast.success("order cancelled successfully", {
+          autoClose: 1000,
+        });
+
+        setCancelLoading(false);
+        await revalidateCurrentPath(pathname);
+      }
+      if (response.status === "fail" || response.status === "error") {
+        toast.error(response.message, {
+          autoClose: 1000,
+        });
+        setCancelLoading(false);
+      }
+    } catch (error) {
+      console.log(error);
+      toast.error(error.message, {
+        autoClose: 1000,
+      });
+    }
+  };
+    // Handle reopen order
+const reOpenOrder = async () => {
+      try {
+        const payload = {
+          id: orderData._id,
+          type: "reopen",
+        };
+        setReopenLoading(true);
+        const response = await deleteCancelReOpenSalesOrder(
+          payload,
+          session,
+          "/orders/outward"
+        );
+  
+        if (response.status === "success") {
+          toast.success("order re-opened successfully", {
+            autoClose: 1000,
+          });
+  
+          setReopenLoading(false);
+          await revalidateCurrentPath(pathname);
+        }
+        if (response.status === "fail" || response.status === "error") {
+          toast.error(response.message, {
+            autoClose: 1000,
+          });
+          setReopenLoading(false);
+        }
+      } catch (error) {
+        console.log(error);
+        toast.error(error.message, {
+          autoClose: 1000,
+        });
+      }
+    };
+
+  
+
   return (
     <Dialog>
       <DialogTrigger asChild>
@@ -510,7 +559,7 @@ const ViewOrder = ({ order, session, productList }) => {
               <div>
                 <h2 className="text-2xl font-bold flex items-center gap-2">
                   Order #{orderData.orderCode}
-                  {getStatusBadge(orderData.status)}
+                  {getStatusBadge(orderData.status)}m
                 </h2>
                 <p className="mt-1 text-blue-100 flex items-center">
                   <Clock className="h-4 w-4 mr-1" />
@@ -562,153 +611,71 @@ const ViewOrder = ({ order, session, productList }) => {
                   <Edit className="h-4 w-4 mr-2" />
                   {editMode ? "Cancel Edit" : "Edit Order"}
                 </Button>
-                <DropdownMenu>
-                  <DropdownMenuTrigger asChild>
-                    <Button
-                      variant="secondary"
-                      size="icon"
-                      className="bg-white/10 hover:bg-white/20 text-white border-none"
-                    >
-                      <MoreVertical className="h-4 w-4" />
-                    </Button>
-                  </DropdownMenuTrigger>
-                  <DropdownMenuContent
-                    align="end"
-                    className="w-56 rounded-md shadow-lg z-[1000]"
+
+                {deleteLoading ? (
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    className="bg-white/10 hover:bg-white/20 text-white border-none"
+                    disabled
                   >
-                    <DropdownMenuLabel className="text-gray-500 text-xs font-medium">
-                      ORDER ACTIONS
-                    </DropdownMenuLabel>
-                    <DropdownMenuItem
-                      onClick={() => setShowStageUpdateModal(true)}
-                      className="gap-2 cursor-pointer"
-                    >
-                      <Clock className="h-4 w-4 text-blue-500" />
-                      <span>Update Stage</span>
-                    </DropdownMenuItem>
-                    <DropdownMenuItem className="gap-2 cursor-pointer">
-                      <Printer className="h-4 w-4 text-gray-500" />
-                      <span>Print Order</span>
-                    </DropdownMenuItem>
-                    <DropdownMenuItem className="gap-2 cursor-pointer">
-                      <FileText className="h-4 w-4 text-gray-500" />
-                      <span>Export as PDF</span>
-                    </DropdownMenuItem>
-                    <DropdownMenuSeparator />
-                    <DropdownMenuLabel className="text-gray-500 text-xs font-medium">
-                      DANGER ZONE
-                    </DropdownMenuLabel>
-                    <AlertDialog>
-                      <AlertDialogTrigger asChild>
-                        <DropdownMenuItem
-                          onSelect={(e) => e.preventDefault()}
-                          className="gap-2 text-red-600 cursor-pointer"
-                        >
-                          <Trash2 className="h-4 w-4" />
-                          <span>Delete Order</span>
-                        </DropdownMenuItem>
-                      </AlertDialogTrigger>
-                      <AlertDialogContent className="rounded-lg border-none shadow-xl">
-                        <AlertDialogHeader>
-                          <AlertDialogTitle className="text-xl font-bold text-red-600 flex items-center gap-2">
-                            <Trash2 className="h-5 w-5" />
-                            Delete Order?
-                          </AlertDialogTitle>
-                          <AlertDialogDescription className="text-gray-600">
-                            This action cannot be undone. This will delete the
-                            order and notify all relevant parties.
-                          </AlertDialogDescription>
-                        </AlertDialogHeader>
-                        <AlertDialogFooter>
-                          <AlertDialogCancel className="rounded-md">
-                            Cancel
-                          </AlertDialogCancel>
-                          <AlertDialogAction
-                            onClick={deleteOrder}
-                            className="bg-red-600 hover:bg-red-700 rounded-md"
-                          >
-                            {deleteLoading ? (
-                              <>
-                                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                                Deleting...
-                              </>
-                            ) : (
-                              "Yes, Delete Order"
-                            )}
-                          </AlertDialogAction>
-                        </AlertDialogFooter>
-                      </AlertDialogContent>
-                    </AlertDialog>
-                    <AlertDialog>
-                      <AlertDialogTrigger asChild>
-                        <DropdownMenuItem
-                          onSelect={(e) => e.preventDefault()}
-                          className="gap-2 text-orange-600 cursor-pointer"
-                        >
-                          <XCircle className="h-4 w-4" />
-                          <span>Cancel Order</span>
-                        </DropdownMenuItem>
-                      </AlertDialogTrigger>
-                      <AlertDialogContent className="rounded-lg border-none shadow-xl">
-                        <AlertDialogHeader>
-                          <AlertDialogTitle className="text-xl font-bold text-orange-600 flex items-center gap-2">
-                            <XCircle className="h-5 w-5" />
-                            Cancel Order?
-                          </AlertDialogTitle>
-                          <AlertDialogDescription className="text-gray-600">
-                            This action cannot be undone. This will cancel the
-                            order and notify all relevant parties.
-                          </AlertDialogDescription>
-                        </AlertDialogHeader>
-                        <AlertDialogFooter>
-                          <AlertDialogCancel className="rounded-md">
-                            Cancel
-                          </AlertDialogCancel>
-                          <AlertDialogAction
-                            onClick={cancelOrder}
-                            className="bg-orange-600 hover:bg-orange-700 rounded-md"
-                          >
-                            {cancelLoading ? (
-                              <>
-                                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                                Cancelling...
-                              </>
-                            ) : (
-                              "Yes, Cancel Order"
-                            )}
-                          </AlertDialogAction>
-                        </AlertDialogFooter>
-                      </AlertDialogContent>
-                    </AlertDialog>
-                    {isVerificationTeam && !isVerified && (
-                      <DropdownMenuItem
-                        onClick={() => setShowVerifyModal(true)}
-                        className="gap-2 text-blue-600 cursor-pointer"
-                      >
-                        <CheckCircle2 className="h-4 w-4" />
-                        <span>Verify Order</span>
-                      </DropdownMenuItem>
-                    )}
-                    {isPackingTeam && !isPacked && (
-                      <DropdownMenuItem
-                        onClick={() => setShowPackModal(true)}
-                        className="gap-2 text-blue-600 cursor-pointer"
-                      >
-                        <Package className="h-4 w-4" />
-                        <span>Pack Order</span>
-                      </DropdownMenuItem>
-                    )}
-                    {isDeliveryTeam && !isDelivered && (
-                      <DropdownMenuItem
-                        onClick={() => setShowDeliverModal(true)}
-                        className="gap-2 text-blue-600 cursor-pointer"
-                      >
-                        <Truck className="h-4 w-4" />
-                        <span>Deliver Order</span>
-                      </DropdownMenuItem>
-                    )}
-                  </DropdownMenuContent>
-                </DropdownMenu>
+                    <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                    Deleting...
+                  </Button>
+                ) : (
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    className="bg-white/10 hover:bg-white/20 text-white border-none"
+                    onClick={() => deleteOrder()}
+                  >
+                    <Trash2 className="h-4 w-4 mr-2" />
+                    Delete
+                  </Button>
+                )}
+
+                {cancelLoading ? (
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    className="bg-white/10 hover:bg-white/20 text-white border-none"
+                    disabled
+                  >
+                    <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                    Canceling...
+                  </Button>
+                ) : (
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    className="bg-white/10 hover:bg-white/20 text-white border-none"
+                    onClick={() => cancelOrder()}
+                  >
+                    <X className="h-4 w-4 mr-2" />
+                    Cancel Order
+                  </Button>
+                )}
+                    {reopenLoading ? (
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    className="bg-white/10 hover:bg-white/20 text-white border-none"
+                    disabled
+                  >
+                    <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                    Reopening...
+                  </Button>
+                ) : (
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    className="bg-white/10 hover:bg-white/20 text-white border-none"
+                    onClick={() => reOpenOrder()}
+                  >
+                    <X className="h-4 w-4 mr-2" />
+                    Reopen Order
+                  </Button>
+                )}
               </div>
             </div>
           </div>

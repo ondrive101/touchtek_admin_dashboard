@@ -333,9 +333,7 @@ export async function POST(request) {
       stage.status = reqBody.data.status;
       stage.data = {
         note: reqBody.data.note,
-        deliveryDate:reqBody.data.deliveryDate || "",
       };
-  
       stage.createdBy = {
         departmentId: sessionValidation.user.department.code,
         teamId: sessionValidation.user.team.teamID,
@@ -364,6 +362,61 @@ export async function POST(request) {
         });
       }
 
+       // add next empty stage for delivery stage
+       if(reqBody.data.type === "delivery"){
+        order.status = "completed"
+
+       }
+
+      order.markModified("data");
+      await order.save();
+
+      return NextResponse.json(
+        {
+          status: "success",
+          message: "return successfully",
+        },
+        { status: StatusCodes.OK }
+      );
+    } catch (e) {
+      return NextResponse.json(
+        {
+          status: "fail",
+          message: e.message || "An error occurred...",
+        },
+        { status: StatusCodes.BAD_REQUEST }
+      );
+    }
+  }
+
+  if (reqBody.route === "deleteCancelReopenSalesOrder") {
+    try {
+      const { id, type,  } = reqBody.data;
+      // // // Validate required fields
+      if (!id || !type) {
+        return NextResponse.json(
+          { status: "fail", message: "Missing required fields" },
+          { status: StatusCodes.BAD_REQUEST }
+        );
+      }
+
+      const order = await Sales.findById(id);
+      if (!order) {
+        return NextResponse.json(
+          { status: "fail", message: "Order not found" },
+          { status: StatusCodes.NOT_FOUND }
+        );
+      }
+
+      if(type === "delete"){
+        order.status = "deleted";
+      }
+      if(type === "cancel"){
+        order.status = "rejected";
+      }
+      if(type === "reopen"){
+        order.status = "in-progress";
+      }
       order.markModified("data");
       await order.save();
 

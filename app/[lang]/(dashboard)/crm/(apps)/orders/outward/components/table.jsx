@@ -67,7 +67,7 @@ import { Badge } from "@/components/ui/badge";
 import { Icon } from "@iconify/react";
 import { cn } from "@/lib/utils";
 
-export function BasicDataTable({ orderList, session,productList }) {
+export function BasicDataTable({ orderList, session, productList }) {
   const [sorting, setSorting] = React.useState([]);
   const [columnFilters, setColumnFilters] = React.useState([]);
   const [columnVisibility, setColumnVisibility] = React.useState({});
@@ -181,14 +181,17 @@ export function BasicDataTable({ orderList, session,productList }) {
       accessorKey: "stage",
       header: () => <div className="text-center">Stage</div>,
       cell: ({ row }) => {
+        const stages = row?.original?.data?.stage || [];
+
+        const pendingStage = stages.find((stage) => stage.status === "pending");
+
+        const result = pendingStage
+          ? pendingStage.type
+          : stages.find((stage) => stage.type === "delivery")?.type;
         return (
           <div className="text-center">
             <Badge variant="soft" color="info" className=" capitalize">
-              {
-                row?.original?.data?.stage.filter(
-                  (item) => item.status === "pending"
-                )[0]?.type
-              }
+              {result}
             </Badge>
           </div>
         );
@@ -223,7 +226,11 @@ export function BasicDataTable({ orderList, session,productList }) {
       cell: ({ row }) => {
         return (
           <div className="flex gap-3  justify-center">
-            <ViewOrder order={row?.original} session={session}  productList={productList}/>
+            <ViewOrder
+              order={row?.original}
+              session={session}
+              productList={productList}
+            />
           </div>
         );
       },

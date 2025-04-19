@@ -133,7 +133,7 @@ export async function getSalesOrderList(session) {
 //ERROR CODE:106
 //ROUTE: /crm/controller/main
 //FROM: /orders
-export async function updateSalesOrderStage(data, session,revalidateRoute) {
+export async function updateSalesOrderStage(data, session) {
   try {
     //remove image field from session
     const sessionNew = {
@@ -163,6 +163,40 @@ export async function updateSalesOrderStage(data, session,revalidateRoute) {
     };
   }
 }
+
+//ERROR CODE:107
+//ROUTE: /crm/controller/main
+//FROM: /orders
+export async function deleteCancelReOpenSalesOrder(data, session) {
+  try {
+    //remove image field from session
+    const sessionNew = {
+      user: (({ image, ...rest }) => rest)(session.user),
+    };
+
+    const payload = {
+      route: "deleteCancelReopenSalesOrder",
+      data,
+      session: sessionNew,
+    };
+
+    // console.log("Payload action:", payload);
+    const response = await api.post("/crm/controller/main", payload);
+    return response.data;
+  } catch (error) {
+    console.error("Error deleting sales order:", error);
+    return {
+      status: "fail",
+      success: false,
+      message:
+        error.response.data.message ||
+        error.message ||
+        error.response.data.error ||
+        "Something went wrong! CODE:107",
+    };
+  }
+}
+
 
 
 
