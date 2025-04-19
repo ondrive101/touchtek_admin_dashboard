@@ -9,6 +9,7 @@ import {
   DialogTrigger,
   DialogDescription,
 } from "@/components/ui/dialog";
+import { revalidatePath } from "next/cache";
 import { Button } from "@/components/ui/button";
 import { toast } from "react-hot-toast";
 import { Search } from "lucide-react";
@@ -49,7 +50,10 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { updateSalesOrderStage } from "@/action/crm/controller";
+import {
+  updateSalesOrderStage,
+  revalidateCurrentPath,
+} from "@/action/crm/controller";
 import {
   Avatar,
   AvatarFallback,
@@ -58,6 +62,7 @@ import {
 } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { motion, AnimatePresence } from "framer-motion";
+import { usePathname } from "next/navigation";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -93,8 +98,8 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
-const ViewOrder = ({ order,session, productList }) => {
-  // console.log(productList);
+const ViewOrder = ({ order, session, productList }) => {
+  const pathname = usePathname();
   const [loading, setLoading] = useState(false);
   const [editMode, setEditMode] = useState(false);
   const [showAddItemModal, setShowAddItemModal] = useState(false);
@@ -122,15 +127,16 @@ const ViewOrder = ({ order,session, productList }) => {
   // Dummy user data (replace with actual user data later)
   const dummyUser = {
     departmentId: "CRM",
-    teamId: "packing", // Options: "verification", "packing", "delivery"
+    teamId: "verification", // Options: "verification", "packing", "delivery"
     employeeId: "EMP123",
     name: "John Doe",
   };
 
   // Get current user department/team from dummy data
 
-  const userTeam = dummyUser.teamId;
-
+  const userTeam = orderData.data.stage.find(
+    (stage) => stage.status === "pending"
+  )?.type;
 
   // Check if user belongs to specific teams
   const isVerificationTeam = userTeam === "verification";
@@ -317,6 +323,19 @@ const ViewOrder = ({ order,session, productList }) => {
     }, 1000);
   };
 
+  //handle modal close and reset
+  const handleModalClose = async () => {
+    setShowVerifyModal(false);
+    setShowPackModal(false);
+    setShowDeliverModal(false);
+    setVerifyNotes("");
+    setPackNotes("");
+    setDeliveryNotes("");
+    setDeliveryDate("");
+    setPackingItems([]);
+    await revalidateCurrentPath(pathname);
+  };
+
   // Handle add item to order
   const addItemToOrder = () => {
     if (selectedItems.length === 0) return;
@@ -365,10 +384,9 @@ const ViewOrder = ({ order,session, productList }) => {
       console.log(orderData);
       const payload = {
         id: orderData._id,
-        type:'verification',
-        status:'completed',
-        note:verifyNotes
-
+        type: "verification",
+        status: "completed",
+        note: verifyNotes,
       };
 
       setVerifyLoading(true);
@@ -398,98 +416,83 @@ const ViewOrder = ({ order,session, productList }) => {
         autoClose: 1000,
       });
     }
-    // setVerifyLoading(true);
-    // // Here you would typically make an API call to verify the order
-    // setTimeout(() => {
-    //   setOrderData(prev => ({
-    //     ...prev,
-    //     data: {
-    //       ...prev.data,
-    //       stage: prev.data.stage.map(stage => {
-    //         if (stage.type === "verification") {
-    //           return {
-    //             ...stage,
-    //             status: "completed",
-    //             createdBy: {
-    //               departmentId: dummyUser.departmentId,
-    //               teamId: dummyUser.teamId,
-    //               employeeId: dummyUser.employeeId
-    //             },
-    //             date: new Date().toISOString()
-    //           };
-    //         }
-    //         return stage;
-    //       })
-    //     }
-    //   }));
-    //   setVerifyLoading(false);
-    //   setShowVerifyModal(false);
-    //   toast.success("Order verified successfully");
-    // }, 1000);
   };
 
   // Handle pack order
-  const packOrder = () => {
-    setPackLoading(true);
-    // Here you would typically make an API call to pack the order
-    setTimeout(() => {
-      setOrderData((prev) => ({
-        ...prev,
-        data: {
-          ...prev.data,
-          stage: prev.data.stage.map((stage) => {
-            if (stage.type === "packing") {
-              return {
-                ...stage,
-                status: "completed",
-                createdBy: {
-                  departmentId: dummyUser.departmentId,
-                  teamId: dummyUser.teamId,
-                  employeeId: dummyUser.employeeId,
-                },
-                date: new Date().toISOString(),
-              };
-            }
-            return stage;
-          }),
-        },
-      }));
-      setPackLoading(false);
-      setShowPackModal(false);
-      toast.success("Order packed successfully");
-    }, 1000);
+  const packOrder = async () => {
+    try {
+      const payload = {
+        id: orderData._id,
+        type: "packing",
+        status: "completed",
+        note: packNotes,
+      };
+      setPackLoading(true);
+      const response = await updateSalesOrderStage(
+        payload,
+        session,
+        "/orders/outward"
+      );
+
+      if (response.status === "success") {
+        toast.success("order updated successfully", {
+          autoClose: 1000,
+        });
+
+        setPackLoading(false);
+        setShowPackModal(false);
+      }
+      if (response.status === "fail" || response.status === "error") {
+        toast.error(response.message, {
+          autoClose: 1000,
+        });
+        setVerifyLoading(false);
+      }
+    } catch (error) {
+      console.log(error);
+      toast.error(error.message, {
+        autoClose: 1000,
+      });
+    }
   };
 
   // Handle deliver order
-  const deliverOrder = () => {
-    setDeliverLoading(true);
-    // Here you would typically make an API call to deliver the order
-    setTimeout(() => {
-      setOrderData((prev) => ({
-        ...prev,
-        data: {
-          ...prev.data,
-          stage: prev.data.stage.map((stage) => {
-            if (stage.type === "delivery") {
-              return {
-                ...stage,
-                status: "completed",
-                createdBy: {
-                  departmentId: dummyUser.departmentId,
-                  teamId: dummyUser.teamId,
-                  employeeId: dummyUser.employeeId,
-                },
-                date: new Date().toISOString(),
-              };
-            }
-            return stage;
-          }),
-        },
-      }));
-      setDeliverLoading(false);
-      setShowDeliverModal(false);
-      toast.success("Order delivered successfully");
-    }, 1000);
+  const deliverOrder = async () => {
+    try {
+      const payload = {
+        id: orderData._id,
+        type: "delivery",
+        status: "completed",
+        deliveryDate: deliveryDate,
+        note: deliveryNotes,
+      };
+      setDeliverLoading(true);
+      const response = await updateSalesOrderStage(
+        payload,
+        session,
+        "/orders/outward"
+      );
+
+      if (response.status === "success") {
+        toast.success("order updated successfully", {
+          autoClose: 1000,
+        });
+
+        setDeliverLoading(false);
+        setShowDeliverModal(false);
+      }
+      if (response.status === "fail" || response.status === "error") {
+        toast.error(response.message, {
+          autoClose: 1000,
+        });
+        setVerifyLoading(false);
+      }
+    } catch (error) {
+      console.log(error);
+      toast.error(error.message, {
+        autoClose: 1000,
+      });
+    }
   };
 
   return (
@@ -1139,37 +1142,12 @@ const ViewOrder = ({ order,session, productList }) => {
                 </Badge>
               </div>
               <div className="flex gap-3">
-                {/* Role-specific action buttons */}
-                {isVerificationTeam && !isVerified && isPunched && (
-                  <Button
-                    onClick={() => setShowVerifyModal(true)}
-                    className="bg-blue-600 hover:bg-blue-700 rounded-md"
-                  >
-                    <CheckCircle2 className="mr-2 h-4 w-4" />
-                    Verify Order
-                  </Button>
-                )}
-                {isPackingTeam && !isPacked && isVerified && (
-                  <Button
-                    onClick={() => setShowPackModal(true)}
-                    className="bg-purple-600 hover:bg-purple-700 rounded-md text-white"
-                  >
-                    <Package className="mr-2 h-4 w-4" />
-                    Pack Order
-                  </Button>
-                )}
-                {isDeliveryTeam && !isDelivered && isPacked && (
-                  <Button
-                    onClick={() => setShowDeliverModal(true)}
-                    className="bg-green-600 hover:bg-green-700 rounded-md text-white"
-                  >
-                    <Truck className="mr-2 h-4 w-4" />
-                    Deliver Order
-                  </Button>
-                )}
-
                 <DialogClose asChild>
-                  <Button variant="outline" className="rounded-md">
+                  <Button
+                    variant="outline"
+                    className="rounded-md"
+                    onClick={handleModalClose}
+                  >
                     <X className="h-4 w-4 mr-2" />
                     Close
                   </Button>
@@ -1689,7 +1667,7 @@ const ViewOrder = ({ order,session, productList }) => {
 
       {/* Deliver Order Modal */}
       <Dialog open={showDeliverModal} onOpenChange={setShowDeliverModal}>
-        <DialogContent className="max-w-xl">
+        <DialogContent size="lg">
           <DialogHeader>
             <DialogTitle className="text-xl font-bold flex items-center gap-2">
               <Truck className="h-5 w-5 text-green-600" />
@@ -1700,96 +1678,101 @@ const ViewOrder = ({ order,session, productList }) => {
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-6">
-            {/* Delivery Information */}
-            <div className="border rounded-lg overflow-hidden">
-              <div className="bg-green-50 p-3 border-b">
-                <h3 className="font-medium">Delivery Information</h3>
-              </div>
-              <div className="p-4 space-y-4">
-                <div>
-                  <Label htmlFor="deliveryDate" className="text-sm font-medium">
-                    Delivery Date
-                  </Label>
-                  <Input
-                    id="deliveryDate"
-                    type="date"
-                    value={deliveryDate}
-                    onChange={(e) => setDeliveryDate(e.target.value)}
-                    className="mt-1"
-                    required
-                  />
+            <ScrollArea className="h-[360px]">
+              {/* Delivery Information */}
+              <div className="border rounded-lg overflow-hidden">
+                <div className="bg-green-50 p-3 border-b">
+                  <h3 className="font-medium">Delivery Information</h3>
                 </div>
+                <div className="p-4 space-y-4">
+                  <div>
+                    <Label
+                      htmlFor="deliveryDate"
+                      className="text-sm font-medium"
+                    >
+                      Delivery Date
+                    </Label>
+                    <Input
+                      id="deliveryDate"
+                      type="date"
+                      value={deliveryDate}
+                      onChange={(e) => setDeliveryDate(e.target.value)}
+                      className="mt-1"
+                      required
+                    />
+                  </div>
 
-                <div>
-                  <Label className="text-sm font-medium">
-                    Delivery Address
-                  </Label>
-                  <div className="mt-1 p-3 bg-gray-50 rounded-md">
-                    <p className="font-medium">
-                      {orderData.data.customer.name}
-                    </p>
-                    <p className="text-sm text-gray-700 mt-1">
-                      {orderData.data.customer.address}
-                    </p>
-                    <p className="text-sm text-gray-700 mt-1">
-                      {orderData.data.customer.contactNumber}
-                    </p>
+                  <div>
+                    <Label className="text-sm font-medium">
+                      Delivery Address
+                    </Label>
+                    <div className="mt-1 p-3 bg-gray-50 rounded-md">
+                      <p className="font-medium">
+                        {orderData.data.customer.name}
+                      </p>
+                      <p className="text-sm text-gray-700 mt-1">
+                        {orderData.data.customer.address}
+                      </p>
+                      <p className="text-sm text-gray-700 mt-1">
+                        {orderData.data.customer.contactNumber}
+                      </p>
+                    </div>
                   </div>
-                </div>
 
-                <div>
-                  <Label
-                    htmlFor="deliveryNotes"
-                    className="text-sm font-medium"
-                  >
-                    Delivery Notes
-                  </Label>
-                  <Textarea
-                    id="deliveryNotes"
-                    placeholder="Add any notes regarding the delivery process"
-                    value={deliveryNotes}
-                    onChange={(e) => setDeliveryNotes(e.target.value)}
-                    className="mt-1"
-                  />
+                  <div>
+                    <Label
+                      htmlFor="deliveryNotes"
+                      className="text-sm font-medium"
+                    >
+                      Delivery Notes
+                    </Label>
+                    <Textarea
+                      id="deliveryNotes"
+                      placeholder="Add any notes regarding the delivery process"
+                      value={deliveryNotes}
+                      onChange={(e) => setDeliveryNotes(e.target.value)}
+                      className="mt-1"
+                    />
+                  </div>
                 </div>
               </div>
-            </div>
 
-            {/* Order Summary */}
-            <div className="border rounded-lg overflow-hidden">
-              <div className="bg-green-50 p-3 border-b">
-                <h3 className="font-medium">Order Summary</h3>
-              </div>
-              <div className="p-4">
-                <div className="space-y-2">
-                  <div className="flex justify-between">
-                    <span className="text-gray-600">Total Items:</span>
-                    <span className="font-medium">
-                      {orderData.data.items.length} items
-                    </span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span className="text-gray-600">Payment Method:</span>
-                    <span className="font-medium">
-                      {orderData.data.payment}
-                    </span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span className="text-gray-600">Order Type:</span>
-                    <span className="font-medium">
-                      {orderData.data.orderType}
-                    </span>
-                  </div>
-                  <div className="flex justify-between border-t pt-2 mt-2">
-                    <span className="font-medium">Total Amount:</span>
-                    <span className="font-bold text-green-700">
-                      {orderData.data.financialSummary.currency}{" "}
-                      {orderData.data.financialSummary.grandTotal}
-                    </span>
+              {/* Order Summary */}
+              <div className="border rounded-lg overflow-hidden">
+                <div className="bg-green-50 p-3 border-b">
+                  <h3 className="font-medium">Order Summary</h3>
+                </div>
+                <div className="p-4">
+                  <div className="space-y-2">
+                    <div className="flex justify-between">
+                      <span className="text-gray-600">Total Items:</span>
+                      <span className="font-medium">
+                        {orderData.data.items.length} items
+                      </span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-gray-600">Payment Method:</span>
+                      <span className="font-medium">
+                        {orderData.data.payment}
+                      </span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-gray-600">Order Type:</span>
+                      <span className="font-medium">
+                        {orderData.data.orderType}
+                      </span>
+                    </div>
+                    <div className="flex justify-between border-t pt-2 mt-2">
+                      <span className="font-medium">Total Amount:</span>
+                      <span className="font-bold text-green-700">
+                        {orderData.data.financialSummary.currency}{" "}
+                        {orderData.data.financialSummary.grandTotal}
+                      </span>
+                    </div>
                   </div>
                 </div>
               </div>
-            </div>
+            </ScrollArea>
           </div>
           <DialogFooter className="mt-6">
             <Button

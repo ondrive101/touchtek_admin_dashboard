@@ -2,6 +2,10 @@
 import { revalidatePath } from "next/cache";
 import { api } from "@/config/axios.config";
 
+export async function revalidateCurrentPath(path) {
+  revalidatePath(path);
+}
+
 
 
 

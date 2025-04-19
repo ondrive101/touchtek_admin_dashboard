@@ -333,7 +333,9 @@ export async function POST(request) {
       stage.status = reqBody.data.status;
       stage.data = {
         note: reqBody.data.note,
+        deliveryDate:reqBody.data.deliveryDate || "",
       };
+  
       stage.createdBy = {
         departmentId: sessionValidation.user.department.code,
         teamId: sessionValidation.user.team.teamID,
