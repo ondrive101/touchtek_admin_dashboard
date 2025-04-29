@@ -37,3 +37,24 @@ Check out our [Next.js deployment documentation](https://nextjs.org/docs/deploym
 
 
 inventory->stockroute.js->getProductBy_Id
+
+
+
+
+crm teams******
+
+punching
+verification
+packing
+delivery
+return and replacement
+
+
+sales order stages******
+
+punched
+verification
+packing
+delivery
+
+

@@ -24,6 +24,13 @@ import CreateReturnOrderModal from "./modalContents/createReturnOrder";
 
 const Main = ({ session,customerList ,productList,orderList}) => {
   const [showData, setShowData] = useState(true);
+  console.log('session', session)
+
+  // Check if user belongs to specific teams
+  const isReturnAndReplacementTeam = session?.user?.team === "return and replacement" && session?.user?.department === 'crm';
+  const isPunchingTeam = session?.user?.team === "punching" && session?.user?.department === 'crm';
+  const isAdminTeam = session?.user?.team === "admin" && session?.user?.department === 'crm';
+  
 
 
   return (
@@ -33,8 +40,16 @@ const Main = ({ session,customerList ,productList,orderList}) => {
           Orders Summary
         </div>
         <div className="flex items-center space-x-4">
-        <CreateOrderModal session={session} customerList={customerList} productList={productList}/>
-        <CreateReturnOrderModal session={session} customerList={customerList} salesOrderList={orderList} productList={productList}/>
+          {isPunchingTeam || isAdminTeam && (
+            <CreateOrderModal session={session} customerList={customerList} productList={productList} salesOrderList={orderList}/>
+          )}
+        
+       
+          
+
+        {isReturnAndReplacementTeam || isAdminTeam && (
+          <CreateReturnOrderModal session={session} customerList={customerList} salesOrderList={orderList} productList={productList}/>
+        )}
 
           <div className="flex items-center space-x-2">
             <span className="text-sm text-gray-600">

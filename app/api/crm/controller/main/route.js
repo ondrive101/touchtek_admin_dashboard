@@ -322,7 +322,9 @@ export async function POST(request) {
         );
       }
 
-      const stage = order.data.stage.find((stage) => stage.type === reqBody.data.type);
+      const stage = order.data.stage.find(
+        (stage) => stage.type === reqBody.data.type
+      );
       if (!stage) {
         return NextResponse.json(
           { status: "fail", message: "Stage not found" },
@@ -341,10 +343,8 @@ export async function POST(request) {
       };
       stage.date = new Date();
 
-
-
       // add next empty stage for packing stage
-      if(reqBody.data.type === "verification"){
+      if (reqBody.data.type === "verification") {
         order.data.stage.push({
           type: "packing",
           status: "pending",
@@ -353,7 +353,7 @@ export async function POST(request) {
         });
       }
       // add next empty stage for delivery stage
-      if(reqBody.data.type === "packing"){
+      if (reqBody.data.type === "packing") {
         order.data.stage.push({
           type: "delivery",
           status: "pending",
@@ -362,11 +362,10 @@ export async function POST(request) {
         });
       }
 
-       // add next empty stage for delivery stage
-       if(reqBody.data.type === "delivery"){
-        order.status = "completed"
-
-       }
+      // add next empty stage for delivery stage
+      if (reqBody.data.type === "delivery") {
+        order.status = "completed";
+      }
 
       order.markModified("data");
       await order.save();
@@ -391,7 +390,7 @@ export async function POST(request) {
 
   if (reqBody.route === "deleteCancelReopenSalesOrder") {
     try {
-      const { id, type,  } = reqBody.data;
+      const { id, type } = reqBody.data;
       // // // Validate required fields
       if (!id || !type) {
         return NextResponse.json(
@@ -408,14 +407,31 @@ export async function POST(request) {
         );
       }
 
-      if(type === "delete"){
+      if (type === "delete") {
         order.status = "deleted";
       }
-      if(type === "cancel"){
+      if (type === "cancel") {
         order.status = "rejected";
       }
-      if(type === "reopen"){
+      if (type === "reopen") {
         order.status = "in-progress";
+
+        const stage = order.data.stage.find(
+          (stage) => stage.type === "delivery"
+        );
+        if (!stage) {
+          return NextResponse.json(
+            { status: "fail", message: "Stage not found" },
+            { status: StatusCodes.NOT_FOUND }
+          );
+        }
+
+        //again set back to delivery stage
+        stage.type = "delivery";
+        stage.status = "pending";
+        stage.createdBy = "";
+        stage.date = "";
+        delete stage.data;
       }
       order.markModified("data");
       await order.save();

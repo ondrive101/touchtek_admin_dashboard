@@ -1,7 +1,14 @@
 import BreadCrumbs from "./bread-crumbs";
-import Dummy from "./components/dummy";
+import { getCustomerList,getProductList,getSalesOrderList } from "@/action/crm/controller";
+import Main from "./components/main";
+import { getServerSession } from "next-auth";
+import { authOptions } from "@/lib/auth";
 
-const DummyPage = async () => {
+const DashboardPage = async () => {
+
+  const session = await getServerSession(authOptions)
+  const salesOrderList = await getSalesOrderList(session)
+  console.log(salesOrderList)
   return (
     <>
       <div className="flex flex-wrap mb-7">
@@ -12,9 +19,9 @@ const DummyPage = async () => {
           <BreadCrumbs />
         </div>
       </div>
-      <Dummy/>
+      <Main salesOrderList={salesOrderList?.data}/>
     </>
   );
 };
 
-export default DummyPage;
+export default DashboardPage;

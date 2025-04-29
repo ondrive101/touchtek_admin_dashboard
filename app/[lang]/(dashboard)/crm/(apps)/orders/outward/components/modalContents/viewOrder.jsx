@@ -103,10 +103,17 @@ const ViewOrder = ({ order, session, productList }) => {
   const [packingItems, setPackingItems] = useState([]);
 
   // Check if user belongs to specific teams
-  const isPunchingTeam = session?.user?.team === "punching";
-  const isVerificationTeam = session?.user?.team === "verification";
-  const isPackingTeam = session?.user?.team === "packing";
-  const isDeliveryTeam = session?.user?.team === "delivery";
+  const isPunchingTeam =
+    session?.user?.team === "punching" && session?.user?.department === "crm";
+  const isVerificationTeam =
+    session?.user?.team === "verification" &&
+    session?.user?.department === "crm";
+  const isPackingTeam =
+    session?.user?.team === "packing" && session?.user?.department === "crm";
+  const isDeliveryTeam =
+    session?.user?.team === "delivery" && session?.user?.department === "crm";
+  const isAdminTeam =
+    session?.user?.team === "admin" && session?.user?.department === "crm";
 
   // Check order stage status
   const isPunched =
@@ -506,43 +513,41 @@ const ViewOrder = ({ order, session, productList }) => {
       });
     }
   };
-    // Handle reopen order
-const reOpenOrder = async () => {
-      try {
-        const payload = {
-          id: orderData._id,
-          type: "reopen",
-        };
-        setReopenLoading(true);
-        const response = await deleteCancelReOpenSalesOrder(
-          payload,
-          session,
-          "/orders/outward"
-        );
-  
-        if (response.status === "success") {
-          toast.success("order re-opened successfully", {
-            autoClose: 1000,
-          });
-  
-          setReopenLoading(false);
-          await revalidateCurrentPath(pathname);
-        }
-        if (response.status === "fail" || response.status === "error") {
-          toast.error(response.message, {
-            autoClose: 1000,
-          });
-          setReopenLoading(false);
-        }
-      } catch (error) {
-        console.log(error);
-        toast.error(error.message, {
+  // Handle reopen order
+  const reOpenOrder = async () => {
+    try {
+      const payload = {
+        id: orderData._id,
+        type: "reopen",
+      };
+      setReopenLoading(true);
+      const response = await deleteCancelReOpenSalesOrder(
+        payload,
+        session,
+        "/orders/outward"
+      );
+
+      if (response.status === "success") {
+        toast.success("order re-opened successfully", {
           autoClose: 1000,
         });
-      }
-    };
 
-  
+        setReopenLoading(false);
+        await revalidateCurrentPath(pathname);
+      }
+      if (response.status === "fail" || response.status === "error") {
+        toast.error(response.message, {
+          autoClose: 1000,
+        });
+        setReopenLoading(false);
+      }
+    } catch (error) {
+      console.log(error);
+      toast.error(error.message, {
+        autoClose: 1000,
+      });
+    }
+  };
 
   return (
     <Dialog>
@@ -559,7 +564,7 @@ const reOpenOrder = async () => {
               <div>
                 <h2 className="text-2xl font-bold flex items-center gap-2">
                   Order #{orderData.orderCode}
-                  {getStatusBadge(orderData.status)}m
+                  {getStatusBadge(orderData.status)}
                 </h2>
                 <p className="mt-1 text-blue-100 flex items-center">
                   <Clock className="h-4 w-4 mr-1" />
@@ -568,51 +573,58 @@ const reOpenOrder = async () => {
               </div>
               <div className="flex gap-3 mr-6">
                 {/* Role-specific action buttons */}
-                {isVerificationTeam && !isVerified && isPunched && (
+                {isVerificationTeam ||
+                  (isAdminTeam && !isVerified && isPunched && (
+                    <Button
+                      onClick={() => setShowVerifyModal(true)}
+                      variant="secondary"
+                      size="sm"
+                      className="bg-white/10 hover:bg-white/20 text-white border-none"
+                    >
+                      <CheckCircle2 className="mr-2 h-4 w-4" />
+                      Verify Order
+                    </Button>
+                  ))}
+                {isPackingTeam ||
+                  (isAdminTeam && !isPacked && isVerified && (
+                    <Button
+                      onClick={() => setShowPackModal(true)}
+                      variant="secondary"
+                      size="sm"
+                      className="bg-white/10 hover:bg-white/20 text-white border-none"
+                    >
+                      <Package className="mr-2 h-4 w-4" />
+                      Pack Order
+                    </Button>
+                  ))}
+                {isDeliveryTeam ||
+                  (isAdminTeam && !isDelivered && isPacked && (
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      className="bg-white/10 hover:bg-white/20 text-white border-none"
+                      onClick={() => setShowDeliverModal(true)}
+                    >
+                      <Truck className="mr-2 h-4 w-4" />
+                      Deliver Order
+                    </Button>
+                  ))}
+
+                {order.status === "in-progress" ? (
                   <Button
-                    onClick={() => setShowVerifyModal(true)}
                     variant="secondary"
                     size="sm"
                     className="bg-white/10 hover:bg-white/20 text-white border-none"
+                    onClick={() => setEditMode(!editMode)}
                   >
-                    <CheckCircle2 className="mr-2 h-4 w-4" />
-                    Verify Order
+                    <Edit className="h-4 w-4 mr-2" />
+                    {editMode ? "Cancel Edit" : "Edit Order"}
                   </Button>
-                )}
-                {isPackingTeam && !isPacked && isVerified && (
-                  <Button
-                    onClick={() => setShowPackModal(true)}
-                    variant="secondary"
-                    size="sm"
-                    className="bg-white/10 hover:bg-white/20 text-white border-none"
-                  >
-                    <Package className="mr-2 h-4 w-4" />
-                    Pack Order
-                  </Button>
-                )}
-                {isDeliveryTeam && !isDelivered && isPacked && (
-                  <Button
-                    variant="secondary"
-                    size="sm"
-                    className="bg-white/10 hover:bg-white/20 text-white border-none"
-                    onClick={() => setShowDeliverModal(true)}
-                  >
-                    <Truck className="mr-2 h-4 w-4" />
-                    Deliver Order
-                  </Button>
+                ) : (
+                  ""
                 )}
 
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  className="bg-white/10 hover:bg-white/20 text-white border-none"
-                  onClick={() => setEditMode(!editMode)}
-                >
-                  <Edit className="h-4 w-4 mr-2" />
-                  {editMode ? "Cancel Edit" : "Edit Order"}
-                </Button>
-
-                {deleteLoading ? (
+                {/* {deleteLoading ? (
                   <Button
                     variant="secondary"
                     size="sm"
@@ -632,7 +644,7 @@ const reOpenOrder = async () => {
                     <Trash2 className="h-4 w-4 mr-2" />
                     Delete
                   </Button>
-                )}
+                )} */}
 
                 {cancelLoading ? (
                   <Button
@@ -644,7 +656,7 @@ const reOpenOrder = async () => {
                     <Loader2 className="h-4 w-4 mr-2 animate-spin" />
                     Canceling...
                   </Button>
-                ) : (
+                ) : order.status === "in-progress" ? (
                   <Button
                     variant="secondary"
                     size="sm"
@@ -654,8 +666,10 @@ const reOpenOrder = async () => {
                     <X className="h-4 w-4 mr-2" />
                     Cancel Order
                   </Button>
+                ) : (
+                  ""
                 )}
-                    {reopenLoading ? (
+                {reopenLoading ? (
                   <Button
                     variant="secondary"
                     size="sm"
@@ -665,7 +679,8 @@ const reOpenOrder = async () => {
                     <Loader2 className="h-4 w-4 mr-2 animate-spin" />
                     Reopening...
                   </Button>
-                ) : (
+                ) : order.status === "rejected" ||
+                  order.status === "completed" ? (
                   <Button
                     variant="secondary"
                     size="sm"
@@ -675,6 +690,8 @@ const reOpenOrder = async () => {
                     <X className="h-4 w-4 mr-2" />
                     Reopen Order
                   </Button>
+                ) : (
+                  ""
                 )}
               </div>
             </div>
