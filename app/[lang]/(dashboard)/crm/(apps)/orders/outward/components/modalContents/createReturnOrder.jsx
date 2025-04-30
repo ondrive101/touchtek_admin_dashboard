@@ -40,7 +40,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { createReturnOrder } from "@/action/crm/controller";
+import {createSalesReturnOrder } from "@/action/crm/controller";
 
 const paymentTypes = ["Cash", "Credit Card", "Bank Transfer"];
 const orderTypes = ["Standard", "Urgent", "Scheduled"];
@@ -384,21 +384,8 @@ const CreateReturnOrder = ({ session, customerList, productList,salesOrderList }
         });
         return;
       }
-      if (!formData.orderStatus) {
-        toast.error("Order Status is required", {
-          autoClose: 1000,
-        });
-        return;
-      }
- 
-      if (!formData.orderType) {
+       if (!formData.orderType) {
         toast.error("Order Type is required", {
-          autoClose: 1000,
-        });
-        return;
-      }
-      if (!formData.returnDate) {
-        toast.error("Return Date is required", {
           autoClose: 1000,
         });
         return;
@@ -415,8 +402,6 @@ const CreateReturnOrder = ({ session, customerList, productList,salesOrderList }
 
       // Prepare return items data
       const returnItemsData = returnItems.map((item) => {
-        const itemTotal = (item.quantity || 1) * (item.ratePerUnit || 0);
-        
         return {
           itemId: item._id,
           productName: item.productName,
@@ -441,11 +426,8 @@ const CreateReturnOrder = ({ session, customerList, productList,salesOrderList }
       // Create the comprehensive return order object
       const returnOrderData = {
         // Order metadata
-        returnDate: formData.returnDate,
-        orderStatus: formData.orderStatus,
         orderType: formData.orderType,
-        returnNote: formData.returnNote,
-        createdAt: new Date().toISOString(),
+        orderNote: formData.returnNote,
         
         // Customer information
         customer: {
@@ -468,31 +450,24 @@ const CreateReturnOrder = ({ session, customerList, productList,salesOrderList }
           grandTotal: grandTotal,
           currency: "INR"
         },
-        
-        // Related orders
-        relatedOrders: customerOrders.map(order => ({
-          orderId: order._id,
-          orderCode: order.orderCode,
-          orderDate: order.createdAt
-        }))
       };
 
       console.log(returnOrderData);
-      // const response = await createReturnOrder(returnOrderData, session);
+      const response = await createSalesReturnOrder(returnOrderData, session, "/orders/outward");
 
-      // if (response.status === "success") {
-      //   toast.success("Return order created successfully", {
-      //     autoClose: 1000,
-      //   });
-      //   resetForm();
-      //   setShowModal(false);
-      // }
-      // if (response.status === "fail") {
-      //   toast.error(response.message, {
-      //     autoClose: 1000,
-      //   });
-      //   setLoading(false);
-      // }
+      if (response.status === "success") {
+        toast.success("Return order created successfully", {
+          autoClose: 1000,
+        });
+        resetForm();
+        setShowModal(false);
+      }
+      if (response.status === "fail") {
+        toast.error(response.message, {
+          autoClose: 1000,
+        });
+        setLoading(false);
+      }
 
 
       
@@ -911,24 +886,6 @@ const CreateReturnOrder = ({ session, customerList, productList,salesOrderList }
                         <div className="flex justify-between items-center">
                           <span className="text-gray-600">Total Items:</span>
                           <span className="font-medium">{returnItems.length}</span>
-                        </div>
-                        <div className="flex justify-between items-center">
-                          <span className="text-gray-600">Subtotal:</span>
-                          <span className="font-medium">
-                            ₹{returnItems.reduce((sum, item) => sum + ((item.quantity || 1) * (item.ratePerUnit || 0)), 0).toLocaleString()}
-                          </span>
-                        </div>
-                        
-
-                        
-                        <div className="flex justify-between items-center border-t border-gray-300 pt-2 mt-2">
-                          <span className="text-gray-700 font-medium">Total Amount:</span>
-                          <span className="text-lg font-semibold text-blue-600">
-                            ₹{returnItems.reduce((sum, item) => {
-                              const itemTotal = (item.quantity || 1) * (item.ratePerUnit || 0);
-                              return sum + itemTotal;
-                            }, 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                          </span>
                         </div>
                       </div>
                     </div>

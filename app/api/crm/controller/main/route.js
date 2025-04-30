@@ -268,7 +268,6 @@ export async function POST(request) {
     }
   }
 
-  // --orders
   if (reqBody.route === "getSalesOrderList") {
     // console.log("Fetching purchase order list...");
     try {
@@ -435,6 +434,95 @@ export async function POST(request) {
       }
       order.markModified("data");
       await order.save();
+
+      return NextResponse.json(
+        {
+          status: "success",
+          message: "return successfully",
+        },
+        { status: StatusCodes.OK }
+      );
+    } catch (e) {
+      return NextResponse.json(
+        {
+          status: "fail",
+          message: e.message || "An error occurred...",
+        },
+        { status: StatusCodes.BAD_REQUEST }
+      );
+    }
+  }
+
+  if (reqBody.route === "createSalesReturnOrder") {
+    try {
+      const { customer, items, financialSummary,orderType,orderNote } = reqBody.data;
+      // Validate required fields
+      if (!customer || !items || !financialSummary || !orderType || !orderNote) {
+        return NextResponse.json(
+          { status: "fail", message: "Missing required fields" },
+          { status: StatusCodes.BAD_REQUEST }
+        );
+      }
+
+      // Step 4: Set department series
+      const isFirstDocument = (await Sales.countDocuments()) === 0;
+      const series = await Series.findOne();
+      const salesSeries = isFirstDocument ? 1 : (series.sales || 0) + 1;
+
+      // create object to upload
+      const obj = {
+        type: "sales-return",
+        data: {
+          ...reqBody.data,
+          stage: [
+            {
+              type: "punched",
+              status: "completed",
+              data: {
+                note: "order punched",
+              },
+              createdBy: {
+                departmentId: sessionValidation.user.department.code,
+                teamId: sessionValidation.user.team.teamID,
+                employeeId: sessionValidation.user.employeeCode,
+              },
+              date: new Date(),
+            },
+            {
+              type: "verification",
+              status: "pending",
+              createdBy: "",
+              date: "",
+            },
+          ],
+        },
+        orderCode: generatCode(3, 3),
+        orderSeries: salesSeries,
+        createdByDepartment: {
+          departmentId: sessionValidation.user.department.code,
+          teamId: sessionValidation.user.team.teamID,
+          employeeId: sessionValidation.user.employeeCode,
+        },
+        status: "in-progress",
+        approvals: {
+          initial: {
+            status: "pending",
+            approvedBy: "",
+            approvedAt: "",
+          },
+        },
+      };
+
+      // // create product series or update
+      await Series.updateOne({}, { $set: { sales: salesSeries } });
+      const order = await Sales.create(obj);
+
+      if (!order) {
+        return NextResponse.json(
+          { status: "fail", message: "unable to create new sales order" },
+          { status: StatusCodes.BAD_REQUEST }
+        );
+      }
 
       return NextResponse.json(
         {

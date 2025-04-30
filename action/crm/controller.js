@@ -200,6 +200,43 @@ export async function deleteCancelReOpenSalesOrder(data, session) {
 
 
 
+//ERROR CODE:108
+//ROUTE: /crm/controller/main
+//FROM: /orders
+export async function createSalesReturnOrder(data, session,revalidateRoute) {
+  try {
+    //remove image field from session
+    const sessionNew = {
+      user: (({ image, ...rest }) => rest)(session.user),
+    };
+
+    const payload = {
+      route: "createSalesReturnOrder",
+      data,
+      session: sessionNew,
+    };
+
+    // console.log("Payload action:", payload);
+    const response = await api.post("/crm/controller/main", payload);
+    revalidatePath(revalidateRoute);
+    return response.data;
+  } catch (error) {
+    console.error("Error creating sales return order:", error);
+    return {
+      status: "fail",
+      success: false,
+      message:
+        error.response.data.message ||
+        error.message ||
+        error.response.data.error ||
+        "Something went wrong! CODE:108",
+    };
+  }
+}
+
+
+
+
 
 
 
