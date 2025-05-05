@@ -42,6 +42,7 @@ import { ModalComponent } from "@/components/ui/modalBox";
 import { Button } from "@/components/ui/button";
 import DeleteConfirmationDialog from "@/components/delete-confirmation-dialog";
 import ViewOrder from "./modalContents/viewOrder";
+import ViewReturnOrder from "./modalContents/viewReturnOrder";
 
 import {
   DropdownMenu,
@@ -178,6 +179,28 @@ export function BasicDataTable({ orderList, session, productList }) {
     },
 
     {
+      accessorKey: "type",
+      header: () => <div className="text-center">Type</div>,
+      cell: ({ row }) => {
+        return (
+          <div className="text-center">
+          <Badge
+                variant="outline"
+                color={
+        
+                  (row.getValue("type") === "sales" && "success") ||
+                  (row.getValue("type") === "sales-return" && "warning")
+                }
+                className=" capitalize"
+              >
+                {row.getValue("type")}
+              </Badge>
+          </div>
+        );
+      },
+    },
+
+    {
       accessorKey: "stage",
       header: () => <div className="text-center">Stage</div>,
       cell: ({ row }) => {
@@ -226,11 +249,22 @@ export function BasicDataTable({ orderList, session, productList }) {
       cell: ({ row }) => {
         return (
           <div className="flex gap-3  justify-center">
+
+
+            {row.getValue("type") === "sales" && (
             <ViewOrder
               order={row?.original}
               session={session}
               productList={productList}
             />
+            )}
+            {row.getValue("type") === "sales-return" && (
+            <ViewReturnOrder
+              order={row?.original}
+              session={session}
+              productList={productList}
+            />
+            )}
           </div>
         );
       },
