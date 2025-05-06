@@ -203,6 +203,27 @@ export async function POST(request) {
         data: {
           ...reqBody.data,
           previousReceipts: [],
+          stage: [
+            {
+              type: "punched",
+              status: "completed",
+              data: {
+                note: "order punched",
+              },
+              createdBy: {
+                departmentId: sessionValidation.user.department.code,
+                teamId: sessionValidation.user.team.teamID,
+                employeeId: sessionValidation.user.employeeCode,
+              },
+              date: new Date(),
+            },
+            {
+              type: "verification",
+              status: "pending",
+              createdBy: "",
+              date: "",
+            },
+          ],
         },
         orderCode: generatCode(3, 3),
         orderSeries: purchaseSeries,
@@ -306,22 +327,21 @@ export async function POST(request) {
         );
       }
 
-      await order.deleteOne();
-
+      
       //update product with quantity received and remove history
       for (const receipt of order.data.previousReceipts) {
         for (const item of receipt.items) {
           const product = await Product.findOne({
             productCode: item.productCode,
           });
-
+          
           if (product) {
             // create a object contains order details and update quantity, price, rate
             const baseData = product.data.find((data) => data.type === "base");
             if (baseData) {
               baseData.quantity -= Number(item.receivedQuantity);
               baseData.amount -=
-                Number(item.receivedQuantity) * Number(item.ratePerUnit);
+              Number(item.receivedQuantity) * Number(item.ratePerUnit);
               baseData.rate = baseData.amount / baseData.quantity || 0;
               baseData.history = baseData.history.filter(
                 (history) => history.orderId !== order._id.toString()
@@ -333,6 +353,7 @@ export async function POST(request) {
           }
         }
       }
+      await order.deleteOne();
 
       return NextResponse.json(
         {
@@ -404,7 +425,7 @@ export async function POST(request) {
               Number(item.receivedQuantity) * Number(item.ratePerUnit);
             baseData.rate = baseData.amount / baseData.quantity || 0;
             baseData.history = baseData.history.filter(
-              (history) => history.receiptID !== receipt.receiptID
+              (history) => history.data.receiptID !== receipt.receiptID
             );
           }
 
@@ -466,11 +487,35 @@ export async function POST(request) {
       }
       if (receiptSummary.overallPercentComplete === 100) {
         order.status = "completed";
+
+
+           const stage = order.data.stage.find(
+                (stage) => stage.type === "verification"
+              );
+              if (!stage) {
+                return NextResponse.json(
+                  { status: "fail", message: "Stage not found" },
+                  { status: StatusCodes.NOT_FOUND }
+                );
+              }
+
+              stage.status = "completed";
+              stage.data = {
+                note: "order verified",
+              };
+              stage.createdBy = {
+                departmentId: sessionValidation.user.department.code,
+                teamId: sessionValidation.user.team.teamID,
+                employeeId: sessionValidation.user.employeeCode,
+              };
+              stage.date = new Date();
+
       }
 
       // puss the object in order.data
       order.data.previousReceipts.push(receiptObj);
       order.markModified("data.previousReceipts");
+      order.markModified("data.stage");
       await order.save();
 
       //update product with quantity received
@@ -490,7 +535,9 @@ export async function POST(request) {
             baseData.history.push({
               type: order.type,
               orderId: order._id.toString(),
-              receiptID: receiptObj.receiptID,
+              data: {
+                receiptID: receiptObj.receiptID,
+              },
               effect: "+", // Purchase increases stock
               effectQuantity: Number(item.receivedQuantity),
               effectAmount:
@@ -506,7 +553,9 @@ export async function POST(request) {
                 {
                   type: order.type,
                   orderId: order._id.toString(),
-                  receiptID: receiptObj.receiptID,
+                  data: {
+                    receiptID: receiptObj.receiptID,
+                  },
                   effect: "+", // Purchase increases stock
                   effectQuantity: Number(item.receivedQuantity),
                   effectAmount:

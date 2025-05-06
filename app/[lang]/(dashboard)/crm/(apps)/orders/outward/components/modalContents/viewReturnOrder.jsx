@@ -77,6 +77,7 @@ import {
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 const ViewOrder = ({ order, session, productList }) => {
+  console.log(order)
   const pathname = usePathname();
   const [loading, setLoading] = useState(false);
   const [cancelLoading, setCancelLoading] = useState(false);
