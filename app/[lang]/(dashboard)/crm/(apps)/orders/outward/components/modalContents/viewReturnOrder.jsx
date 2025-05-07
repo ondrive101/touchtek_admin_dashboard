@@ -12,7 +12,7 @@ import {
 import { revalidatePath } from "next/cache";
 import { Button } from "@/components/ui/button";
 import { toast } from "react-hot-toast";
-import { Search } from "lucide-react";
+import { Search, SearchX } from "lucide-react";
 import {
   Loader2,
   Heart,
@@ -20,6 +20,12 @@ import {
   CheckCircle2,
   Clock,
   XCircle,
+  PauseCircle,
+  PlayCircle,
+  ArrowLeftRight,
+  BoxSelect,
+  Truck,
+  PackageCheck,
 } from "lucide-react";
 import {
   Plus,
@@ -35,7 +41,9 @@ import {
   MoreVertical,
   ChevronDown,
   ChevronRight,
-  Truck,
+  Truck as TruckIcon,
+  Clipboard,
+  RefreshCw,
 } from "lucide-react";
 import { Icon } from "@iconify/react";
 import { Input } from "@/components/ui/input";
@@ -77,12 +85,12 @@ import {
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 const ViewOrder = ({ order, session, productList }) => {
-  console.log(order)
   const pathname = usePathname();
   const [loading, setLoading] = useState(false);
   const [cancelLoading, setCancelLoading] = useState(false);
   const [deleteLoading, setDeleteLoading] = useState(false);
   const [reopenLoading, setReopenLoading] = useState(false);
+  const [holdLoading, setHoldLoading] = useState(false);
   const [editMode, setEditMode] = useState(false);
   const [showAddItemModal, setShowAddItemModal] = useState(false);
 
@@ -90,17 +98,29 @@ const ViewOrder = ({ order, session, productList }) => {
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedItems, setSelectedItems] = useState([]);
 
+  // Return order specific states
+  const [returnReasons] = useState([
+    "Defective", "Wrong Item", "Not as Described", "Damaged", "Changed Mind", "Other"
+  ]);
+  const [returnActions] = useState([
+    "Replace", "Refund", "Repair", "Store Credit"
+  ]);
+  
   // Role-specific modal states
   const [showVerifyModal, setShowVerifyModal] = useState(false);
   const [showPackModal, setShowPackModal] = useState(false);
   const [showDeliverModal, setShowDeliverModal] = useState(false);
+  const [showPickupModal, setShowPickupModal] = useState(false);
   const [verifyLoading, setVerifyLoading] = useState(false);
   const [packLoading, setPackLoading] = useState(false);
   const [deliverLoading, setDeliverLoading] = useState(false);
+  const [pickupLoading, setPickupLoading] = useState(false);
   const [verifyNotes, setVerifyNotes] = useState("");
   const [packNotes, setPackNotes] = useState("");
   const [deliveryNotes, setDeliveryNotes] = useState("");
+  const [pickupNotes, setPickupNotes] = useState("");
   const [deliveryDate, setDeliveryDate] = useState("");
+  const [pickupDate, setPickupDate] = useState("");
   const [packingItems, setPackingItems] = useState([]);
 
   // Check if user belongs to specific teams
@@ -203,7 +223,7 @@ const ViewOrder = ({ order, session, productList }) => {
         if (item.itemId === itemId) {
           return {
             ...item,
-            quantitySelected: newQuantity,
+            quantity: newQuantity,
             totalValue: newQuantity * item.ratePerUnit,
           };
         }
@@ -224,12 +244,88 @@ const ViewOrder = ({ order, session, productList }) => {
           financialSummary: {
             ...prev.data.financialSummary,
             grandTotal: newGrandTotal,
+            subtotal: newGrandTotal,
           },
         },
       };
     });
 
-    toast.success("Item quantity updated");
+    toast.success("Return item quantity updated");
+  };
+  
+  // Handle return reason update
+  const updateReturnReason = (itemId, reason) => {
+    setOrderData((prev) => {
+      const updatedItems = prev.data.items.map((item) => {
+        if (item.itemId === itemId) {
+          return {
+            ...item,
+            returnReason: reason,
+          };
+        }
+        return item;
+      });
+
+      return {
+        ...prev,
+        data: {
+          ...prev.data,
+          items: updatedItems,
+        },
+      };
+    });
+
+    toast.success("Return reason updated");
+  };
+
+  // Handle return action update
+  const updateReturnAction = (itemId, action) => {
+    setOrderData((prev) => {
+      const updatedItems = prev.data.items.map((item) => {
+        if (item.itemId === itemId) {
+          return {
+            ...item,
+            returnAction: action,
+          };
+        }
+        return item;
+      });
+
+      return {
+        ...prev,
+        data: {
+          ...prev.data,
+          items: updatedItems,
+        },
+      };
+    });
+
+    toast.success("Return action updated");
+  };
+  
+  // Handle item notes update
+  const updateItemNotes = (itemId, notes) => {
+    setOrderData((prev) => {
+      const updatedItems = prev.data.items.map((item) => {
+        if (item.itemId === itemId) {
+          return {
+            ...item,
+            notes: notes,
+          };
+        }
+        return item;
+      });
+
+      return {
+        ...prev,
+        data: {
+          ...prev.data,
+          items: updatedItems,
+        },
+      };
+    });
+
+    toast.success("Item notes updated");
   };
 
   // Handle item removal
@@ -262,14 +358,24 @@ const ViewOrder = ({ order, session, productList }) => {
   };
 
   // Handle save changes
-  const saveChanges = () => {
+  const saveChanges = async () => {
     setLoading(true);
-    // Here you would typically make an API call to update the order
-    setTimeout(() => {
+    try {
+      // Here you would typically make an API call to update the order
+      // For example: const response = await updateReturnOrder(orderData, session);
+      
+      // Simulating API call for now
+      await new Promise(resolve => setTimeout(resolve, 1000));
+      
       setLoading(false);
       setEditMode(false);
-      toast.success("Order updated successfully");
-    }, 1000);
+      toast.success("Return order updated successfully");
+      await revalidateCurrentPath(pathname);
+    } catch (error) {
+      console.error(error);
+      toast.error("Failed to update return order");
+      setLoading(false);
+    }
   };
 
   //handle modal close and reset
@@ -297,9 +403,12 @@ const ViewOrder = ({ order, session, productList }) => {
       productCode: item.productCode,
       subCategory: item.subCategory,
       data: item.data,
-      ratePerUnit: item.main.rate,
-      quantitySelected: 1,
-      totalValue: item.main.rate,
+      ratePerUnit: item.main.rate || 0,
+      quantity: 1,
+      totalValue: item.main.rate || 0,
+      returnReason: "Defective", // Default return reason
+      returnAction: "Replace", // Default return action
+      notes: "",
     }));
 
     setOrderData((prev) => {
@@ -316,6 +425,7 @@ const ViewOrder = ({ order, session, productList }) => {
           financialSummary: {
             ...prev.data.financialSummary,
             grandTotal: newGrandTotal,
+            subtotal: newGrandTotal,
           },
         },
       };
@@ -324,7 +434,7 @@ const ViewOrder = ({ order, session, productList }) => {
     setShowAddItemModal(false);
     setSelectedItems([]);
     setSearchQuery("");
-    toast.success("Items added to order");
+    toast.success("Items added to return order");
   };
 
   // Handle verify order
@@ -444,7 +554,7 @@ const ViewOrder = ({ order, session, productList }) => {
     }
   };
 
-  // Handle deliver order
+  // Handle delete order
   const deleteOrder = async () => {
     try {
       const payload = {
@@ -459,7 +569,7 @@ const ViewOrder = ({ order, session, productList }) => {
       );
 
       if (response.status === "success") {
-        toast.success("order deleted successfully", {
+        toast.success("Return order deleted successfully", {
           autoClose: 1000,
         });
 
@@ -479,6 +589,7 @@ const ViewOrder = ({ order, session, productList }) => {
       });
     }
   };
+  
   // Handle cancel order
   const cancelOrder = async () => {
     try {
@@ -494,7 +605,7 @@ const ViewOrder = ({ order, session, productList }) => {
       );
 
       if (response.status === "success") {
-        toast.success("order cancelled successfully", {
+        toast.success("Return order cancelled successfully", {
           autoClose: 1000,
         });
 
@@ -514,6 +625,7 @@ const ViewOrder = ({ order, session, productList }) => {
       });
     }
   };
+  
   // Handle reopen order
   const reOpenOrder = async () => {
     try {
@@ -529,7 +641,7 @@ const ViewOrder = ({ order, session, productList }) => {
       );
 
       if (response.status === "success") {
-        toast.success("order re-opened successfully", {
+        toast.success("Return order re-opened successfully", {
           autoClose: 1000,
         });
 
@@ -549,6 +661,92 @@ const ViewOrder = ({ order, session, productList }) => {
       });
     }
   };
+  
+  // Handle hold order
+  const holdOrder = async () => {
+    try {
+      const payload = {
+        id: orderData._id,
+        type: "hold",
+      };
+      setHoldLoading(true);
+      
+      // Simulating API call for now
+      // const response = await updateOrderStatus(payload, session, "/orders/outward");
+      await new Promise(resolve => setTimeout(resolve, 1000));
+      
+      toast.success("Return order placed on hold", {
+        autoClose: 1000,
+      });
+      
+      setHoldLoading(false);
+      setOrderData(prev => ({
+        ...prev,
+        status: "on-hold"
+      }));
+    } catch (error) {
+      console.log(error);
+      toast.error(error.message || "Failed to place order on hold", {
+        autoClose: 1000,
+      });
+      setHoldLoading(false);
+    }
+  };
+  
+  // Handle pickup procedure
+  const handlePickup = async () => {
+    try {
+      setPickupLoading(true);
+      
+      // Simulating API call for now
+      // const response = await schedulePickup(orderData._id, pickupDate, pickupNotes, session);
+      await new Promise(resolve => setTimeout(resolve, 1000));
+      
+      toast.success("Pickup scheduled successfully", {
+        autoClose: 1000,
+      });
+      
+      setPickupLoading(false);
+      setShowPickupModal(false);
+      
+      // Update order status to reflect pickup scheduled
+      setOrderData(prev => {
+        const updatedStages = [...prev.data.stage];
+        const pickupStageIndex = updatedStages.findIndex(stage => stage.type === "pickup");
+        
+        if (pickupStageIndex >= 0) {
+          updatedStages[pickupStageIndex] = {
+            ...updatedStages[pickupStageIndex],
+            status: "completed",
+            date: new Date().toISOString(),
+            data: { note: pickupNotes, pickupDate: pickupDate }
+          };
+        } else {
+          updatedStages.push({
+            type: "pickup",
+            status: "completed",
+            date: new Date().toISOString(),
+            data: { note: pickupNotes, pickupDate: pickupDate }
+          });
+        }
+        
+        return {
+          ...prev,
+          data: {
+            ...prev.data,
+            stage: updatedStages
+          }
+        };
+      });
+      
+    } catch (error) {
+      console.log(error);
+      toast.error(error.message || "Failed to schedule pickup", {
+        autoClose: 1000,
+      });
+      setPickupLoading(false);
+    }
+  };
 
   return (
     <Dialog>
@@ -560,140 +758,153 @@ const ViewOrder = ({ order, session, productList }) => {
       <DialogContent size="5xl" className="p-0 overflow-hidden">
         <ScrollArea className=" max-h-[85vh] overflow-y-auto">
           {/* Header with gradient background */}
-          <div className="bg-gradient-to-r from-blue-600 to-indigo-700 text-white p-6 rounded-t-lg">
+          <div className="bg-gradient-to-r from-purple-600 to-indigo-700 text-white p-6 rounded-t-lg">
             <div className="flex justify-between items-center">
               <div>
-                <h2 className="text-2xl font-bold flex items-center gap-2">
-                  Order #{orderData.orderCode}
-                  {getStatusBadge(orderData.status)}
-                </h2>
-                <p className="mt-1 text-blue-100 flex items-center">
-                  <Clock className="h-4 w-4 mr-1" />
-                  Created on {formatDate(orderData.createdAt)}
-                </p>
+                <div className="flex items-center gap-2">
+                
+                  <h2 className="text-2xl font-bold flex items-center gap-2">
+                    View Order
+                  </h2>
+                </div>
+         
               </div>
-              <div className="flex gap-3 mr-6">
-                {/* Role-specific action buttons */}
-                {isVerificationTeam ||
-                  (isAdminTeam && !isVerified && isPunched && (
+              <div className="flex flex-wrap gap-2 mr-6 justify-end items-center">
+                {/* Return Order Action Buttons */}
+                <div className="flex gap-2">
+                  {/* Edit Button */}
+                  {orderData.status === "in-progress" && (
+                    <Button
+                      variant="secondary"
+                      size="icon"
+                      className="bg-white/10 hover:bg-white/20 text-white border-none h-8 w-8 flex items-center justify-center p-0"
+                      onClick={() => setEditMode(!editMode)}
+                      title={editMode ? "Cancel Edit" : "Edit Return"}
+                    >
+                      <Edit className="h-4 w-4" />
+                    </Button>
+                  )}
+                  
+                  {/* Pickup Button */}
+                  {(orderData.status === "in-progress" || orderData.status === "verified") && (
+                    <Button
+                      variant="secondary"
+                      size="icon"
+                      className="bg-white/10 hover:bg-white/20 text-white border-none h-8 w-8 flex items-center justify-center p-0"
+                      onClick={() => setShowPickupModal(true)}
+                      title="Schedule Pickup"
+                    >
+                      <PackageCheck className="h-4 w-4" />
+                    </Button>
+                  )}
+                  
+                  {/* Verify Button */}
+                  {(isVerificationTeam || isAdminTeam) && !isVerified && isPunched && (
                     <Button
                       onClick={() => setShowVerifyModal(true)}
                       variant="secondary"
-                      size="sm"
-                      className="bg-white/10 hover:bg-white/20 text-white border-none"
+                      size="icon"
+                      className="bg-white/10 hover:bg-white/20 text-white border-none h-8 w-8 flex items-center justify-center p-0"
+                      title="Verify Return"
                     >
-                      <CheckCircle2 className="mr-2 h-4 w-4" />
-                      Verify Order
+                      <CheckCircle2 className="h-4 w-4" />
                     </Button>
-                  ))}
-                {isPackingTeam ||
-                  (isAdminTeam && !isPacked && isVerified && (
-                    <Button
-                      onClick={() => setShowPackModal(true)}
-                      variant="secondary"
-                      size="sm"
-                      className="bg-white/10 hover:bg-white/20 text-white border-none"
-                    >
-                      <Package className="mr-2 h-4 w-4" />
-                      Pack Order
-                    </Button>
-                  ))}
-                {isDeliveryTeam ||
-                  (isAdminTeam && !isDelivered && isPacked && (
+                  )}
+                </div>
+                
+                <div className="flex gap-2">
+                  {/* Hold Button */}
+                  {holdLoading ? (
                     <Button
                       variant="secondary"
-                      size="sm"
-                      className="bg-white/10 hover:bg-white/20 text-white border-none"
-                      onClick={() => setShowDeliverModal(true)}
+                      size="icon"
+                      className="bg-white/10 hover:bg-white/20 text-white border-none h-8 w-8 flex items-center justify-center p-0"
+                      disabled
+                      title="Holding..."
                     >
-                      <Truck className="mr-2 h-4 w-4" />
-                      Deliver Order
+                      <Loader2 className="h-4 w-4 animate-spin" />
                     </Button>
-                  ))}
-
-                {order.status === "in-progress" ? (
-                  <Button
-                    variant="secondary"
-                    size="sm"
-                    className="bg-white/10 hover:bg-white/20 text-white border-none"
-                    onClick={() => setEditMode(!editMode)}
-                  >
-                    <Edit className="h-4 w-4 mr-2" />
-                    {editMode ? "Cancel Edit" : "Edit Order"}
-                  </Button>
-                ) : (
-                  ""
-                )}
-
-                {/* {deleteLoading ? (
-                  <Button
-                    variant="secondary"
-                    size="sm"
-                    className="bg-white/10 hover:bg-white/20 text-white border-none"
-                    disabled
-                  >
-                    <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                    Deleting...
-                  </Button>
-                ) : (
-                  <Button
-                    variant="secondary"
-                    size="sm"
-                    className="bg-white/10 hover:bg-white/20 text-white border-none"
-                    onClick={() => deleteOrder()}
-                  >
-                    <Trash2 className="h-4 w-4 mr-2" />
-                    Delete
-                  </Button>
-                )} */}
-
-                {cancelLoading ? (
-                  <Button
-                    variant="secondary"
-                    size="sm"
-                    className="bg-white/10 hover:bg-white/20 text-white border-none"
-                    disabled
-                  >
-                    <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                    Canceling...
-                  </Button>
-                ) : order.status === "in-progress" ? (
-                  <Button
-                    variant="secondary"
-                    size="sm"
-                    className="bg-white/10 hover:bg-white/20 text-white border-none"
-                    onClick={() => cancelOrder()}
-                  >
-                    <X className="h-4 w-4 mr-2" />
-                    Cancel Order
-                  </Button>
-                ) : (
-                  ""
-                )}
-                {reopenLoading ? (
-                  <Button
-                    variant="secondary"
-                    size="sm"
-                    className="bg-white/10 hover:bg-white/20 text-white border-none"
-                    disabled
-                  >
-                    <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                    Reopening...
-                  </Button>
-                ) : order.status === "rejected" ||
-                  order.status === "completed" ? (
-                  <Button
-                    variant="secondary"
-                    size="sm"
-                    className="bg-white/10 hover:bg-white/20 text-white border-none"
-                    onClick={() => reOpenOrder()}
-                  >
-                    <X className="h-4 w-4 mr-2" />
-                    Reopen Order
-                  </Button>
-                ) : (
-                  ""
-                )}
+                  ) : orderData.status !== "on-hold" && orderData.status !== "cancelled" ? (
+                    <Button
+                      variant="secondary"
+                      size="icon"
+                      className="bg-white/10 hover:bg-white/20 text-white border-none h-8 w-8 flex items-center justify-center p-0"
+                      onClick={() => holdOrder()}
+                      title="Hold Return"
+                    >
+                      <PauseCircle className="h-4 w-4" />
+                    </Button>
+                  ) : null}
+                  
+                  {/* Cancel Button */}
+                  {cancelLoading ? (
+                    <Button
+                      variant="secondary"
+                      size="icon"
+                      className="bg-white/10 hover:bg-white/20 text-white border-none h-8 w-8 flex items-center justify-center p-0"
+                      disabled
+                      title="Canceling..."
+                    >
+                      <Loader2 className="h-4 w-4 animate-spin" />
+                    </Button>
+                  ) : orderData.status !== "cancelled" ? (
+                    <Button
+                      variant="secondary"
+                      size="icon"
+                      className="bg-white/10 hover:bg-white/20 text-white border-none h-8 w-8 flex items-center justify-center p-0"
+                      onClick={() => cancelOrder()}
+                      title="Cancel Return"
+                    >
+                      <X className="h-4 w-4" />
+                    </Button>
+                  ) : null}
+                  
+                  {/* Reopen Button */}
+                  {reopenLoading ? (
+                    <Button
+                      variant="secondary"
+                      size="icon"
+                      className="bg-white/10 hover:bg-white/20 text-white border-none h-8 w-8 flex items-center justify-center p-0"
+                      disabled
+                      title="Reopening..."
+                    >
+                      <Loader2 className="h-4 w-4 animate-spin" />
+                    </Button>
+                  ) : (orderData.status === "cancelled" || orderData.status === "on-hold" || orderData.status === "completed") ? (
+                    <Button
+                      variant="secondary"
+                      size="icon"
+                      className="bg-white/10 hover:bg-white/20 text-white border-none h-8 w-8 flex items-center justify-center p-0"
+                      onClick={() => reOpenOrder()}
+                      title="Reopen Return"
+                    >
+                      <RefreshCw className="h-4 w-4" />
+                    </Button>
+                  ) : null}
+                  
+                  {/* Delete Button */}
+                  {deleteLoading ? (
+                    <Button
+                      variant="secondary"
+                      size="icon"
+                      className="bg-white/10 hover:bg-white/20 text-white border-none h-8 w-8 flex items-center justify-center p-0"
+                      disabled
+                      title="Deleting..."
+                    >
+                      <Loader2 className="h-4 w-4 animate-spin" />
+                    </Button>
+                  ) : (
+                    <Button
+                      variant="secondary"
+                      size="icon"
+                      className="bg-red-500/20 hover:bg-red-500/30 text-white border-none h-8 w-8 flex items-center justify-center p-0"
+                      onClick={() => deleteOrder()}
+                      title="Delete"
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </Button>
+                  )}
+                </div>
               </div>
             </div>
           </div>
@@ -723,136 +934,265 @@ const ViewOrder = ({ order, session, productList }) => {
                 </TabsTrigger>
               </TabsList>
 
-              <TabsContent value="details" className="space-y-6 mt-2">
-                {/* Customer Information */}
-                <Card className="overflow-hidden border-none shadow-sm hover:shadow-md transition-shadow duration-200">
-                  <CardHeader className="bg-blue-50 pb-2">
-                    <CardTitle className="text-md font-medium flex items-center gap-2">
-                      <Icon
-                        icon="heroicons:user"
-                        className="h-5 w-5 text-blue-600"
-                      />
-                      Customer Information
-                    </CardTitle>
-                  </CardHeader>
-                  <CardContent className="pt-4">
-                    <div className="grid grid-cols-2 gap-6">
-                      <div className="space-y-1">
-                        <p className="text-sm font-medium text-gray-500">
-                          Name
-                        </p>
-                        <p className="text-sm font-semibold">
-                          {orderData.data.customer.name}
-                        </p>
-                      </div>
-                      <div className="space-y-1">
-                        <p className="text-sm font-medium text-gray-500">
-                          Email
-                        </p>
-                        <p className="text-sm">
-                          {orderData.data.customer.email}
-                        </p>
-                      </div>
-                      <div className="space-y-1">
-                        <p className="text-sm font-medium text-gray-500">
-                          Contact Number
-                        </p>
-                        <p className="text-sm">
-                          {orderData.data.customer.contactNumber}
-                        </p>
-                      </div>
-                      <div className="space-y-1">
-                        <p className="text-sm font-medium text-gray-500">
-                          Address
-                        </p>
-                        <p className="text-sm">
-                          {orderData.data.customer.address}
-                        </p>
+              <TabsContent value="details" className="mt-2">
+                {/* Hero section with order summary */}
+                <div className="relative overflow-hidden rounded-xl bg-gradient-to-r from-violet-600 to-indigo-600 text-white p-6 mb-6">
+                  <div className="absolute top-0 right-0 w-64 h-64 bg-white/10 rounded-full -translate-y-1/2 translate-x-1/4 blur-2xl"></div>
+                  <div className="absolute bottom-0 left-0 w-32 h-32 bg-white/10 rounded-full translate-y-1/2 -translate-x-1/4 blur-xl"></div>
+                  
+                  <div className="relative z-10 flex justify-between items-start">
+                    <div>
+                      <h3 className="text-xl font-bold flex items-center gap-2 mb-2">
+                        <Icon icon="heroicons:document-text" className="h-5 w-5 text-indigo-200" />
+                        Return Order #{orderData.orderCode}
+                      </h3>
+                      <div className="flex flex-wrap items-center gap-4 text-indigo-100 text-sm mt-2">
+                        <div className="flex items-center gap-1">
+                          <Icon icon="heroicons:calendar" className="h-4 w-4" />
+                          <span>{formatDate(orderData.createdAt)}</span>
+                        </div>
+                        <div className="flex items-center gap-1">
+                          <Icon icon="heroicons:currency-rupee" className="h-4 w-4" />
+                          <span>{orderData.data.financialSummary.currency} {orderData.data.financialSummary.grandTotal.toLocaleString()}</span>
+                        </div>
+                        <div className="flex items-center gap-1">
+                          <Icon icon="heroicons:shopping-bag" className="h-4 w-4" />
+                          <span>{orderData.data.items.length} items</span>
+                        </div>
                       </div>
                     </div>
-                  </CardContent>
-                </Card>
+                    <div className="flex flex-col items-end">
+                      <Badge className="bg-white/20 text-white border-none mb-2">
+                        {orderData.status.toUpperCase()}
+                      </Badge>
+                      <p className="text-xs text-indigo-200">Series: {orderData.orderSeries}</p>
+                    </div>
+                  </div>
+                </div>
+                
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                  {/* Customer Information - Card with animation */}
+                  <div className="group">
+                    <Card className="overflow-hidden border-none shadow-md hover:shadow-lg transition-all duration-300 h-full transform group-hover:scale-[1.01]">
+                      <CardHeader className="bg-gradient-to-r from-blue-500 to-blue-600 pb-3">
+                        <CardTitle className="text-md font-medium flex items-center gap-2 text-white">
+                          <Icon
+                            icon="heroicons:user-circle"
+                            className="h-5 w-5 text-blue-100"
+                          />
+                          Customer Information
+                        </CardTitle>
+                      </CardHeader>
+                      <CardContent className="pt-5 pb-1">
+                        <div className="space-y-4">
+                          <div className="flex items-center gap-4 p-3 rounded-xl bg-gradient-to-r from-blue-50 to-blue-100 hover:from-blue-100 hover:to-blue-200 transition-colors duration-300 transform hover:scale-[1.02]">
+                            <div className="bg-white p-3 rounded-full shadow-sm">
+                              <Icon icon="heroicons:user" className="h-6 w-6 text-blue-600" />
+                            </div>
+                            <div className="flex-1">
+                              <p className="text-xs font-medium text-blue-500 uppercase tracking-wider">Customer Name</p>
+                              <p className="text-base font-semibold text-gray-800">{orderData.data.customer.name}</p>
+                            </div>
+                          </div>
+                          
+                          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                            <div className="flex items-center gap-3 p-3 rounded-xl bg-blue-50 hover:bg-blue-100 transition-colors duration-300 transform hover:scale-[1.02]">
+                              <div className="bg-white p-2 rounded-full shadow-sm">
+                                <Icon icon="heroicons:envelope" className="h-5 w-5 text-blue-600" />
+                              </div>
+                              <div>
+                                <p className="text-xs font-medium text-blue-500">Email</p>
+                                <p className="text-sm text-gray-800 truncate max-w-[140px]">{orderData.data.customer.email || 'N/A'}</p>
+                              </div>
+                            </div>
+                            
+                            <div className="flex items-center gap-3 p-3 rounded-xl bg-blue-50 hover:bg-blue-100 transition-colors duration-300 transform hover:scale-[1.02]">
+                              <div className="bg-white p-2 rounded-full shadow-sm">
+                                <Icon icon="heroicons:phone" className="h-5 w-5 text-blue-600" />
+                              </div>
+                              <div>
+                                <p className="text-xs font-medium text-blue-500">Phone</p>
+                                <p className="text-sm text-gray-800">{orderData.data.customer.contactNumber}</p>
+                              </div>
+                            </div>
+                          </div>
+                          
+                          <div className="flex items-start gap-3 p-3 rounded-xl bg-blue-50 hover:bg-blue-100 transition-colors duration-300 transform hover:scale-[1.02]">
+                            <div className="bg-white p-2 rounded-full shadow-sm mt-1">
+                              <Icon icon="heroicons:map-pin" className="h-5 w-5 text-blue-600" />
+                            </div>
+                            <div>
+                              <p className="text-xs font-medium text-blue-500">Address</p>
+                              <p className="text-sm text-gray-800">{orderData.data.customer.address || 'No address provided'}</p>
+                            </div>
+                          </div>
+                        </div>
+                      </CardContent>
+                    </Card>
+                  </div>
 
-                {/* Order Information */}
-                <Card className="overflow-hidden border-none shadow-sm hover:shadow-md transition-shadow duration-200">
-                  <CardHeader className="bg-purple-50 pb-2">
-                    <CardTitle className="text-md font-medium flex items-center gap-2">
-                      <Icon
-                        icon="heroicons:clipboard-document-list"
-                        className="h-5 w-5 text-purple-600"
-                      />
-                      Order Information
-                    </CardTitle>
-                  </CardHeader>
-                  <CardContent className="pt-4">
-                    <div className="grid grid-cols-2 gap-6">
-                      <div className="space-y-1">
-                        <p className="text-sm font-medium text-gray-500">
-                          Order Type
-                        </p>
-                        <p className="text-sm font-semibold">
-                          {orderData.data.orderType}
-                        </p>
+                  {/* Order Information - Card with animation */}
+                  <div className="group">
+                    <Card className="overflow-hidden border-none shadow-md hover:shadow-lg transition-all duration-300 h-full transform group-hover:scale-[1.01]">
+                      <CardHeader className="bg-gradient-to-r from-purple-500 to-purple-600 pb-3">
+                        <CardTitle className="text-md font-medium flex items-center gap-2 text-white">
+                          <Icon
+                            icon="heroicons:clipboard-document-list"
+                            className="h-5 w-5 text-purple-100"
+                          />
+                          Order Details
+                        </CardTitle>
+                      </CardHeader>
+                      <CardContent className="pt-5 pb-1">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                          <div className="flex flex-col gap-3 p-4 rounded-xl bg-gradient-to-br from-purple-50 to-purple-100 hover:from-purple-100 hover:to-purple-200 transition-colors duration-300 transform hover:scale-[1.02]">
+                            <div className="flex items-center justify-between">
+                              <div className="flex items-center gap-2">
+                                <div className="bg-white p-2 rounded-full shadow-sm">
+                                  <Icon icon="heroicons:tag" className="h-5 w-5 text-purple-600" />
+                                </div>
+                                <p className="text-xs font-medium text-purple-500">Order Type</p>
+                              </div>
+                              <Badge className="bg-purple-200 text-purple-700 hover:bg-purple-300">
+                                {orderData.data.orderType}
+                              </Badge>
+                            </div>
+                            <div className="flex items-center justify-between mt-1">
+                              <div className="flex items-center gap-2">
+                                <div className="bg-white p-2 rounded-full shadow-sm">
+                                  <Icon icon="heroicons:credit-card" className="h-5 w-5 text-purple-600" />
+                                </div>
+                                <p className="text-xs font-medium text-purple-500">Payment</p>
+                              </div>
+                              <Badge className="bg-green-100 text-green-700 hover:bg-green-200">
+                                {orderData.data.payment}
+                              </Badge>
+                            </div>
+                          </div>
+                          
+                          <div className="flex flex-col gap-3 p-4 rounded-xl bg-gradient-to-br from-purple-50 to-purple-100 hover:from-purple-100 hover:to-purple-200 transition-colors duration-300 transform hover:scale-[1.02]">
+                            <div className="flex items-center gap-2">
+                              <div className="bg-white p-2 rounded-full shadow-sm">
+                                <Icon icon="heroicons:hashtag" className="h-5 w-5 text-purple-600" />
+                              </div>
+                              <div>
+                                <p className="text-xs font-medium text-purple-500">Order Series</p>
+                                <p className="text-sm font-semibold text-gray-800">{orderData.orderSeries}</p>
+                              </div>
+                            </div>
+                          
+                          </div>
+                        </div>
+                        
+                        {/* Financial summary with animation */}
+                        <div className="mt-5 p-4 rounded-xl bg-gradient-to-r from-green-50 to-emerald-100 hover:from-green-100 hover:to-emerald-200 transition-all duration-300 transform hover:scale-[1.02]">
+                          <div className="flex items-center justify-between mb-3">
+                            <h4 className="text-sm font-semibold text-emerald-700 flex items-center gap-1">
+                              <Icon icon="heroicons:currency-rupee" className="h-4 w-4" />
+                              Financial Summary
+                            </h4>
+                            <Badge className="bg-emerald-200 text-emerald-700 hover:bg-emerald-300">
+                              {orderData.data.financialSummary.currency}
+                            </Badge>
+                          </div>
+                          <div className="grid grid-cols-2 gap-3">
+                            <div className="bg-white/60 p-3 rounded-lg">
+                              <p className="text-xs text-emerald-600 font-medium">Total Items</p>
+                              <p className="text-lg font-bold text-emerald-800">{orderData.data.items.length}</p>
+                            </div>
+                            <div className="bg-white/60 p-3 rounded-lg">
+                              <p className="text-xs text-emerald-600 font-medium">Grand Total</p>
+                              <p className="text-lg font-bold text-emerald-800">
+                                {orderData.data.financialSummary.grandTotal.toLocaleString()}
+                              </p>
+                            </div>
+                          </div>
+                        </div>
+                      </CardContent>
+                    </Card>
+                  </div>
+                </div>
+                
+                {/* Timeline section */}
+                <div className="mt-6">
+                  <Card className="overflow-hidden border-none shadow-md hover:shadow-lg transition-all duration-300">
+                    <CardHeader className="bg-gradient-to-r from-amber-500 to-amber-600 pb-3">
+                      <CardTitle className="text-md font-medium flex items-center gap-2 text-white">
+                        <Icon
+                          icon="heroicons:clock"
+                          className="h-5 w-5 text-amber-100"
+                        />
+                        Pickup and Delivery Timeline
+                      </CardTitle>
+                    </CardHeader>
+                    <CardContent className="pt-5 pb-3">
+                      <div className="flex items-center justify-between mb-4 px-2">
+                        <div className="flex items-center gap-2">
+                          <Badge className="bg-amber-100 text-amber-700 hover:bg-amber-200">
+                            <Icon icon="heroicons:calendar" className="h-3.5 w-3.5 mr-1" />
+                            Created: {formatDate(orderData.createdAt)}
+                          </Badge>
+                        </div>
+                        <Badge className="bg-blue-100 text-blue-700 hover:bg-blue-200">
+                          <Icon icon="heroicons:clock" className="h-3.5 w-3.5 mr-1" />
+                          Updated: {formatDate(orderData.updatedAt)}
+                        </Badge>
                       </div>
-                      <div className="space-y-1">
-                        <p className="text-sm font-medium text-gray-500">
-                          Payment Method
-                        </p>
-                        <p className="text-sm font-semibold">
-                          {orderData.data.payment}
-                        </p>
+                      
+                      <div className="relative pl-8 space-y-6 before:absolute before:left-4 before:top-0 before:bottom-0 before:w-0.5 before:bg-gradient-to-b before:from-amber-300 before:to-amber-100">
+                        {orderData.data.stage.slice(0, 3).map((stage, index) => (
+                          <div key={index} className="relative">
+                            <div className="absolute left-[-30px] top-0 h-6 w-6 rounded-full flex items-center justify-center">
+                              {stage.status === "completed" ? (
+                                <div className="h-6 w-6 rounded-full bg-green-500 flex items-center justify-center shadow-md">
+                                  <CheckCircle2 className="h-4 w-4 text-white" />
+                                </div>
+                              ) : stage.status === "pending" ? (
+                                <div className="h-6 w-6 rounded-full bg-amber-400 flex items-center justify-center shadow-md">
+                                  <Clock className="h-4 w-4 text-white" />
+                                </div>
+                              ) : (
+                                <div className="h-6 w-6 rounded-full bg-blue-500 flex items-center justify-center shadow-md">
+                                  <Clock className="h-4 w-4 text-white" />
+                                </div>
+                              )}
+                            </div>
+                            <div className="bg-gradient-to-r from-gray-50 to-white p-3 rounded-lg shadow-sm hover:shadow-md transition-all duration-300 transform hover:translate-x-1">
+                              <div className="flex justify-between items-start">
+                                <p className="text-sm font-semibold capitalize text-gray-800">
+                                  {stage.type}
+                                </p>
+                                {stage.status === "completed" ? (
+                                  <Badge className="bg-green-100 text-green-800 hover:bg-green-200">
+                                    <CheckCircle2 className="h-3 w-3 mr-1" />
+                                    Completed
+                                  </Badge>
+                                ) : stage.status === "pending" ? (
+                                  <Badge className="bg-amber-100 text-amber-800 hover:bg-amber-200">
+                                    <Clock className="h-3 w-3 mr-1" />
+                                    Pending
+                                  </Badge>
+                                ) : (
+                                  <Badge className="bg-blue-100 text-blue-800 hover:bg-blue-200">
+                                    <Clock className="h-3 w-3 mr-1" />
+                                    In Progress
+                                  </Badge>
+                                )}
+                              </div>
+                              <p className="text-xs text-gray-500 mt-1">
+                                {stage.status === "completed"
+                                  ? `Completed on ${formatDate(stage.date)}`
+                                  : stage.status === "pending"
+                                  ? "Pending completion"
+                                  : "Currently in progress"}
+                              </p>
+                            </div>
+                          </div>
+                        ))}
                       </div>
-                      <div className="space-y-1">
-                        <p className="text-sm font-medium text-gray-500">
-                          Order Series
-                        </p>
-                        <p className="text-sm">{orderData.orderSeries}</p>
-                      </div>
-                      <div className="space-y-1">
-                        <p className="text-sm font-medium text-gray-500">
-                          Department
-                        </p>
-                        <p className="text-sm">
-                          {orderData.createdByDepartment.departmentId}
-                        </p>
-                      </div>
-                    </div>
-                  </CardContent>
-                </Card>
-
-                {/* Financial Summary */}
-                <Card className="overflow-hidden border-none shadow-sm hover:shadow-md transition-shadow duration-200">
-                  <CardHeader className="bg-green-50 pb-2">
-                    <CardTitle className="text-md font-medium flex items-center gap-2">
-                      <Icon
-                        icon="heroicons:currency-rupee"
-                        className="h-5 w-5 text-green-600"
-                      />
-                      Financial Summary
-                    </CardTitle>
-                  </CardHeader>
-                  <CardContent className="pt-4">
-                    <div className="flex justify-between items-center">
-                      <div className="text-center p-4 bg-gray-50 rounded-lg w-1/2 mr-2">
-                        <p className="text-sm font-medium text-gray-500 mb-1">
-                          Grand Total
-                        </p>
-                        <p className="text-2xl font-bold text-green-600">
-                          {orderData.data.financialSummary.currency}{" "}
-                          {orderData.data.financialSummary.grandTotal.toLocaleString()}
-                        </p>
-                      </div>
-                      <div className="text-center p-4 bg-gray-50 rounded-lg w-1/2 ml-2">
-                        <p className="text-sm font-medium text-gray-500 mb-1">
-                          Total Items
-                        </p>
-                        <p className="text-2xl font-bold text-blue-600">
-                          {orderData.data.items.length}
-                        </p>
-                      </div>
-                    </div>
-                  </CardContent>
-                </Card>
+                    </CardContent>
+                  </Card>
+                </div>
               </TabsContent>
 
               <TabsContent value="items" className="mt-2">
@@ -867,11 +1207,12 @@ const ViewOrder = ({ order, session, productList }) => {
                     </CardTitle>
                     {editMode && (
                       <Button
-                        size="sm"
+                        size="icon"
                         onClick={() => setShowAddItemModal(true)}
-                        className="bg-indigo-600 hover:bg-indigo-700 text-white"
+                        className="bg-indigo-600 hover:bg-indigo-700 text-white h-8 w-8"
+                        title="Add Item"
                       >
-                        <Plus className="h-4 w-4 mr-1" /> Add Item
+                        <Plus className="h-4 w-4" />
                       </Button>
                     )}
                   </CardHeader>
@@ -880,12 +1221,12 @@ const ViewOrder = ({ order, session, productList }) => {
                       {orderData.data.items.map((item, index) => (
                         <div
                           key={item.itemId}
-                          className="border rounded-lg p-4 hover:shadow-sm transition-all duration-200"
+                          className="border rounded-lg p-4 hover:shadow-sm transition-all duration-200 bg-white"
                         >
                           <div className="flex justify-between items-start">
                             <div className="flex items-start gap-4">
-                              <Avatar className="rounded-[8px] h-16 w-16 border-2 border-indigo-100">
-                                <AvatarFallback className="bg-indigo-100 text-indigo-800 text-lg font-bold">
+                              <Avatar className="rounded-[8px] h-16 w-16 border-2 border-purple-100">
+                                <AvatarFallback className="bg-purple-100 text-purple-800 text-lg font-bold">
                                   {item.productName
                                     .substring(0, 2)
                                     .toUpperCase()}
@@ -895,7 +1236,7 @@ const ViewOrder = ({ order, session, productList }) => {
                                 <p className="text-base font-semibold text-gray-900 mb-1">
                                   {item.productName}
                                 </p>
-                                <div className="flex items-center gap-2 mb-2">
+                                <div className="flex flex-wrap items-center gap-2 mb-2">
                                   <Badge
                                     variant="outline"
                                     className="bg-gray-100 text-gray-800 hover:bg-gray-100"
@@ -920,7 +1261,7 @@ const ViewOrder = ({ order, session, productList }) => {
                                     </Badge>
                                   )}
                                 </div>
-                                <div className="flex items-center gap-6 mt-3">
+                                <div className="flex flex-wrap items-center gap-4 mt-3">
                                   <div className="flex items-center">
                                     <p className="text-xs font-medium text-gray-500 mr-1">
                                       Price:
@@ -943,54 +1284,137 @@ const ViewOrder = ({ order, session, productList }) => {
                               </div>
                             </div>
 
-                            <div className="flex items-center gap-2">
-                              {editMode ? (
-                                <div className="flex items-center bg-gray-100 rounded-lg p-1">
-                                  <Button
-                                    variant="ghost"
-                                    size="icon"
-                                    className="h-8 w-8 rounded-l-lg"
-                                    onClick={() =>
-                                      updateItemQuantity(
-                                        item.itemId,
-                                        item.quantitySelected - 1
-                                      )
-                                    }
-                                    disabled={item.quantitySelected <= 1}
-                                  >
-                                    <Minus className="h-3 w-3" />
-                                  </Button>
-                                  <span className="w-8 text-center font-medium">
-                                    {item.quantitySelected}
-                                  </span>
-                                  <Button
-                                    variant="ghost"
-                                    size="icon"
-                                    className="h-8 w-8 rounded-r-lg"
-                                    onClick={() =>
-                                      updateItemQuantity(
-                                        item.itemId,
-                                        item.quantitySelected + 1
-                                      )
-                                    }
-                                  >
-                                    <Plus className="h-3 w-3" />
-                                  </Button>
+                            <div className="flex flex-col items-end gap-2">
+                              {/* Quantity Controls */}
+                              <div className="flex items-center gap-2">
+                                {editMode ? (
+                                  <div className="flex items-center bg-gray-100 rounded-lg p-1">
+                                    <Button
+                                      variant="ghost"
+                                      size="icon"
+                                      className="h-8 w-8 rounded-l-lg"
+                                      onClick={() =>
+                                        updateItemQuantity(
+                                          item.itemId,
+                                          (item.quantity || 1) - 1
+                                        )
+                                      }
+                                      disabled={(item.quantity || 1) <= 1}
+                                    >
+                                      <Minus className="h-3 w-3" />
+                                    </Button>
+                                    <span className="w-8 text-center font-medium">
+                                      {item.quantity || 1}
+                                    </span>
+                                    <Button
+                                      variant="ghost"
+                                      size="icon"
+                                      className="h-8 w-8 rounded-r-lg"
+                                      onClick={() =>
+                                        updateItemQuantity(
+                                          item.itemId,
+                                          (item.quantity || 1) + 1
+                                        )
+                                      }
+                                    >
+                                      <Plus className="h-3 w-3" />
+                                    </Button>
 
-                                  <Button
-                                    variant="ghost"
-                                    size="icon"
-                                    className="h-8 w-8 ml-2 text-red-500 hover:text-red-700 hover:bg-red-50"
-                                    onClick={() => removeItem(item.itemId)}
+                                    <Button
+                                      variant="ghost"
+                                      size="icon"
+                                      className="h-8 w-8 ml-2 text-red-500 hover:text-red-700 hover:bg-red-50"
+                                      onClick={() => removeItem(item.itemId)}
+                                    >
+                                      <Trash2 className="h-4 w-4" />
+                                    </Button>
+                                  </div>
+                                ) : (
+                                  <Badge className="bg-indigo-100 text-indigo-800 hover:bg-indigo-100">
+                                    Qty: {item.quantity || 1}
+                                  </Badge>
+                                )}
+                              </div>
+                            </div>
+                          </div>
+                          
+                          {/* Return specific information */}
+                          <div className="mt-4 pt-3 border-t border-dashed border-gray-200">
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                              {/* Return Reason */}
+                              <div>
+                                <Label className="text-xs font-medium text-gray-500 mb-1">
+                                  Return Reason
+                                </Label>
+                                {editMode ? (
+                                  <Select
+                                    value={item.returnReason || "Defective"}
+                                    onValueChange={(value) => updateReturnReason(item.itemId, value)}
                                   >
-                                    <Trash2 className="h-4 w-4" />
-                                  </Button>
-                                </div>
-                              ) : (
-                                <Badge className="bg-indigo-100 text-indigo-800 hover:bg-indigo-100">
-                                  Qty: {item.quantitySelected}
-                                </Badge>
-                              )}
+                                    <SelectTrigger className="w-full h-9 text-sm">
+                                      <SelectValue placeholder="Select reason" />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                      {returnReasons.map((reason) => (
+                                        <SelectItem key={reason} value={reason}>
+                                          {reason}
+                                        </SelectItem>
+                                      ))}
+                                    </SelectContent>
+                                  </Select>
+                                ) : (
+                                  <p className="text-sm font-medium">
+                                    {item.returnReason || "Defective"}
+                                  </p>
+                                )}
+                              </div>
+                              
+                              {/* Return Action */}
+                              <div>
+                                <Label className="text-xs font-medium text-gray-500 mb-1">
+                                  Return Action
+                                </Label>
+                                {editMode ? (
+                                  <Select
+                                    value={item.returnAction || "Replace"}
+                                    onValueChange={(value) => updateReturnAction(item.itemId, value)}
+                                  >
+                                    <SelectTrigger className="w-full h-9 text-sm">
+                                      <SelectValue placeholder="Select action" />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                      {returnActions.map((action) => (
+                                        <SelectItem key={action} value={action}>
+                                          {action}
+                                        </SelectItem>
+                                      ))}
+                                    </SelectContent>
+                                  </Select>
+                                ) : (
+                                  <p className="text-sm font-medium">
+                                    {item.returnAction || "Replace"}
+                                  </p>
+                                )}
+                              </div>
+                              
+                              {/* Notes */}
+                              <div className="md:col-span-2">
+                                <Label className="text-xs font-medium text-gray-500 mb-1">
+                                  Notes
+                                </Label>
+                                {editMode ? (
+                                  <Textarea
+                                    value={item.notes || ""}
+                                    onChange={(e) => updateItemNotes(item.itemId, e.target.value)}
+                                    placeholder="Add notes about this return item"
+                                    className="text-sm min-h-[60px] resize-none"
+                                  />
+                                ) : (
+                                  <p className="text-sm text-gray-700">
+                                    {item.notes || "No notes provided"}
+                                  </p>
+                                )}
+                              </div>
                             </div>
                           </div>
                         </div>
