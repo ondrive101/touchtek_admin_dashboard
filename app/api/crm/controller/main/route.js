@@ -540,6 +540,7 @@ export async function POST(request) {
             {
               type: "punched",
               status: "completed",
+              subStages: [],
               data: {
                 note: "order punched",
               },
@@ -551,7 +552,15 @@ export async function POST(request) {
               date: new Date(),
             },
             {
-              type: "verification",
+              type: "pickup",
+              subStages: [
+                {
+                  type: "pickup-initiated",
+                  status: "pending",
+                  createdBy: "",
+                  date: "",
+                },
+              ],
               status: "pending",
               createdBy: "",
               date: "",
