@@ -463,7 +463,6 @@ export async function POST(request) {
         stage.date = "";
         delete stage.data;
 
-
         //update product with quantity received
         for (const item of order.data.items) {
           const product = await Product.findOne({
@@ -594,6 +593,167 @@ export async function POST(request) {
           { status: StatusCodes.BAD_REQUEST }
         );
       }
+
+      return NextResponse.json(
+        {
+          status: "success",
+          message: "return successfully",
+        },
+        { status: StatusCodes.OK }
+      );
+    } catch (e) {
+      return NextResponse.json(
+        {
+          status: "fail",
+          message: e.message || "An error occurred...",
+        },
+        { status: StatusCodes.BAD_REQUEST }
+      );
+    }
+  }
+
+  if (reqBody.route === "updateSalesReturnOrderStage") {
+    try {
+      const { id, isSubStage } = reqBody.data;
+      // // // Validate required fields
+      if (!id) {
+        return NextResponse.json(
+          { status: "fail", message: "Missing required fields" },
+          { status: StatusCodes.BAD_REQUEST }
+        );
+      }
+
+      const order = await Sales.findById(id);
+      if (!order) {
+        return NextResponse.json(
+          { status: "fail", message: "Order not found" },
+          { status: StatusCodes.NOT_FOUND }
+        );
+      }
+
+     
+
+      let stage;
+      let mainStage;
+
+      if (isSubStage) {
+        mainStage = order.data.stage.find(
+          (stage) => stage.type === reqBody.data.main
+        );
+
+        stage = mainStage.subStages.find(
+          (subStage) => subStage.type === reqBody.data.type
+        );
+      } else {
+        stage = order.data.stage.find(
+          (stage) => stage.type === reqBody.data.type
+        );
+      }
+
+      if (!stage) {
+        return NextResponse.json(
+          { status: "fail", message: "Stage not found" },
+          { status: StatusCodes.NOT_FOUND }
+        );
+      }
+
+      stage.status = reqBody.data.status;
+      stage.data = reqBody.data.data;
+      stage.createdBy = {
+        departmentId: sessionValidation.user.department.code,
+        teamId: sessionValidation.user.team.teamID,
+        employeeId: sessionValidation.user.employeeCode,
+      };
+      stage.date = new Date();
+
+      // add next empty stage for pickup-initiated stage
+      if (reqBody.data.type === "pickup-initiated") {
+        mainStage.subStages.push({
+          type: "pickup-received",
+          status: "pending",
+          createdBy: "",
+          date: "",
+        });
+      }
+
+      // add next empty stage for pickup-initiated stage
+      if (reqBody.data.type === "pickup-received") {
+        //update main stage status  "pickup"
+        mainStage.status = "completed";
+        mainStage.data = {
+          note: "order picked up",
+        };
+        mainStage.createdBy = {
+          departmentId: sessionValidation.user.department.code,
+          teamId: sessionValidation.user.team.teamID,
+          employeeId: sessionValidation.user.employeeCode,
+        };
+        mainStage.date = new Date();
+
+        //add new verification main stage after pickup completed
+        order.data.stage.push({
+          type: "verification",
+          subStages: [],
+          status: "pending",
+          createdBy: "",
+          date: "",
+        });
+      }
+
+      // add next empty stage for pickup-initiated stage
+      if (reqBody.data.type === "verification") {
+        if (reqBody.data.data.action === "replace") {
+          //add delivery stage
+          order.data.stage.push({
+            type: "delivery",
+            subStages: [],
+            status: "pending",
+            createdBy: "",
+            date: "",
+          });
+        }
+      }
+
+      // add next empty stage for delivery stage
+      if (reqBody.data.type === "delivery") {
+        order.status = "completed";
+
+      // update product
+      // update product with quantity received
+      //   for (const item of order.data.items) {
+      //     const product = await Product.findOne({
+      //       productCode: item.productCode,
+      //     });
+      //     if (product) {
+      //       // create a object contains order details and update quantity, price, rate
+      //       //first find is there any object with type base
+      //       const baseData = product.data.find((data) => data.type === "base");
+      //       if (baseData) {
+      //         baseData.quantity -= Number(item.quantitySelected);
+      //         baseData.amount -=
+      //           Number(item.quantitySelected) * Number(item.ratePerUnit);
+      //         baseData.rate = baseData.amount / baseData.quantity;
+      //         baseData.history.push({
+      //           type: order.type,
+      //           data: {
+      //             orderId: order._id.toString(),
+      //           },
+      //           effect: "-", // Purchase increases stock
+      //           effectQuantity: Number(item.quantitySelected),
+      //           effectAmount:
+      //             Number(item.quantitySelected) * Number(item.ratePerUnit),
+      //         });
+      //       }
+      //       product.markModified("data");
+      //       await product.save();
+      //     }
+      //   }
+      }
+      console.log(stage);
+
+      order.markModified("data");
+
+      await order.save();
 
       return NextResponse.json(
         {

@@ -13,6 +13,7 @@ import { revalidatePath } from "next/cache";
 import { Button } from "@/components/ui/button";
 import { toast } from "react-hot-toast";
 import { Search, SearchX } from "lucide-react";
+import dayjs from "dayjs";
 import {
   Loader2,
   Heart,
@@ -59,7 +60,7 @@ import {
 } from "@/components/ui/select";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import {
-  updateSalesOrderStage,
+  updateSalesReturnOrderStage,
   revalidateCurrentPath,
   deleteCancelReOpenSalesOrder,
 } from "@/action/crm/controller";
@@ -120,17 +121,27 @@ const ViewOrder = ({ order, session, productList }) => {
   const [showPackModal, setShowPackModal] = useState(false);
   const [showDeliverModal, setShowDeliverModal] = useState(false);
   const [showPickupModal, setShowPickupModal] = useState(false);
+  const [showPickupReceivedModal, setShowPickupReceivedModal] = useState(false);
+  const [showDeliveryModal, setShowDeliveryModal] = useState(false);
 
   const [verifyNotes, setVerifyNotes] = useState("");
   const [packNotes, setPackNotes] = useState("");
   const [deliveryNotes, setDeliveryNotes] = useState("");
   const [pickupNotes, setPickupNotes] = useState("");
+  const [pickupReceivedNotes, setPickupReceivedNotes] = useState("");
+  const [deliveryItemNotes, setDeliveryItemNotes] = useState("");
 
   const [deliveryDate, setDeliveryDate] = useState("");
   const [pickupDate, setPickupDate] = useState("");
 
   const [packingItems, setPackingItems] = useState([]);
   const [pickupItems, setPickupItems] = useState([]);
+  const [receivedItems, setReceivedItems] = useState([]);
+  const [verificationItems, setVerificationItems] = useState([]);
+  const [deliveryItems, setDeliveryItems] = useState([]);
+  const [showVerificationModal, setShowVerificationModal] = useState(false);
+  const [verificationNotes, setVerificationNotes] = useState("");
+  const [verificationAction, setVerificationAction] = useState("replace"); // replace or repair
 
   const isAdminTeam =
     session?.user?.team === "admin" && session?.user?.department === "crm";
@@ -156,10 +167,14 @@ const ViewOrder = ({ order, session, productList }) => {
         ...item,
         isPacked: false,
         isSelectedForPickup: true, // Default all items selected for pickup
+        isReceived: false, // Default all items not received
+        qualityRating: 100, // Default quality rating is 100%
       }));
-      
+
       setPackingItems(itemsWithStatus);
       setPickupItems(itemsWithStatus);
+      setReceivedItems(itemsWithStatus);
+      setVerificationItems(itemsWithStatus);
     }
   }, [orderData.data.items]);
 
@@ -345,15 +360,60 @@ const ViewOrder = ({ order, session, productList }) => {
     setShowPackModal(false);
     setShowDeliverModal(false);
     setShowPickupModal(false);
+    setShowPickupReceivedModal(false);
+    setShowVerificationModal(false);
+    setShowDeliveryModal(false);
     setVerifyNotes("");
     setPackNotes("");
     setDeliveryNotes("");
     setPickupNotes("");
+    setPickupReceivedNotes("");
+    setVerificationNotes("");
+    setDeliveryItemNotes("");
+    setVerificationAction("replace");
     setDeliveryDate("");
     setPickupDate("");
     setPackingItems([]);
     setPickupItems([]);
+    setReceivedItems([]);
+    setVerificationItems([]);
+    setDeliveryItems([]);
     await revalidateCurrentPath(pathname);
+  };
+
+  //handle to update stage in db
+  const handleSubmitUpdateStage = async (payload, modalType) => {
+    try {
+      // Here you would typically make an API call to schedule the pickup
+
+      const response = await updateSalesReturnOrderStage(
+        payload,
+        session,
+        "/orders/outward"
+      );
+
+      if (response.status === "success") {
+        toast.success("order updated successfully", {
+          autoClose: 1000,
+        });
+
+        modalType === "pickup-initiated" && setShowPickupModal(false);
+        modalType === "pickup-received" && setShowPickupReceivedModal(false);
+        modalType === "verification" && setShowVerificationModal(false);
+        modalType === "delivery" && setShowDeliveryModal(false);
+        await revalidateCurrentPath(pathname);
+      }
+      if (response.status === "fail" || response.status === "error") {
+        toast.error(response.message, {
+          autoClose: 1000,
+        });
+      }
+    } catch (error) {
+      console.log(error);
+      toast.error(error.message, {
+        autoClose: 1000,
+      });
+    }
   };
 
   // Handle add item to order
@@ -601,20 +661,97 @@ const ViewOrder = ({ order, session, productList }) => {
                     </Button>
                   )}
 
+                  {/* Pickup Received Button */}
+                  {(orderData.status === "in-progress" ||
+                    orderData.status === "verified" ||
+                    orderData.data.stage.find(
+                      (stage) => stage.type === "pickup-initiated"
+                    )?.status === "completed") && (
+                    <Button
+                      variant="secondary"
+                      size="icon"
+                      className="bg-white/10 hover:bg-white/20 text-white border-none h-8 w-8 flex items-center justify-center p-0"
+                      onClick={() => {
+                        // Reset received items to current order items with none received
+                        setReceivedItems(
+                          orderData.data.items.map((item) => ({
+                            ...item,
+                            isReceived: false,
+                          }))
+                        );
+                        setPickupReceivedNotes("");
+                        setShowPickupReceivedModal(true);
+                      }}
+                      title="Mark Items Received"
+                    >
+                      <BoxSelect className="h-4 w-4" />
+                    </Button>
+                  )}
+
+                  {/* Verification Button */}
+                  {orderData.data.stage.find(
+                    (stage) => stage.type === "verification"
+                  )?.status === "pending" && (
+                    <Button
+                      variant="secondary"
+                      size="icon"
+                      className="bg-white/10 hover:bg-white/20 text-white border-none h-8 w-8 flex items-center justify-center p-0"
+                      onClick={() => {
+                        // Initialize verification items with default quality ratings
+                        setVerificationItems(
+                          orderData.data.items.map((item) => ({
+                            ...item,
+                            qualityRating: 100, // Default to 100% quality
+                          }))
+                        );
+                        setVerificationNotes("");
+                        setVerificationAction("replace");
+                        setShowVerificationModal(true);
+                      }}
+                      title="Verify Returned Items"
+                    >
+                      <CheckCircle2 className="h-4 w-4" />
+                    </Button>
+                  )}
+
+                  {/* Delivery Button */}
+                  {orderData.data.stage.find(
+                    (stage) => stage.type === "delivery"
+                  )?.status === "pending" && (
+                    <Button
+                      variant="secondary"
+                      size="icon"
+                      className="bg-white/10 hover:bg-white/20 text-white border-none h-8 w-8 flex items-center justify-center p-0"
+                      onClick={() => {
+                        // Initialize delivery items from order items
+                        setDeliveryItems(
+                          orderData.data.items.map((item) => ({
+                            ...item,
+                            isSelected: true, // Default all items selected for delivery
+                          }))
+                        );
+                        setDeliveryDate("");
+                        setDeliveryItemNotes("");
+                        setShowDeliveryModal(true);
+                      }}
+                      title="Schedule Delivery"
+                    >
+                      <Truck className="h-4 w-4" />
+                    </Button>
+                  )}
+
                   {/* Verify Button */}
-                  {(isAdminTeam) &&
-                    !isVerified &&
-                    isPunched && (
-                      <Button
-                        onClick={() => setShowVerifyModal(true)}
-                        variant="secondary"
-                        size="icon"
-                        className="bg-white/10 hover:bg-white/20 text-white border-none h-8 w-8 flex items-center justify-center p-0"
-                        title="Verify Return"
-                      >
-                        <CheckCircle2 className="h-4 w-4" />
-                      </Button>
-                    )}
+                  {isAdminTeam && !isVerified && isPunched && (
+                    <Button
+                      onClick={() => setShowVerifyModal(true)}
+                      variant="secondary"
+                      size="icon"
+                      className="bg-white/10 hover:bg-white/20 text-white border-none h-8 w-8 flex items-center justify-center p-0"
+                      title="Verify Return"
+                    >
+                      <CheckCircle2 className="h-4 w-4" />
+                    </Button>
+                  )}
                 </div>
 
                 <div className="flex gap-2">
@@ -1016,180 +1153,270 @@ const ViewOrder = ({ order, session, productList }) => {
 
                       <div className="relative pl-8 space-y-6 before:absolute before:left-4 before:top-0 before:bottom-0 before:w-0.5 before:bg-gradient-to-b before:from-amber-300 before:to-amber-100">
                         {orderData.data.stage.map((stage, index) => (
-                            <div key={index} className="relative">
-                              <div className="absolute left-[-30px] top-0 h-6 w-6 rounded-full flex items-center justify-center">
-                                {stage.status === "completed" ? (
-                                  <div className="h-6 w-6 rounded-full bg-green-500 flex items-center justify-center shadow-md">
-                                    <CheckCircle2 className="h-4 w-4 text-white" />
-                                  </div>
-                                ) : stage.status === "pending" ? (
-                                  <div className="h-6 w-6 rounded-full bg-amber-400 flex items-center justify-center shadow-md">
-                                    <Clock className="h-4 w-4 text-white" />
-                                  </div>
-                                ) : (
-                                  <div className="h-6 w-6 rounded-full bg-blue-500 flex items-center justify-center shadow-md">
-                                    <Clock className="h-4 w-4 text-white" />
-                                  </div>
-                                )}
-                              </div>
-                              <div className="bg-gradient-to-r from-gray-50 to-white p-3 rounded-lg shadow-sm hover:shadow-md transition-all duration-300 transform hover:translate-x-1">
-                                <div className="flex justify-between items-start">
-                                  <p className="text-sm font-semibold capitalize text-gray-800">
-                                    {stage.type}
-                                  </p>
-                                  <div className="flex items-center gap-2">
-                                    {stage.status === "completed" ? (
-                                      <Badge className="bg-green-100 text-green-800 hover:bg-green-200">
-                                        <CheckCircle2 className="h-3 w-3 mr-1" />
-                                        Completed
-                                      </Badge>
-                                    ) : stage.status === "pending" ? (
-                                      <>
-                                        <Badge className="bg-amber-100 text-amber-800 hover:bg-amber-200">
-                                          <Clock className="h-3 w-3 mr-1" />
-                                          Pending
-                                        </Badge>
-                                        {(!stage.subStages || stage.subStages.length === 0) && (
-                                          <Button 
-                                            size="sm" 
-                                            variant="outline" 
-                                            className="h-7 px-2 rounded-md bg-green-50 hover:bg-green-100 text-green-700 border-green-200 flex items-center gap-1"
-                                            title="Confirm this stage"
-                                            onClick={() => {
-                                              // Update stage status
-                                              setOrderData(prev => {
-                                                const updatedStages = [...prev.data.stage];
-                                                updatedStages[index] = {
-                                                  ...updatedStages[index],
-                                                  status: "completed",
-                                                  date: new Date().toISOString(),
-                                                  createdBy: session?.user || {}
-                                                };
-                                                return {
-                                                  ...prev,
-                                                  data: {
-                                                    ...prev.data,
-                                                    stage: updatedStages
-                                                  }
-                                                };
-                                              });
-                                              toast.success(`${stage.type} stage completed`);
-                                            }}
-                                          >
-                                            <CheckCircle2 className="h-3 w-3" />
-                                            Confirm
-                                          </Button>
-                                        )}
-                                      </>
-                                    ) : (
-                                      <Badge className="bg-blue-100 text-blue-800 hover:bg-blue-200">
-                                        <Clock className="h-3 w-3 mr-1" />
-                                        In Progress
-                                      </Badge>
-                                    )}
-                                  </div>
+                          <div key={index} className="relative">
+                            <div className="absolute left-[-30px] top-0 h-6 w-6 rounded-full flex items-center justify-center">
+                              {stage.status === "completed" ? (
+                                <div className="h-6 w-6 rounded-full bg-green-500 flex items-center justify-center shadow-md">
+                                  <CheckCircle2 className="h-4 w-4 text-white" />
                                 </div>
-                                <p className="text-xs text-gray-500 mt-1">
-                                  {stage.status === "completed"
-                                    ? `Completed on ${formatDate(stage.date)}`
-                                    : stage.status === "pending"
-                                    ? "Pending completion"
-                                    : "Currently in progress"}
+                              ) : stage.status === "pending" ? (
+                                <div className="h-6 w-6 rounded-full bg-amber-400 flex items-center justify-center shadow-md">
+                                  <Clock className="h-4 w-4 text-white" />
+                                </div>
+                              ) : (
+                                <div className="h-6 w-6 rounded-full bg-blue-500 flex items-center justify-center shadow-md">
+                                  <Clock className="h-4 w-4 text-white" />
+                                </div>
+                              )}
+                            </div>
+                            <div className="bg-gradient-to-r from-gray-50 to-white p-3 rounded-lg shadow-sm hover:shadow-md transition-all duration-300 transform hover:translate-x-1">
+                              <div className="flex justify-between items-start">
+                                <p className="text-sm font-semibold capitalize text-gray-800">
+                                  {stage.type}
                                 </p>
-                                
-                                {/* Render substages if they exist */}
-                                {stage.subStages && stage.subStages.length > 0 && (
+                                <div className="flex items-center gap-2">
+                                  {stage.status === "completed" ? (
+                                    <Badge className="bg-green-100 text-green-800 hover:bg-green-200">
+                                      <CheckCircle2 className="h-3 w-3 mr-1" />
+                                      Completed
+                                    </Badge>
+                                  ) : stage.status === "pending" ? (
+                                    <>
+                                      <Badge className="bg-amber-100 text-amber-800 hover:bg-amber-200">
+                                        <Clock className="h-3 w-3 mr-1" />
+                                        Pending
+                                      </Badge>
+                                      {(!stage.subStages ||
+                                        stage.subStages.length === 0) && (
+                                        <Button
+                                          size="sm"
+                                          variant="outline"
+                                          className="h-7 px-2 rounded-md bg-green-50 hover:bg-green-100 text-green-700 border-green-200 flex items-center gap-1"
+                                          title="Confirm this stage"
+                                          onClick={() => {
+                                            stage.type === "verification" &&
+                                              setShowVerificationModal(true);
+                                    
+                                            if (stage.type === "delivery") {
+                                              // Initialize delivery items from order items
+                                              setDeliveryItems(
+                                                orderData.data.items.map(
+                                                  (item) => ({
+                                                    ...item,
+                                                    isSelected: true, // Default all items selected for delivery
+                                                  })
+                                                )
+                                              );
+                                            setDeliveryDate("");
+                                            setDeliveryItemNotes("");
+                                            setShowDeliveryModal(true);
+                                            }
+                                          }}
+                                        >
+                                          <CheckCircle2 className="h-3 w-3" />
+                                          Confirm
+                                        </Button>
+                                      )}
+                                    </>
+                                  ) : (
+                                    <Badge className="bg-blue-100 text-blue-800 hover:bg-blue-200">
+                                      <Clock className="h-3 w-3 mr-1" />
+                                      In Progress
+                                    </Badge>
+                                  )}
+                                </div>
+                              </div>
+                              <p className="text-xs text-gray-500 mt-1">
+                                {stage.status === "completed"
+                                  ? `Completed on ${formatDate(stage.date)}`
+                                  : stage.status === "pending"
+                                  ? "Pending completion"
+                                  : "Currently in progress"}
+                              </p>
+
+                              {/* Render substages if they exist */}
+                              {stage.subStages &&
+                                stage.subStages.length > 0 && (
                                   <div className="mt-3 pl-4 space-y-3 border-l-2 border-dashed border-gray-200">
                                     <AnimatePresence>
-                                      {stage.subStages.map((subStage, subIndex) => (
-                                        <motion.div
-                                          key={`${index}-${subIndex}`}
-                                          initial={{ opacity: 0, y: 10 }}
-                                          animate={{ opacity: 1, y: 0 }}
-                                          exit={{ opacity: 0, y: -10 }}
-                                          transition={{ duration: 0.2 }}
-                                          className="relative"
-                                        >
-                                          <div className="absolute left-[-20px] top-1 h-4 w-4 rounded-full flex items-center justify-center">
-                                            {subStage.status === "completed" ? (
-                                              <div className="h-4 w-4 rounded-full bg-green-400 flex items-center justify-center shadow-sm">
-                                                <CheckCircle2 className="h-2.5 w-2.5 text-white" />
-                                              </div>
-                                            ) : subStage.status === "pending" ? (
-                                              <div className="h-4 w-4 rounded-full bg-amber-300 flex items-center justify-center shadow-sm">
-                                                <Clock className="h-2.5 w-2.5 text-white" />
-                                              </div>
-                                            ) : (
-                                              <div className="h-4 w-4 rounded-full bg-blue-400 flex items-center justify-center shadow-sm">
-                                                <Clock className="h-2.5 w-2.5 text-white" />
-                                              </div>
-                                            )}
-                                          </div>
-                                          <div className="bg-gray-50 p-2 rounded-lg shadow-sm hover:shadow transition-all duration-300">
-                                            <div className="flex justify-between items-center">
-                                              <p className="text-xs font-medium capitalize text-gray-700">
-                                                {subStage.type.replace(`${stage.type}-`, '')}
-                                              </p>
-                                              <div className="flex items-center gap-1.5">
-                                                {subStage.status === "completed" ? (
-                                                  <Badge className="bg-green-50 text-green-700 hover:bg-green-100 text-xs py-0 px-1.5">
-                                                    <CheckCircle2 className="h-2.5 w-2.5 mr-1" />
-                                                    Done
-                                                  </Badge>
-                                                ) : subStage.status === "pending" ? (
-                                                  <>
-                                                    <Badge className="bg-amber-50 text-amber-700 hover:bg-amber-100 text-xs py-0 px-1.5">
-                                                      <Clock className="h-2.5 w-2.5 mr-1" />
-                                                      Pending
-                                                    </Badge>
-                                                    <Button 
-                                                      variant="soft"
-                                                      size="icon"
-                                                      className=" border-none h-8 w-8 flex items-center justify-center p-0"
-                                                      title={stage.type === "pickup" && subStage.type.includes("initiated") ? "Schedule Pickup" : "Confirm this substage"}
-                                                      onClick={() => {
-                                                        // If this is the pickup initiation substage, open the pickup modal
-                                                        if (stage.type === "pickup" && subStage.type.includes("initiated")) {
-                                                          // Reset pickup items to current order items with all selected
-                                                          setPickupItems(
-                                                            orderData.data.items.map((item) => ({
-                                                              ...item,
-                                                              isSelectedForPickup: true,
-                                                            }))
-                                                          );
-                                                          setPickupDate("");
-                                                          setPickupNotes("");
-                                                          setShowPickupModal(true);
-                                                        }
-                                                      }}
-                                                    >
-                                                      {stage.type === "pickup" && subStage.type.includes("initiated") ? 
-                                                        <PackageCheck className="h-5 w-5" /> : 
-                                                        <Check className="h-2.5 w-2.5" />}
-                                                    </Button>
-                                                  </>
-                                                ) : (
-                                                  <Badge className="bg-blue-50 text-blue-700 hover:bg-blue-100 text-xs py-0 px-1.5">
-                                                    <Clock className="h-2.5 w-2.5 mr-1" />
-                                                    Active
-                                                  </Badge>
-                                                )}
-                                              </div>
+                                      {stage.subStages.map(
+                                        (subStage, subIndex) => (
+                                          <motion.div
+                                            key={`${index}-${subIndex}`}
+                                            initial={{ opacity: 0, y: 10 }}
+                                            animate={{ opacity: 1, y: 0 }}
+                                            exit={{ opacity: 0, y: -10 }}
+                                            transition={{ duration: 0.2 }}
+                                            className="relative"
+                                          >
+                                            <div className="absolute left-[-20px] top-1 h-4 w-4 rounded-full flex items-center justify-center">
+                                              {subStage.status ===
+                                              "completed" ? (
+                                                <div className="h-4 w-4 rounded-full bg-green-400 flex items-center justify-center shadow-sm">
+                                                  <CheckCircle2 className="h-2.5 w-2.5 text-white" />
+                                                </div>
+                                              ) : subStage.status ===
+                                                "pending" ? (
+                                                <div className="h-4 w-4 rounded-full bg-amber-300 flex items-center justify-center shadow-sm">
+                                                  <Clock className="h-2.5 w-2.5 text-white" />
+                                                </div>
+                                              ) : (
+                                                <div className="h-4 w-4 rounded-full bg-blue-400 flex items-center justify-center shadow-sm">
+                                                  <Clock className="h-2.5 w-2.5 text-white" />
+                                                </div>
+                                              )}
                                             </div>
-                                            {subStage.status === "completed" && subStage.date && (
-                                              <p className="text-[10px] text-gray-500 mt-0.5">
-                                                {formatDate(subStage.date)}
-                                              </p>
-                                            )}
-                                          </div>
-                                        </motion.div>
-                                      ))}
+                                            <div className="bg-gray-50 p-2 rounded-lg shadow-sm hover:shadow transition-all duration-300">
+                                              <div className="flex justify-between items-center">
+                                                <p className="text-xs font-medium capitalize text-gray-700">
+                                                  {subStage.type.replace(
+                                                    `${stage.type}-`,
+                                                    ""
+                                                  )}
+                                                </p>
+                                                <div className="flex items-center gap-1.5">
+                                                  {subStage.status ===
+                                                  "completed" ? (
+                                                    <Badge className="bg-green-50 text-green-700 hover:bg-green-100 text-xs py-0 px-1.5">
+                                                      <CheckCircle2 className="h-2.5 w-2.5 mr-1" />
+                                                      Done
+                                                    </Badge>
+                                                  ) : subStage.status ===
+                                                    "pending" ? (
+                                                    <>
+                                                      <Badge className="bg-amber-50 text-amber-700 hover:bg-amber-100 text-xs py-0 px-1.5">
+                                                        <Clock className="h-2.5 w-2.5 mr-1" />
+                                                        Pending
+                                                      </Badge>
+                                                      <Button
+                                                        variant="soft"
+                                                        size="icon"
+                                                        className=" border-none h-8 w-8 flex items-center justify-center p-0"
+                                                        title={
+                                                          stage.type ===
+                                                            "pickup" &&
+                                                          subStage.type.includes(
+                                                            "initiated"
+                                                          )
+                                                            ? "Schedule Pickup"
+                                                            : stage.type ===
+                                                                "pickup" &&
+                                                              subStage.type.includes(
+                                                                "received"
+                                                              )
+                                                            ? "Mark Items Received"
+                                                            : "Confirm this substage"
+                                                        }
+                                                        onClick={() => {
+                                                          // If this is the pickup initiation substage, open the pickup modal
+                                                          if (
+                                                            stage.type ===
+                                                              "pickup" &&
+                                                            subStage.type.includes(
+                                                              "initiated"
+                                                            )
+                                                          ) {
+                                                            // Reset pickup items to current order items with all selected
+                                                            setPickupItems(
+                                                              orderData.data.items.map(
+                                                                (item) => ({
+                                                                  ...item,
+                                                                  isSelectedForPickup: true,
+                                                                })
+                                                              )
+                                                            );
+                                                            setPickupDate("");
+                                                            setPickupNotes("");
+                                                            setShowPickupModal(
+                                                              true
+                                                            );
+                                                          }
+                                                          // If this is the pickup received substage, open the pickup received modal
+                                                          else if (
+                                                            stage.type ===
+                                                              "pickup" &&
+                                                            subStage.type.includes(
+                                                              "received"
+                                                            )
+                                                          ) {
+                                                            // Reset received items to current order items with none received
+                                                            setReceivedItems(
+                                                              orderData.data.items.map(
+                                                                (item) => ({
+                                                                  ...item,
+                                                                  isReceived: false,
+                                                                })
+                                                              )
+                                                            );
+                                                            setPickupReceivedNotes(
+                                                              ""
+                                                            );
+                                                            setShowPickupReceivedModal(
+                                                              true
+                                                            );
+                                                          }
+                                                          // If this is the verification stage, open the verification modal
+                                                          else if (
+                                                            stage.type ===
+                                                            "verification"
+                                                          ) {
+                                                            // Initialize verification items with default quality ratings
+                                                            setVerificationItems(
+                                                              orderData.data.items.map(
+                                                                (item) => ({
+                                                                  ...item,
+                                                                  qualityRating: 100, // Default to 100% quality
+                                                                })
+                                                              )
+                                                            );
+                                                            setVerificationNotes(
+                                                              ""
+                                                            );
+                                                            setVerificationAction(
+                                                              "replace"
+                                                            );
+                                                            setShowVerificationModal(
+                                                              true
+                                                            );
+                                                          }
+                                                        }}
+                                                      >
+                                                        {stage.type ===
+                                                          "pickup" &&
+                                                        subStage.type.includes(
+                                                          "initiated"
+                                                        ) ? (
+                                                          <PackageCheck className="h-5 w-5" />
+                                                        ) : (
+                                                          <Check className="h-2.5 w-2.5" />
+                                                        )}
+                                                      </Button>
+                                                    </>
+                                                  ) : (
+                                                    <Badge className="bg-blue-50 text-blue-700 hover:bg-blue-100 text-xs py-0 px-1.5">
+                                                      <Clock className="h-2.5 w-2.5 mr-1" />
+                                                      Active
+                                                    </Badge>
+                                                  )}
+                                                </div>
+                                              </div>
+                                              {subStage.status ===
+                                                "completed" &&
+                                                subStage.date && (
+                                                  <p className="text-[10px] text-gray-500 mt-0.5">
+                                                    {formatDate(subStage.date)}
+                                                  </p>
+                                                )}
+                                            </div>
+                                          </motion.div>
+                                        )
+                                      )}
                                     </AnimatePresence>
                                   </div>
                                 )}
-                              </div>
                             </div>
-                          ))}
+                          </div>
+                        ))}
                       </div>
                     </CardContent>
                   </Card>
@@ -1743,10 +1970,11 @@ const ViewOrder = ({ order, session, productList }) => {
               Schedule Pickup
             </DialogTitle>
             <DialogDescription>
-              Schedule a pickup for this return order. Select items and provide pickup details.
+              Schedule a pickup for this return order. Select items and provide
+              pickup details.
             </DialogDescription>
           </DialogHeader>
-          
+
           <div className="space-y-6 py-4">
             {/* Pickup Date */}
             <div className="space-y-2">
@@ -1762,7 +1990,7 @@ const ViewOrder = ({ order, session, productList }) => {
                 required
               />
             </div>
-            
+
             {/* Items Selection */}
             <div className="space-y-2">
               <div className="flex items-center justify-between">
@@ -1772,28 +2000,36 @@ const ViewOrder = ({ order, session, productList }) => {
                   size="sm"
                   onClick={() => {
                     // Toggle all items
-                    const allSelected = pickupItems.every(item => item.isSelectedForPickup);
-                    setPickupItems(pickupItems.map(item => ({
-                      ...item,
-                      isSelectedForPickup: !allSelected
-                    })));
+                    const allSelected = pickupItems.every(
+                      (item) => item.isSelectedForPickup
+                    );
+                    setPickupItems(
+                      pickupItems.map((item) => ({
+                        ...item,
+                        isSelectedForPickup: !allSelected,
+                      }))
+                    );
                   }}
                   className="text-xs h-7"
                 >
-                  {pickupItems.every(item => item.isSelectedForPickup) ? (
+                  {pickupItems.every((item) => item.isSelectedForPickup) ? (
                     <>Deselect All</>
                   ) : (
                     <>Select All</>
                   )}
                 </Button>
               </div>
-              
+
               <ScrollArea className="h-[200px] border rounded-md p-2">
                 <div className="space-y-2">
                   {pickupItems.map((item, index) => (
-                    <div 
-                      key={item.itemId} 
-                      className={`p-3 rounded-lg border ${item.isSelectedForPickup ? 'border-blue-200 bg-blue-50' : 'border-gray-200'}`}
+                    <div
+                      key={item.itemId}
+                      className={`p-3 rounded-lg border ${
+                        item.isSelectedForPickup
+                          ? "border-blue-200 bg-blue-50"
+                          : "border-gray-200"
+                      }`}
                     >
                       <div className="flex items-center justify-between">
                         <div className="flex items-center gap-3">
@@ -1805,14 +2041,17 @@ const ViewOrder = ({ order, session, productList }) => {
                               const updatedItems = [...pickupItems];
                               updatedItems[index] = {
                                 ...updatedItems[index],
-                                isSelectedForPickup: !updatedItems[index].isSelectedForPickup
+                                isSelectedForPickup:
+                                  !updatedItems[index].isSelectedForPickup,
                               };
                               setPickupItems(updatedItems);
                             }}
                             className="h-4 w-4 text-blue-600 rounded"
                           />
                           <div>
-                            <p className="font-medium text-sm">{item.productName}</p>
+                            <p className="font-medium text-sm">
+                              {item.productName}
+                            </p>
                             <div className="flex items-center gap-2 mt-1">
                               <Badge variant="outline" className="text-xs">
                                 {item.skucode}
@@ -1829,7 +2068,7 @@ const ViewOrder = ({ order, session, productList }) => {
                 </div>
               </ScrollArea>
             </div>
-            
+
             {/* Notes */}
             <div className="space-y-2">
               <Label htmlFor="pickup-notes" className="text-sm font-medium">
@@ -1844,11 +2083,12 @@ const ViewOrder = ({ order, session, productList }) => {
               />
             </div>
           </div>
-          
+
           <DialogFooter className="flex justify-between items-center border-t pt-4">
             <div>
               <p className="text-sm text-gray-500">
-                {pickupItems.filter(item => item.isSelectedForPickup).length} of {pickupItems.length} items selected for pickup
+                {pickupItems.filter((item) => item.isSelectedForPickup).length}{" "}
+                of {pickupItems.length} items selected for pickup
               </p>
             </div>
             <div className="flex gap-3">
@@ -1859,91 +2099,776 @@ const ViewOrder = ({ order, session, productList }) => {
                 Cancel
               </Button>
               <Button
-                onClick={() => {
+                onClick={async () => {
                   // Process pickup scheduling
                   if (!pickupDate) {
                     toast.error("Please select a pickup date");
                     return;
                   }
-                  
-                  if (pickupItems.filter(item => item.isSelectedForPickup).length === 0) {
+
+                  if (
+                    pickupItems.filter((item) => item.isSelectedForPickup)
+                      .length === 0
+                  ) {
                     toast.error("Please select at least one item for pickup");
                     return;
                   }
-                  
-                  // Here you would typically make an API call to schedule the pickup
-                  toast.success("Pickup scheduled successfully");
-                  
-                  // Update the order stage if needed
-                  const pickupStageIndex = orderData.data.stage.findIndex(
-                    (stage) => stage.type === "pickup"
-                  );
-                  
-                  if (pickupStageIndex !== -1) {
-                    setOrderData(prev => {
-                      const updatedStages = [...prev.data.stage];
-                      const pickupStage = updatedStages[pickupStageIndex];
-                      
-                      // Find the initiated substage if it exists
-                      let initiatedSubstageIndex = -1;
-                      if (pickupStage.substages) {
-                        initiatedSubstageIndex = pickupStage.substages.findIndex(
-                          substage => substage.type === "initiated"
-                        );
-                      }
-                      
-                      // If there's an initiated substage, mark it as completed
-                      if (initiatedSubstageIndex !== -1) {
-                        const updatedSubstages = [...pickupStage.substages];
-                        updatedSubstages[initiatedSubstageIndex] = {
-                          ...updatedSubstages[initiatedSubstageIndex],
-                          status: "completed",
-                          date: new Date().toISOString()
-                        };
-                        
-                        // Check if all substages are completed
-                        const allSubstagesCompleted = updatedSubstages.every(
-                          substage => substage.status === "completed"
-                        );
-                        
-                        updatedStages[pickupStageIndex] = {
-                          ...pickupStage,
-                          substages: updatedSubstages,
-                          // If all substages are completed, mark the parent stage as completed too
-                          status: allSubstagesCompleted ? "completed" : pickupStage.status,
-                          date: allSubstagesCompleted ? new Date().toISOString() : pickupStage.date,
-                          pickupDate: pickupDate,
-                          pickupNotes: pickupNotes,
-                          pickupItems: pickupItems.filter(item => item.isSelectedForPickup)
-                        };
-                      } else {
-                        // If there are no substages, just mark the pickup stage as completed
-                        updatedStages[pickupStageIndex] = {
-                          ...pickupStage,
-                          status: "completed",
-                          date: new Date().toISOString(),
-                          pickupDate: pickupDate,
-                          pickupNotes: pickupNotes,
-                          pickupItems: pickupItems.filter(item => item.isSelectedForPickup)
-                        };
-                      }
-                      
-                      return {
-                        ...prev,
-                        data: {
-                          ...prev.data,
-                          stage: updatedStages
-                        }
-                      };
-                    });
-                  }
-                  
-                  setShowPickupModal(false);
+
+                  const payload = {
+                    id: orderData._id,
+                    type: "pickup-initiated", //this is substage inside main stage if isSubStage is true, else main and type will be same
+                    main: "pickup", //this is main stage
+                    isSubStage: true,
+                    status: "completed",
+                    data: {
+                      pickupDate: dayjs(pickupDate).format(
+                        "YYYY-MM-DD HH:mm:ss"
+                      ),
+                      note: pickupNotes,
+                      items: pickupItems.filter(
+                        (item) => item.isSelectedForPickup
+                      ),
+                    },
+                  };
+
+                  await handleSubmitUpdateStage(payload, "pickup-initiated");
                 }}
-                disabled={!pickupDate || pickupItems.filter(item => item.isSelectedForPickup).length === 0}
+                disabled={
+                  !pickupDate ||
+                  pickupItems.filter((item) => item.isSelectedForPickup)
+                    .length === 0
+                }
                 className="bg-blue-600 hover:bg-blue-700"
               >
                 Schedule Pickup
+              </Button>
+            </div>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Pickup Received Modal */}
+      <Dialog
+        open={showPickupReceivedModal}
+        onOpenChange={setShowPickupReceivedModal}
+      >
+        <DialogContent className="max-w-3xl rounded-lg">
+          <DialogHeader>
+            <DialogTitle className="text-xl font-bold flex items-center gap-2">
+              <BoxSelect className="h-5 w-5 text-blue-600" />
+              Mark Items Received in Warehouse
+            </DialogTitle>
+            <DialogDescription>
+              Mark which items have been received in the warehouse for this
+              return order.
+            </DialogDescription>
+          </DialogHeader>
+
+          <div className="space-y-6 py-4">
+            {/* Items Selection */}
+            <div className="space-y-2">
+              <div className="flex items-center justify-between">
+                <Label className="text-sm font-medium">Received Items</Label>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => {
+                    // Toggle all items
+                    const allReceived = receivedItems.every(
+                      (item) => item.isReceived
+                    );
+                    setReceivedItems(
+                      receivedItems.map((item) => ({
+                        ...item,
+                        isReceived: !allReceived,
+                      }))
+                    );
+                  }}
+                  className="text-xs h-7"
+                >
+                  {receivedItems.every((item) => item.isReceived) ? (
+                    <>Deselect All</>
+                  ) : (
+                    <>Select All</>
+                  )}
+                </Button>
+              </div>
+
+              <ScrollArea className="h-[300px] border rounded-md p-2">
+                <div className="space-y-2">
+                  {receivedItems.map((item, index) => (
+                    <div
+                      key={item.itemId}
+                      className={`p-3 rounded-lg border ${
+                        item.isReceived
+                          ? "border-green-200 bg-green-50"
+                          : "border-gray-200"
+                      }`}
+                    >
+                      <div className="flex items-center justify-between">
+                        <div className="flex items-center gap-3">
+                          <input
+                            type="checkbox"
+                            id={`received-item-${item.itemId}`}
+                            checked={item.isReceived}
+                            onChange={() => {
+                              const updatedItems = [...receivedItems];
+                              updatedItems[index] = {
+                                ...updatedItems[index],
+                                isReceived: !updatedItems[index].isReceived,
+                              };
+                              setReceivedItems(updatedItems);
+                            }}
+                            className="h-4 w-4 text-green-600 rounded"
+                          />
+                          <div>
+                            <p className="font-medium text-sm">
+                              {item.productName}
+                            </p>
+                            <div className="flex items-center gap-2 mt-1">
+                              <Badge variant="outline" className="text-xs">
+                                {item.skucode}
+                              </Badge>
+                              <span className="text-xs text-gray-500">
+                                Qty: {item.quantity}
+                              </span>
+                            </div>
+                            {item.returnReason && (
+                              <div className="mt-1">
+                                <span className="text-xs text-gray-500">
+                                  Return reason:{" "}
+                                  <span className="font-medium">
+                                    {item.returnReason}
+                                  </span>
+                                </span>
+                              </div>
+                            )}
+                            {item.returnAction && (
+                              <div className="mt-0.5">
+                                <span className="text-xs text-gray-500">
+                                  Action:{" "}
+                                  <span className="font-medium">
+                                    {item.returnAction}
+                                  </span>
+                                </span>
+                              </div>
+                            )}
+                          </div>
+                        </div>
+                        <div>
+                          <Badge
+                            className={
+                              item.isReceived
+                                ? "bg-green-100 text-green-800"
+                                : "bg-gray-100 text-gray-800"
+                            }
+                          >
+                            {item.isReceived ? "Received" : "Pending"}
+                          </Badge>
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </ScrollArea>
+            </div>
+
+            {/* Notes */}
+            <div className="space-y-2">
+              <Label
+                htmlFor="pickup-received-notes"
+                className="text-sm font-medium"
+              >
+                Warehouse Receipt Notes
+              </Label>
+              <Textarea
+                id="pickup-received-notes"
+                placeholder="Add any notes about the condition of received items..."
+                value={pickupReceivedNotes}
+                onChange={(e) => setPickupReceivedNotes(e.target.value)}
+                className="min-h-[100px]"
+              />
+            </div>
+          </div>
+
+          <DialogFooter className="flex justify-between items-center border-t pt-4">
+            <div>
+              <p className="text-sm text-gray-500">
+                {receivedItems.filter((item) => item.isReceived).length} of{" "}
+                {receivedItems.length} items marked as received
+              </p>
+            </div>
+            <div className="flex gap-3">
+              <Button
+                variant="outline"
+                onClick={() => setShowPickupReceivedModal(false)}
+              >
+                Cancel
+              </Button>
+              <Button
+                onClick={async () => {
+                  // Process received items
+                  if (
+                    receivedItems.filter((item) => item.isReceived).length === 0
+                  ) {
+                    toast.error("Please mark at least one item as received");
+                    return;
+                  }
+
+                  const payload = {
+                    id: orderData._id,
+                    type: "pickup-received", // this is substage inside main stage if isSubStage is true, else main and type will be same
+                    main: "pickup", // this is main stage
+                    isSubStage: true,
+                    status: "completed",
+                    data: {
+                      receivedDate: dayjs().format("YYYY-MM-DD HH:mm:ss"),
+                      note: pickupReceivedNotes,
+                      items: receivedItems.filter((item) => item.isReceived),
+                    },
+                  };
+
+                  await handleSubmitUpdateStage(payload, "pickup-received");
+                }}
+                disabled={
+                  receivedItems.filter((item) => item.isReceived).length === 0
+                }
+                className="bg-green-600 hover:bg-green-700"
+              >
+                <CheckCircle2 className="h-4 w-4 mr-2" />
+                Mark Items Received
+              </Button>
+            </div>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Verification Modal */}
+      <Dialog
+        open={showVerificationModal}
+        onOpenChange={setShowVerificationModal}
+      >
+        <DialogContent className="max-w-3xl rounded-lg">
+          <DialogHeader>
+            <DialogTitle className="text-xl font-bold flex items-center gap-2">
+              <CheckCircle2 className="h-5 w-5 text-blue-600" />
+              Verify Returned Items Quality
+            </DialogTitle>
+            <DialogDescription>
+              Assess the quality of each returned item and decide whether to
+              replace or repair them.
+            </DialogDescription>
+          </DialogHeader>
+
+          <ScrollArea className="h-[550px] border rounded-md p-2">
+            <div className="space-y-6 py-4">
+              {/* Quality Assessment */}
+              <div className="space-y-2">
+                <div className="flex items-center justify-between">
+                  <Label className="text-base font-medium">
+                    Quality Assessment
+                  </Label>
+                  <div className="flex items-center gap-2 text-xs">
+                    <span className="flex items-center gap-1">
+                      <span className="h-3 w-3 rounded-full bg-green-500"></span>
+                      100% - Like New
+                    </span>
+                    <span className="flex items-center gap-1">
+                      <span className="h-3 w-3 rounded-full bg-yellow-500"></span>
+                      50% - Moderate Issues
+                    </span>
+                    <span className="flex items-center gap-1">
+                      <span className="h-3 w-3 rounded-full bg-orange-500"></span>
+                      20% - Major Issues
+                    </span>
+                    <span className="flex items-center gap-1">
+                      <span className="h-3 w-3 rounded-full bg-red-500"></span>
+                      0% - Unusable
+                    </span>
+                  </div>
+                </div>
+
+                <ScrollArea className="h-[300px] border rounded-md p-2">
+                  <div className="space-y-4">
+                    {verificationItems.map((item, index) => (
+                      <div
+                        key={item.itemId}
+                        className="p-4 rounded-lg border border-gray-200 bg-white shadow-sm"
+                      >
+                        <div className="flex items-start justify-between gap-4">
+                          <div className="flex-1">
+                            <div className="flex items-center gap-2">
+                              <h4 className="font-medium text-gray-900">
+                                {item.productName}
+                              </h4>
+                              <Badge variant="outline" className="text-xs">
+                                {item.skucode}
+                              </Badge>
+                            </div>
+                            <div className="mt-1 flex items-center gap-4 text-sm text-gray-500">
+                              <span>Quantity: {item.quantity}</span>
+                              <span>
+                                Return Reason:{" "}
+                                {item.returnReason || "Not specified"}
+                              </span>
+                            </div>
+                          </div>
+                          <div className="text-right">
+                            <Badge
+                              className={`
+                              ${
+                                item.qualityRating === 100
+                                  ? "bg-green-100 text-green-800"
+                                  : ""
+                              }
+                              ${
+                                item.qualityRating === 50
+                                  ? "bg-yellow-100 text-yellow-800"
+                                  : ""
+                              }
+                              ${
+                                item.qualityRating === 20
+                                  ? "bg-orange-100 text-orange-800"
+                                  : ""
+                              }
+                              ${
+                                item.qualityRating === 0
+                                  ? "bg-red-100 text-red-800"
+                                  : ""
+                              }
+                            `}
+                            >
+                              Quality: {item.qualityRating}%
+                            </Badge>
+                          </div>
+                        </div>
+
+                        <div className="mt-4">
+                          <Label className="text-sm font-medium mb-2 block">
+                            Quality Rating
+                          </Label>
+                          <div className="flex items-center justify-between gap-2">
+                            <Button
+                              type="button"
+                              variant={
+                                item.qualityRating === 100
+                                  ? "default"
+                                  : "outline"
+                              }
+                              size="sm"
+                              className={`flex-1 ${
+                                item.qualityRating === 100
+                                  ? "bg-green-600 hover:bg-green-700"
+                                  : "hover:bg-green-50"
+                              }`}
+                              onClick={() => {
+                                const updatedItems = [...verificationItems];
+                                updatedItems[index] = {
+                                  ...updatedItems[index],
+                                  qualityRating: 100,
+                                };
+                                setVerificationItems(updatedItems);
+                              }}
+                            >
+                              100%
+                            </Button>
+                            <Button
+                              type="button"
+                              variant={
+                                item.qualityRating === 50
+                                  ? "default"
+                                  : "outline"
+                              }
+                              size="sm"
+                              className={`flex-1 ${
+                                item.qualityRating === 50
+                                  ? "bg-yellow-600 hover:bg-yellow-700"
+                                  : "hover:bg-yellow-50"
+                              }`}
+                              onClick={() => {
+                                const updatedItems = [...verificationItems];
+                                updatedItems[index] = {
+                                  ...updatedItems[index],
+                                  qualityRating: 50,
+                                };
+                                setVerificationItems(updatedItems);
+                              }}
+                            >
+                              50%
+                            </Button>
+                            <Button
+                              type="button"
+                              variant={
+                                item.qualityRating === 20
+                                  ? "default"
+                                  : "outline"
+                              }
+                              size="sm"
+                              className={`flex-1 ${
+                                item.qualityRating === 20
+                                  ? "bg-orange-600 hover:bg-orange-700"
+                                  : "hover:bg-orange-50"
+                              }`}
+                              onClick={() => {
+                                const updatedItems = [...verificationItems];
+                                updatedItems[index] = {
+                                  ...updatedItems[index],
+                                  qualityRating: 20,
+                                };
+                                setVerificationItems(updatedItems);
+                              }}
+                            >
+                              20%
+                            </Button>
+                            <Button
+                              type="button"
+                              variant={
+                                item.qualityRating === 0 ? "default" : "outline"
+                              }
+                              size="sm"
+                              className={`flex-1 ${
+                                item.qualityRating === 0
+                                  ? "bg-red-600 hover:bg-red-700"
+                                  : "hover:bg-red-50"
+                              }`}
+                              onClick={() => {
+                                const updatedItems = [...verificationItems];
+                                updatedItems[index] = {
+                                  ...updatedItems[index],
+                                  qualityRating: 0,
+                                };
+                                setVerificationItems(updatedItems);
+                              }}
+                            >
+                              0%
+                            </Button>
+                          </div>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </ScrollArea>
+              </div>
+
+              {/* Action Selection */}
+              <div className="space-y-2">
+                <Label className="text-base font-medium">Action to Take</Label>
+                <div className="flex gap-4">
+                  <div className="flex items-center gap-2">
+                    <input
+                      type="radio"
+                      id="action-replace"
+                      name="verification-action"
+                      checked={verificationAction === "replace"}
+                      onChange={() => setVerificationAction("replace")}
+                      className="h-4 w-4 text-blue-600"
+                    />
+                    <Label
+                      htmlFor="action-replace"
+                      className="text-sm font-medium cursor-pointer"
+                    >
+                      Replace with New Items
+                    </Label>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <input
+                      type="radio"
+                      id="action-repair"
+                      name="verification-action"
+                      checked={verificationAction === "repair"}
+                      onChange={() => setVerificationAction("repair")}
+                      className="h-4 w-4 text-blue-600"
+                    />
+                    <Label
+                      htmlFor="action-repair"
+                      className="text-sm font-medium cursor-pointer"
+                    >
+                      Repair and Return to Customer
+                    </Label>
+                  </div>
+                </div>
+              </div>
+
+              {/* Notes */}
+              <div className="space-y-2">
+                <Label
+                  htmlFor="verification-notes"
+                  className="text-base font-medium"
+                >
+                  Verification Notes
+                </Label>
+                <Textarea
+                  id="verification-notes"
+                  placeholder="Add any notes about the condition of items and verification process..."
+                  value={verificationNotes}
+                  onChange={(e) => setVerificationNotes(e.target.value)}
+                  className="min-h-[100px]"
+                />
+              </div>
+            </div>
+          </ScrollArea>
+
+          <DialogFooter className="flex justify-between items-center border-t pt-4">
+            <div>
+              <p className="text-sm text-gray-500">
+                {
+                  verificationItems.filter((item) => item.qualityRating < 100)
+                    .length
+                }{" "}
+                of {verificationItems.length} items have quality issues
+              </p>
+            </div>
+            <div className="flex gap-3">
+              <Button
+                variant="outline"
+                onClick={() => setShowVerificationModal(false)}
+              >
+                Cancel
+              </Button>
+              <Button
+                onClick={async () => {
+                  const payload = {
+                    id: orderData._id,
+                    type: "verification",
+                    main: "verification",
+                    isSubStage: false,
+                    status: "completed",
+                    data: {
+                      verificationDate: dayjs().format("YYYY-MM-DD HH:mm:ss"),
+                      note: verificationNotes,
+                      action: verificationAction,
+                      items: verificationItems.map((item) => ({
+                        itemId: item.itemId,
+                        productName: item.productName,
+                        skucode: item.skucode,
+                        quantity: item.quantity,
+                        qualityRating: item.qualityRating,
+                        returnReason: item.returnReason,
+                        returnAction: item.returnAction,
+                      })),
+                    },
+                  };
+
+                  await handleSubmitUpdateStage(payload, "verification");
+                }}
+                className="bg-blue-600 hover:bg-blue-700"
+              >
+                <CheckCircle2 className="h-4 w-4 mr-2" />
+                Complete Verification
+              </Button>
+            </div>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Delivery Modal */}
+      <Dialog open={showDeliveryModal} onOpenChange={setShowDeliveryModal}>
+        <DialogContent className="max-w-3xl rounded-lg">
+          <DialogHeader>
+            <DialogTitle className="text-xl font-bold flex items-center gap-2">
+              <Truck className="h-5 w-5 text-blue-600" />
+              Schedule Delivery
+            </DialogTitle>
+            <DialogDescription>
+              Schedule delivery of replacement items to the customer.
+            </DialogDescription>
+          </DialogHeader>
+
+          <div className="space-y-6 py-4">
+            {/* Delivery Date */}
+            <div className="space-y-2">
+              <Label htmlFor="delivery-date" className="text-sm font-medium">
+                Delivery Date <span className="text-red-500">*</span>
+              </Label>
+              <Input
+                id="delivery-date"
+                type="datetime-local"
+                value={deliveryDate}
+                onChange={(e) => setDeliveryDate(e.target.value)}
+                className="w-full"
+                required
+              />
+            </div>
+
+            {/* Items Selection */}
+            <div className="space-y-2">
+              <div className="flex items-center justify-between">
+                <Label className="text-sm font-medium">
+                  Items for Delivery
+                </Label>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => {
+                    // Toggle all items
+                    const allSelected = deliveryItems.every(
+                      (item) => item.isSelected
+                    );
+                    setDeliveryItems(
+                      deliveryItems.map((item) => ({
+                        ...item,
+                        isSelected: !allSelected,
+                      }))
+                    );
+                  }}
+                  className="text-xs h-7"
+                >
+                  {deliveryItems.every((item) => item.isSelected) ? (
+                    <>Deselect All</>
+                  ) : (
+                    <>Select All</>
+                  )}
+                </Button>
+              </div>
+
+              <ScrollArea className="h-[300px] border rounded-md p-2">
+                <div className="space-y-2">
+                  {deliveryItems.map((item, index) => (
+                    <div
+                      key={item.itemId}
+                      className={`p-3 rounded-lg border ${
+                        item.isSelected
+                          ? "border-blue-200 bg-blue-50"
+                          : "border-gray-200"
+                      }`}
+                    >
+                      <div className="flex items-center justify-between">
+                        <div className="flex items-center gap-3">
+                          <input
+                            type="checkbox"
+                            id={`delivery-item-${item.itemId}`}
+                            checked={item.isSelected}
+                            onChange={() => {
+                              const updatedItems = [...deliveryItems];
+                              updatedItems[index] = {
+                                ...updatedItems[index],
+                                isSelected: !updatedItems[index].isSelected,
+                              };
+                              setDeliveryItems(updatedItems);
+                            }}
+                            className="h-4 w-4 text-blue-600 rounded"
+                          />
+                          <div>
+                            <p className="font-medium text-sm">
+                              {item.productName}
+                            </p>
+                            <div className="flex items-center gap-2 mt-1">
+                              <Badge variant="outline" className="text-xs">
+                                {item.skucode}
+                              </Badge>
+                              <span className="text-xs text-gray-500">
+                                Qty: {item.quantity}
+                              </span>
+                            </div>
+                            {item.returnReason && (
+                              <div className="mt-1">
+                                <span className="text-xs text-gray-500">
+                                  Return reason:{" "}
+                                  <span className="font-medium">
+                                    {item.returnReason}
+                                  </span>
+                                </span>
+                              </div>
+                            )}
+                            {item.returnAction && (
+                              <div className="mt-0.5">
+                                <span className="text-xs text-gray-500">
+                                  Action:{" "}
+                                  <span className="font-medium">
+                                    {item.returnAction}
+                                  </span>
+                                </span>
+                              </div>
+                            )}
+                          </div>
+                        </div>
+                        <div>
+                          <Badge
+                            className={
+                              item.isSelected
+                                ? "bg-blue-100 text-blue-800"
+                                : "bg-gray-100 text-gray-800"
+                            }
+                          >
+                            {item.isSelected ? "Selected" : "Not Selected"}
+                          </Badge>
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </ScrollArea>
+            </div>
+
+            {/* Notes */}
+            <div className="space-y-2">
+              <Label htmlFor="delivery-notes" className="text-sm font-medium">
+                Delivery Notes
+              </Label>
+              <Textarea
+                id="delivery-notes"
+                placeholder="Add any notes or instructions for the delivery..."
+                value={deliveryItemNotes}
+                onChange={(e) => setDeliveryItemNotes(e.target.value)}
+                className="min-h-[100px]"
+              />
+            </div>
+          </div>
+
+          <DialogFooter className="flex justify-between items-center border-t pt-4">
+            <div>
+              <p className="text-sm text-gray-500">
+                {deliveryItems.filter((item) => item.isSelected).length} of{" "}
+                {deliveryItems.length} items selected for delivery
+              </p>
+            </div>
+            <div className="flex gap-3">
+              <Button
+                variant="outline"
+                onClick={() => setShowDeliveryModal(false)}
+              >
+                Cancel
+              </Button>
+              <Button
+                onClick={async () => {
+                  // Process delivery scheduling
+                  if (!deliveryDate) {
+                    toast.error("Please select a delivery date");
+                    return;
+                  }
+
+                  if (
+                    deliveryItems.filter((item) => item.isSelected).length === 0
+                  ) {
+                    toast.error("Please select at least one item for delivery");
+                    return;
+                  }
+
+                  const payload = {
+                    id: orderData._id,
+                    type: "delivery",
+                    main: "delivery",
+                    isSubStage: false,
+                    status: "completed",
+                    data: {
+                      deliveryDate: dayjs(deliveryDate).format(
+                        "YYYY-MM-DD HH:mm:ss"
+                      ),
+                      note: deliveryItemNotes,
+                      items: deliveryItems.filter((item) => item.isSelected),
+                    },
+                  };
+
+                  await handleSubmitUpdateStage(payload, "delivery");
+                }}
+                disabled={
+                  !deliveryDate ||
+                  deliveryItems.filter((item) => item.isSelected).length === 0
+                }
+                className="bg-blue-600 hover:bg-blue-700"
+              >
+                <Truck className="h-4 w-4 mr-2" />
+                Schedule Delivery
               </Button>
             </div>
           </DialogFooter>
