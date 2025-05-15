@@ -2144,8 +2144,9 @@ export const menusConfig = {
       {
         title: "Tasks",
         icon: User,
-        href: "/super/task",
+        href: "/super/kanban",
       },
+
       // {
       //   title: "Stock Management",
       //   icon: Messages,

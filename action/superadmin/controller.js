@@ -2,6 +2,10 @@
 import { revalidatePath } from "next/cache";
 import { api } from "@/config/axios.config";
 
+export async function revalidateCurrentPath(path) {
+  revalidatePath(path);
+}
+
 //ERROR CODE:100
 //ROUTE: /superadmin/controller/image
 //FROM: /multi-level/inventory/stock/add-item
@@ -722,6 +726,285 @@ export async function getSupplierList(session) {
       console.error("Error fetching list:", error);
       return { status: "fail", success: false, message: error.response.data.message || error.message || error.response.data.error || "Something went wrong! CODE:121" };
     }
+}
+
+
+
+
+
+
+
+
+
+
+
+//ERROR CODE:122
+//ROUTE: /kanban/main
+//FROM: /kanban
+export async function createBoard(data, session) {
+  try {
+    //remove image field from session
+    const sessionNew = {
+      user: (({ image, ...rest }) => rest)(session.user),
+    };
+
+    const payload = {
+      route: "createBoard",
+      data,
+      session: sessionNew,
+    };
+
+    console.log("Payload action:", payload);
+    const response = await api.post("/kanban/main", payload);
+
+    return response.data;
+  } catch (error) {
+    console.error("Error creating board:", error);
+    return {
+      status: "fail",
+      success: false,
+      message:
+        error.response.data.message ||
+        error.message ||
+        error.response.data.error ||
+        "Something went wrong! CODE:122",
+    };
+  }
+}
+
+//ERROR CODE:123
+//ROUTE: /kanban/main
+//FROM: /kanban
+export async function getBoards(session) {
+  try {
+    //remove image field from session
+    const sessionNew = {
+      user: (({ image, ...rest }) => rest)(session.user),
+    };
+
+    const payload = {
+      route: "getBoards",
+      session: sessionNew,
+    };
+
+    // console.log("Payload action:", payload);
+    const response = await api.post("/kanban/main", payload);
+    return response.data;
+  } catch (error) {
+    console.error("Error fetching list:", error);
+    return {
+      status: "fail",
+      success: false,
+      message:
+        error.response.data.message ||
+        error.message ||
+        error.response.data.error ||
+        "Something went wrong! CODE:123",
+    };
+  }
+}
+
+//ERROR CODE:124
+//ROUTE: /kanban/main
+//FROM: /kanban
+export async function deleteBoard(data, session) {
+  try {
+    //remove image field from session
+    const sessionNew = {
+      user: (({ image, ...rest }) => rest)(session.user),
+    };
+
+    const payload = {
+      route: "deleteBoard",
+      data,
+      session: sessionNew,
+    };
+
+    // console.log("Payload action:", payload);
+    const response = await api.post("/kanban/main", payload);
+    return response.data;
+  } catch (error) {
+    console.error("Error deleting board:", error);
+    return {
+      status: "fail",
+      success: false,
+      message:
+        error.response.data.message ||
+        error.message ||
+        error.response.data.error ||
+        "Something went wrong! CODE:124",
+    };
+  }
+}
+
+
+//ERROR CODE:125
+//ROUTE: /kanban/main
+//FROM: /kanban
+export async function editBoard(data, session) {
+  try {
+    //remove image field from session
+    const sessionNew = {
+      user: (({ image, ...rest }) => rest)(session.user),
+    };
+
+    const payload = {
+      route: "editBoard",
+      data,
+      session: sessionNew,
+    };
+
+    console.log("Payload action:", payload);
+    const response = await api.post("/kanban/main", payload);
+
+    return response.data;
+  } catch (error) {
+    console.error("Error editing board:", error);
+    return {
+      status: "fail",
+      success: false,
+      message:
+        error.response.data.message ||
+        error.message ||
+        error.response.data.error ||
+        "Something went wrong! CODE:125",
+    };
+  }
+}
+
+
+//ERROR CODE:126
+//ROUTE: /kanban/main
+//FROM: /kanban
+export async function swapBoard(data, session) {
+  try {
+    //remove image field from session
+    const sessionNew = {
+      user: (({ image, ...rest }) => rest)(session.user),
+    };
+
+    const payload = {
+      route: "swapBoard",
+      data,
+      session: sessionNew,
+    };
+
+    console.log("Payload action:", payload);
+    const response = await api.post("/kanban/main", payload);
+
+    return response.data;
+  } catch (error) {
+    console.error("Error swapping board:", error);
+    return {
+      status: "fail",
+      success: false,
+      message:
+        error.response.data.message ||
+        error.message ||
+        error.response.data.error ||
+        "Something went wrong! CODE:126",
+    };
+  }
+}
+
+
+//ERROR CODE:127
+//ROUTE: /kanban/main
+//FROM: /kanban
+export async function getDepartmentEmployees(session) {
+  try {
+    //remove image field from session
+    const sessionNew = {
+      user: (({ image, ...rest }) => rest)(session.user),
+    };
+
+    const payload = {
+      route: "getDepartmentEmployees",
+      session: sessionNew,
+    };
+
+    // console.log("Payload action:", payload);
+    const response = await api.post("/kanban/main", payload);
+    return response.data;
+  } catch (error) {
+    console.error("Error fetching list:", error);
+    return {
+      status: "fail",
+      success: false,
+      message:
+        error.response.data.message ||
+        error.message ||
+        error.response.data.error ||
+        "Something went wrong! CODE:127",
+    };
+  }
+}
+
+//ERROR CODE:128
+//ROUTE: /kanban/main
+//FROM: /kanban
+export async function createTask(data, session) {
+  try {
+    //remove image field from session
+    const sessionNew = {
+      user: (({ image, ...rest }) => rest)(session.user),
+    };
+
+    const payload = {
+      route: "createTask",
+      data,
+      session: sessionNew,
+    };
+
+    console.log("Payload action for create task:", payload);
+    const response = await api.post("/kanban/main", payload);
+    return response.data;
+  } catch (error) {
+    console.error("Error creating task:", error);
+    return {
+      status: "fail",
+      success: false,
+      message:
+        error.response?.data?.message ||
+        error.message ||
+        error.response?.data?.error ||
+        "Something went wrong! CODE:128",
+    };
+  }
+}
+
+//ERROR CODE:129
+//ROUTE: /kanban/main
+//FROM: /kanban
+export async function updateTask(taskId, data, session) {
+  try {
+    //remove image field from session
+    const sessionNew = {
+      user: (({ image, ...rest }) => rest)(session.user),
+    };
+
+    const payload = {
+      route: "updateTask",
+      taskId,
+      data,
+      session: sessionNew,
+    };
+
+    console.log("Payload action for update task:", payload);
+    const response = await api.post("/kanban/main", payload);
+    return response.data;
+  } catch (error) {
+    console.error("Error updating task:", error);
+    return {
+      status: "fail",
+      success: false,
+      message:
+        error.response?.data?.message ||
+        error.message ||
+        error.response?.data?.error ||
+        "Something went wrong! CODE:129",
+    };
+  }
 }
 
 

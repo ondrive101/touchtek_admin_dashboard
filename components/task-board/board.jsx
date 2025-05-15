@@ -21,13 +21,13 @@ import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { Icon } from "@iconify/react";
 
-import { deleteBoardAction } from "@/action/project-action";
 import DeleteConfirmationDialog from "@/components/delete-confirmation-dialog";
 
 // dnd
 import { SortableContext, useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import Task from "./task";
+import { deleteBoard, revalidateCurrentPath } from "@/action/superadmin/controller";
 
 const taskBoard = ({
   board,
@@ -36,14 +36,39 @@ const taskBoard = ({
   taskHandler,
   isTaskOpen,
   showButton,
-  tasks,
-  onUpdateTask,
-  boards,
+  pathname,
+  session,
 }) => {
-  const [open, setOpen] = React.useState(false);
+  const [open, setOpen] = useState(false);
 
+
+  
+//called when click on delete board button in dropdown
   async function onAction(id) {
-    await deleteBoardAction(id);
+    try {
+      const payload = {
+        boardId: id,
+      };
+
+      const response = await deleteBoard(payload, session);
+
+      if (response.status === "success") {
+        toast.success("Board deleted successfully", {
+          autoClose: 1000,
+        });
+        await revalidateCurrentPath(pathname);
+      }
+      if (response.status === "fail" || response.status === "error") {
+        toast.error(response.message, {
+          autoClose: 1000,
+        });
+      }
+    } catch (error) {
+      console.log(error);
+      toast.error(error.message, {
+        autoClose: 1000,
+      });
+    }
   }
   const { name, status, id } = board;
 

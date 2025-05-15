@@ -143,8 +143,9 @@ const ViewOrder = ({ order, session, productList }) => {
   const [verificationNotes, setVerificationNotes] = useState("");
   const [verificationAction, setVerificationAction] = useState("replace"); // replace or repair
 
-  const isAdminTeam =
-    session?.user?.team === "admin" && session?.user?.department === "crm";
+  const isSchedulePickup = orderData.data.stage.find(
+    (stage) => stage.type === "pickup"
+  )?.subStages.find((subStage) => subStage.type === "pickup-initiated")?.status === "completed";
 
   // Check order stage status
   const isPunched =
@@ -637,8 +638,7 @@ const ViewOrder = ({ order, session, productList }) => {
                   )}
 
                   {/* Pickup Button */}
-                  {(orderData.status === "in-progress" ||
-                    orderData.status === "verified") && (
+                  {!isSchedulePickup && (
                     <Button
                       variant="secondary"
                       size="icon"
@@ -662,11 +662,7 @@ const ViewOrder = ({ order, session, productList }) => {
                   )}
 
                   {/* Pickup Received Button */}
-                  {(orderData.status === "in-progress" ||
-                    orderData.status === "verified" ||
-                    orderData.data.stage.find(
-                      (stage) => stage.type === "pickup-initiated"
-                    )?.status === "completed") && (
+                  {isSchedulePickup && (
                     <Button
                       variant="secondary"
                       size="icon"
@@ -740,18 +736,7 @@ const ViewOrder = ({ order, session, productList }) => {
                     </Button>
                   )}
 
-                  {/* Verify Button */}
-                  {isAdminTeam && !isVerified && isPunched && (
-                    <Button
-                      onClick={() => setShowVerifyModal(true)}
-                      variant="secondary"
-                      size="icon"
-                      className="bg-white/10 hover:bg-white/20 text-white border-none h-8 w-8 flex items-center justify-center p-0"
-                      title="Verify Return"
-                    >
-                      <CheckCircle2 className="h-4 w-4" />
-                    </Button>
-                  )}
+            
                 </div>
 
                 <div className="flex gap-2">

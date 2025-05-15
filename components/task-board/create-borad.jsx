@@ -8,7 +8,7 @@ import { z } from "zod";
 import { cn } from "@/lib/utils";
 import { useForm, Controller } from "react-hook-form";
 
-import { addBoardAction, editBoardAction } from "@/action/project-action";
+import { createBoard, editBoard, revalidateCurrentPath } from "@/action/superadmin/controller";
 import {
   Dialog,
   DialogContent,
@@ -16,16 +16,17 @@ import {
   DialogHeader,
   DialogTitle,
   DialogClose,
-
 } from "@/components/ui/dialog";
 
 import { X } from "lucide-react";
 import { Label } from "@/components/ui/label";
+
 const schema = z.object({
   name: z.string().min(2, { message: "Your email is invalid." }),
   status: z.string().optional(),
+  color: z.string().optional(),
 });
-const CreateBoard = ({ open, onClose, board, boardId }) => {
+const CreateBoard = ({ open, onClose, board, boardId, pathname, session }) => {
   const [isPending, startTransition] = useTransition();
   const {
     register,
@@ -38,35 +39,79 @@ const CreateBoard = ({ open, onClose, board, boardId }) => {
     resolver: zodResolver(schema),
   });
 
-  const ResetForm = async () => {
-    reset();
-  };
+  
   const onSubmit = (data) => {
-    const updatedData = {
-      ...board,
-      name: data.name,
-      status: data.status,
-    };
-    var result;
     if (board) {
       startTransition(async () => {
-        result = await editBoardAction(boardId, updatedData);
-        toast.success("Successfully update");
+        try {
+          const payload = {
+            id: boardId,
+            name: data.name,
+            status: data.status,
+            color: data.color,
+          };
+
+        
+
+          const response = await editBoard(payload, session);
+
+          if (response.status === "success") {
+            toast.success("Board updated successfully", {
+              autoClose: 1000,
+            });
+            await revalidateCurrentPath(pathname);
+          }
+          if (response.status === "fail" || response.status === "error") {
+            toast.error(response.message, {
+              autoClose: 1000,
+            });
+          }
+        } catch (error) {
+          console.log(error);
+          toast.error(error.message, {
+            autoClose: 1000,
+          });
+        }
       });
     } else {
       startTransition(async () => {
-        result = await addBoardAction(data);
-        toast.success("Successfully added");
+        try {
+          const payload = {
+            name: data.name,
+            status: data.status,
+            color: data.color,
+          };
+
+          const response = await createBoard(payload, session);
+
+          if (response.status === "success") {
+            toast.success("Board created successfully", {
+              autoClose: 1000,
+            });
+            await revalidateCurrentPath(pathname);
+          }
+          if (response.status === "fail" || response.status === "error") {
+            toast.error(response.message, {
+              autoClose: 1000,
+            });
+          }
+        } catch (error) {
+          console.log(error);
+          toast.error(error.message, {
+            autoClose: 1000,
+          });
+        }
       });
+
     }
 
-    console.log(data, "ami board data");
     onClose();
     reset();
   };
   React.useEffect(() => {
     setValue("name", board?.name || "");
-    setValue("status", board?.status || "defaultStatus");
+    setValue("status", board?.status || "active");
+    setValue("color", board?.color || "#6338f0");
   }, [open]);
   return (
     <Dialog open={open} onOpenChange={onClose}>
@@ -104,7 +149,8 @@ const CreateBoard = ({ open, onClose, board, boardId }) => {
               </Label>
               <Input
                 type="color"
-                name="status"
+                name="color"
+                {...register("color")}
                 className="p-0 border-none rounded-md"
                 defaultValue="#6338f0"
               />

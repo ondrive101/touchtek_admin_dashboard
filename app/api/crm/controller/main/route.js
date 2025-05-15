@@ -437,6 +437,10 @@ export async function POST(request) {
         );
       }
 
+
+      console.log(order)
+
+
       if (type === "delete") {
         order.status = "deleted";
       }
@@ -463,28 +467,33 @@ export async function POST(request) {
         stage.date = "";
         delete stage.data;
 
-        //update product with quantity received
-        for (const item of order.data.items) {
-          const product = await Product.findOne({
-            productCode: item.productCode,
-          });
-          if (product) {
-            // create a object contains order details and update quantity, price, rate
-            //first find is there any object with type base
-            const baseData = product.data.find((data) => data.type === "base");
-            if (baseData) {
-              baseData.quantity += Number(item.quantitySelected);
-              baseData.amount +=
-                Number(item.quantitySelected) * Number(item.ratePerUnit);
-              baseData.rate = baseData.amount / baseData.quantity;
-              baseData.history = baseData.history.filter(
-                (history) => history.data.orderId !== order._id.toString()
-              );
+
+        if(order.type === "sales") {
+
+          //update product with quantity received
+          for (const item of order.data.items) {
+            const product = await Product.findOne({
+              productCode: item.productCode,
+            });
+            if (product) {
+              // create a object contains order details and update quantity, price, rate
+              //first find is there any object with type base
+              const baseData = product.data.find((data) => data.type === "base");
+              if (baseData) {
+                baseData.quantity += Number(item.quantitySelected);
+                baseData.amount +=
+                  Number(item.quantitySelected) * Number(item.ratePerUnit);
+                baseData.rate = baseData.amount / baseData.quantity;
+                baseData.history = baseData.history.filter(
+                  (history) => history.data.orderId !== order._id.toString()
+                );
+              }
+              product.markModified("data");
+              await product.save();
             }
-            product.markModified("data");
-            await product.save();
           }
         }
+
       }
       order.markModified("data");
       await order.save();
