@@ -976,7 +976,7 @@ export async function createTask(data, session) {
 //ERROR CODE:129
 //ROUTE: /kanban/main
 //FROM: /kanban
-export async function updateTask(taskId, data, session) {
+export async function updateTask(data, session) {
   try {
     //remove image field from session
     const sessionNew = {
@@ -985,7 +985,6 @@ export async function updateTask(taskId, data, session) {
 
     const payload = {
       route: "updateTask",
-      taskId,
       data,
       session: sessionNew,
     };

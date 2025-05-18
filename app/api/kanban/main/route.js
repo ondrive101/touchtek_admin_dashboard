@@ -17,21 +17,35 @@ const TaskSchema = new mongoose.Schema({
   name: { type: String, required: true },
   description: { type: String, default: "" },
   dueDate: { type: Date },
-  priority: { type: String, enum: ["low", "medium", "high", "urgent"], default: "medium" },
-  status: { type: String, enum: ["pending", "in-progress", "completed", "cancelled"], default: "pending" },
-  boardId: { type: mongoose.Schema.Types.ObjectId, ref: "Kanban", required: true },
+  priority: {
+    type: String,
+    enum: ["low", "medium", "high", "urgent"],
+    default: "medium",
+  },
+  status: {
+    type: String,
+    enum: ["pending", "in-progress", "completed", "cancelled"],
+    default: "pending",
+  },
+  boardId: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: "Kanban",
+    required: true,
+  },
   assignedTo: [{ type: String }], // connectionIDs of employees
-  assignedEmployees: [{
-    name: { type: String },
-    employeeCode: { type: String },
-    connectionID: { type: String },
-    departmentId: { type: String },
-    departmentName: { type: String }
-  }],
+  assignedEmployees: [
+    {
+      name: { type: String },
+      employeeCode: { type: String },
+      connectionID: { type: String },
+      departmentId: { type: String },
+      departmentName: { type: String },
+    },
+  ],
   createdBy: { type: String },
   updatedBy: { type: String },
   createdAt: { type: Date, default: Date.now },
-  updatedAt: { type: Date }
+  updatedAt: { type: Date },
 });
 
 // Check if the model already exists to prevent recompilation error
@@ -347,30 +361,32 @@ export async function POST(request) {
   // --get department employees
   if (reqBody.route === "getDepartmentEmployees") {
     try {
-
       //step 1: fetch all departments
       const departments = await Department.find({});
 
-      const deptWithEmployees = departments.map(dept => {
-        const allEmployees = dept.teams.flatMap(team => team.attachedEmployees || []);
+      const deptWithEmployees = departments.map((dept) => {
+        const allEmployees = dept.teams.flatMap(
+          (team) => team.attachedEmployees || []
+        );
         return {
           departmentId: dept._id,
           departmentName: dept.name,
           employees: allEmployees,
         };
-      })
-      
-     const employees = deptWithEmployees.flatMap(dept =>
-        dept.employees.map(emp => ({
-          name: emp.name,
-          employeeCode: emp.employeeCode,
-          connectionID: emp.connectionID,
-          status: emp.status,
-          departmentId: dept.departmentId.toString(),
-          departmentName: dept.departmentName,
-        }))
-      ).filter(emp => emp.status === "active");
-    
+      });
+
+      const employees = deptWithEmployees
+        .flatMap((dept) =>
+          dept.employees.map((emp) => ({
+            name: emp.name,
+            employeeCode: emp.employeeCode,
+            connectionID: emp.connectionID,
+            status: emp.status,
+            departmentId: dept.departmentId.toString(),
+            departmentName: dept.departmentName,
+          }))
+        )
+        .filter((emp) => emp.status === "active");
 
       return NextResponse.json({
         status: "success",
@@ -392,85 +408,93 @@ export async function POST(request) {
   if (reqBody.route === "createTask") {
     try {
       const { data } = reqBody;
-      
+
+      // find board by id
+      const board = await Kanban.findById(data.boardId);
+      if (!board) {
+        return NextResponse.json(
+          { status: "fail", message: "Board not found" },
+          { status: StatusCodes.BAD_REQUEST }
+        );
+      }
+
       // Create a new task
-      const newTask = new Task({
+      const newTask = {
         name: data.name,
         description: data.description || "",
+        taskId: nanoid(16),
         dueDate: data.dueDate,
         priority: data.priority || "medium",
         status: data.status || "pending",
+        data: {
+          base: "",
+        },
         boardId: data.boardId,
         assignedTo: data.assignedTo || [],
         assignedEmployees: data.assignedEmployees || [],
-        createdBy: reqBody.session.user.email,
-      });
-      
-      await newTask.save();
-      
+        createdByDepartment: {
+          departmentId: sessionValidation.user.department.code,
+          teamId: sessionValidation.user.team.teamID,
+          employeeId: sessionValidation.user.employeeCode,
+          connectionID: sessionValidation.user.connectionID,
+        },
+      };
+console.log("newTask", newTask);
+      //push the new task in board.tasks
+      board.tasks.push(newTask);
+
+      await board.save();
+
       return NextResponse.json({
         status: "success",
-        success: true,
-        message: "Task created successfully",
-        data: newTask,
+        message: "return successfully",
       });
     } catch (e) {
       return NextResponse.json(
         {
           status: "fail",
-          success: false,
-          message: e.message || "An error occurred while creating task",
+          message: e.message || "An error occurred...",
         },
         { status: StatusCodes.BAD_REQUEST }
       );
     }
   }
-  
+
   // --update task
   if (reqBody.route === "updateTask") {
     try {
-      const { taskId, data } = reqBody;
-      
-      // Find and update the task
-      const updatedTask = await Task.findByIdAndUpdate(
-        taskId,
-        {
-          name: data.name,
-          description: data.description,
-          dueDate: data.dueDate,
-          priority: data.priority,
-          status: data.status,
-          assignedTo: data.assignedTo,
-          assignedEmployees: data.assignedEmployees,
-          updatedBy: reqBody.session.user.email,
-          updatedAt: new Date(),
-        },
-        { new: true }
-      );
-      
-      if (!updatedTask) {
+      const { data } = reqBody;
+      // find board by id
+      const board = await Kanban.findById(data.task.boardId);
+      if (!board) {
         return NextResponse.json(
-          {
-            status: "fail",
-            success: false,
-            message: "Task not found",
-          },
-          { status: StatusCodes.NOT_FOUND }
+          { status: "fail", message: "Board not found" },
+          { status: StatusCodes.BAD_REQUEST }
         );
       }
-      
+
+      const task = board.tasks.find((task) => task.taskId === data.task.taskId);
+      if (!task) {
+        return NextResponse.json(
+          { status: "fail", message: "Task not found" },
+          { status: StatusCodes.BAD_REQUEST }
+        );
+      }
+
+      if(data.type === "Delete-Task") {
+        board.tasks = board.tasks.filter((task) => task.id !== data.task.id);
+        await board.save();
+      }
+   
       return NextResponse.json({
         status: "success",
-        success: true,
-        message: "Task updated successfully",
-        data: updatedTask,
+        message: "return successfully",
       });
     } catch (e) {
       return NextResponse.json(
         {
           status: "fail",
-          success: false,
-          message: e.message || "An error occurred while updating task",
+          message: e.message || "An error occurred...",
         },
         { status: StatusCodes.BAD_REQUEST }
       );

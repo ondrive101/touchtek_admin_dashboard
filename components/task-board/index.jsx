@@ -227,6 +227,8 @@ const TaskBoard = ({
                                 task={task}
                                 onUpdateTask={updateTaskHandler}
                                 boards={boards}
+                                pathname={pathname}
+                                session={session}
                               />
                             ))}
                           </SortableContext>
