@@ -28,11 +28,7 @@ import {
   revalidateCurrentPath,
   updateTask,
 } from "@/action/superadmin/controller";
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "@/components/ui/popover";
+
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -94,12 +90,7 @@ const prioritiesColorMap = {
   medium: "warning",
 };
 
-const tagsColorMap = {
-  development: "destructive",
-  planning: "info",
-  design: "success",
-  "ui/ux": "warning",
-};
+
 // dnd
 import { SortableContext, useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
@@ -199,16 +190,17 @@ const Task = ({ task, onUpdateTask, boards, pathname, session }) => {
       .padStart(2, "0")}:${secs.toString().padStart(2, "0")}`;
   };
 
-  const handleSubmit = () => {
+  const handleSubmit = (type) => {
     startTransition(async () => {
       try {
         // Prepare the task data
         const taskData = {
-          type: "Delete-Task",
+          type: type,
           task,
+          data: {},
         };
 
-        console.log("taskData", taskData);
+   
 
         // Call the API to create or update task
         const response = await updateTask(taskData, session);
@@ -357,7 +349,7 @@ const Task = ({ task, onUpdateTask, boards, pathname, session }) => {
         open={open}
         onClose={() => setOpen(false)}
         loading={loading}
-        onConfirm={handleSubmit}
+        onConfirm={() => handleSubmit("delete")}
         defaultToast={false}
       />
 
@@ -981,7 +973,7 @@ const Task = ({ task, onUpdateTask, boards, pathname, session }) => {
                       {status === "pending" && (
                         <Button
                           className="w-full bg-gradient-to-r from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800 text-white shadow-md"
-                          onClick={() => handleTaskStatusUpdate("in-progress")}
+                          onClick={() => handleSubmit("accept")}
                         >
                           <CheckSquare className="h-4 w-4 mr-2" />
                           Accept Task
@@ -991,7 +983,7 @@ const Task = ({ task, onUpdateTask, boards, pathname, session }) => {
                       {status === "in-progress" && (
                         <Button
                           className="w-full bg-gradient-to-r from-green-600 to-green-700 hover:from-green-700 hover:to-green-800 text-white shadow-md"
-                          onClick={() => handleTaskStatusUpdate("completed")}
+                          onClick={() => handleSubmit("completed")}
                         >
                           <CheckCircle2 className="h-4 w-4 mr-2" />
                           Mark as Completed
@@ -1150,44 +1142,57 @@ const Task = ({ task, onUpdateTask, boards, pathname, session }) => {
           </div>
         </CardContent>
         <CardFooter className="p-0 mt-2">
-          <div className="w-full flex flex-wrap items-center gap-x-3 gap-y-2">
-            {boardId && (
-              <div className="flex items-center gap-1 text-xs text-default-600">
-                <List className="w-3.5 h-3.5 text-default-500" />
-                {getBoardNameById(boardId)}
-              </div>
-            )}
-            {assignedEmployees?.length > 0 && (
-              <div
-                className="flex items-center gap-1 text-xs text-default-600"
-                onClick={(e) => e.stopPropagation()}
-              >
-                <Icon
-                  icon="heroicons:user-group"
-                  className="w-3.5 h-3.5 text-default-500"
-                />
-                {assignedEmployees.length}{" "}
-                {assignedEmployees.length === 1 ? "assignee" : "assignees"}
-              </div>
-            )}
-            {dueDate && (
-              <div
-                className="flex items-center gap-1 text-xs text-default-600"
-                onClick={(e) => e.stopPropagation()}
-              >
-                <Calendar className="w-3.5 h-3.5 text-default-500" />
-                {new Date(dueDate).toLocaleDateString()}
-              </div>
-            )}
-            {createdAt && (
-              <div className="flex items-center gap-1 text-xs text-default-600">
-                <Icon
-                  icon="heroicons:clock"
-                  className="w-3.5 h-3.5 text-default-500"
-                />
-                {new Date(createdAt).toLocaleDateString()}
-              </div>
-            )}
+          <div className="w-full flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+              {boardId && (
+                <div className="flex items-center gap-1 text-xs text-default-600">
+                  <List className="w-3.5 h-3.5 text-default-500" />
+                  {getBoardNameById(boardId)}
+                </div>
+              )}
+              {assignedEmployees?.length > 0 && (
+                <div
+                  className="flex items-center gap-1 text-xs text-default-600"
+                  onClick={(e) => e.stopPropagation()}
+                >
+                  <Icon
+                    icon="heroicons:user-group"
+                    className="w-3.5 h-3.5 text-default-500"
+                  />
+                  {assignedEmployees.length}{" "}
+                  {assignedEmployees.length === 1 ? "assignee" : "assignees"}
+                </div>
+              )}
+              {dueDate && (
+                <div
+                  className="flex items-center gap-1 text-xs text-default-600"
+                  onClick={(e) => e.stopPropagation()}
+                >
+                  <Calendar className="w-3.5 h-3.5 text-default-500" />
+                  {new Date(dueDate).toLocaleDateString()}
+                </div>
+              )}
+              {createdAt && (
+                <div className="flex items-center gap-1 text-xs text-default-600">
+                  <Icon
+                    icon="heroicons:clock"
+                    className="w-3.5 h-3.5 text-default-500"
+                  />
+                  {new Date(createdAt).toLocaleDateString()}
+                </div>
+              )}
+            </div>
+            <Button
+              variant="destructive"
+              size="sm"
+              className="h-7 px-2 text-xs"
+              onClick={(e) => {
+                e.stopPropagation();
+                setOpen(true);
+              }}
+            >
+              Delete
+            </Button>
           </div>
         </CardFooter>
       </Card>

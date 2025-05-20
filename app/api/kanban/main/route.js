@@ -428,6 +428,19 @@ export async function POST(request) {
         status: data.status || "pending",
         data: {
           base: "",
+          timeline: [
+            {
+              action: "created",
+              time: new Date().toISOString(),
+              by: {
+                name: sessionValidation.user.name,
+                employeeCode: sessionValidation.user.employeeCode,
+                connectionID: sessionValidation.user.connectionID,
+                departmentId: sessionValidation.user.department.code,
+                departmentName: sessionValidation.user.department.name,
+              },
+            },
+          ],
         },
         boardId: data.boardId,
         assignedTo: data.assignedTo || [],
@@ -439,7 +452,7 @@ export async function POST(request) {
           connectionID: sessionValidation.user.connectionID,
         },
       };
-console.log("newTask", newTask);
+
       //push the new task in board.tasks
       board.tasks.push(newTask);
 
@@ -481,11 +494,97 @@ console.log("newTask", newTask);
         );
       }
 
-      if(data.type === "Delete-Task") {
+      if (data.type === "delete") {
         board.tasks = board.tasks.filter((task) => task.id !== data.task.id);
         await board.save();
       }
-   
+
+      if (data.type === "accept") {
+        // Update task status
+        task.status = "in-progress";
+      
+        // Build accepted timeline entry
+        const acceptedEntry = {
+          action: "accepted",
+          time: new Date().toISOString(),
+          by: {
+            name: sessionValidation.user.name,
+            employeeCode: sessionValidation.user.employeeCode,
+            connectionID: sessionValidation.user.connectionID,
+            departmentId: sessionValidation.user.department.code,
+            departmentName: sessionValidation.user.department.name,
+          },
+        };
+      
+        // Check if accepted timeline exists
+        const acceptedIndex = task.data.timeline.findIndex(t => t.action === "accepted");
+        if (acceptedIndex === -1) {
+          task.data.timeline.push(acceptedEntry);
+        } else {
+          task.data.timeline[acceptedIndex] = {
+            ...task.data.timeline[acceptedIndex],
+            time: acceptedEntry.time, // update only the time
+          };
+        }
+      
+        // Move task to 'In-Progress' board
+        const inProgressBoard = await Kanban.findOne({ name: "In-Progress" });
+        if (inProgressBoard) {
+          inProgressBoard.tasks.push(task);
+          //update task board id
+          task.boardId = inProgressBoard._id.toString();
+          await inProgressBoard.save();
+        }
+      
+        // Remove task from current board
+        board.tasks = board.tasks.filter(t => t.taskId !== task.taskId);
+        board.markModified("tasks");
+        await board.save();
+      }
+      
+      if (data.type === "completed") {
+
+        // Update task status
+        task.status = "completed";
+      
+        // Build completed timeline entry
+        const completedEntry = {
+          action: "completed",
+          time: new Date().toISOString(),
+          by: {
+            name: sessionValidation.user.name,
+            employeeCode: sessionValidation.user.employeeCode,
+            connectionID: sessionValidation.user.connectionID,
+            departmentId: sessionValidation.user.department.code,
+            departmentName: sessionValidation.user.department.name,
+          },
+        };
+      
+        // Check if accepted timeline exists
+        const completedIndex = task.data.timeline.findIndex(t => t.action === "completed");
+        if (completedIndex === -1) {
+          task.data.timeline.push(completedEntry);
+        } else {
+          task.data.timeline[completedIndex] = {
+            ...task.data.timeline[completedIndex],
+            time: completedEntry.time, // update only the time
+          };
+        }
+      
+        // Move task to 'Completed' board
+        const completedBoard = await Kanban.findOne({ name: "Completed" });
+        if (completedBoard) {
+          completedBoard.tasks.push(task);
+          await completedBoard.save();
+        }
+      
+        // Remove task from current board
+        board.tasks = board.tasks.filter(t => t.taskId !== task.taskId);
+        board.markModified("tasks");
+        await board.save();
+      }
+      
+
       return NextResponse.json({
         status: "success",
         message: "return successfully",

@@ -132,7 +132,6 @@ const AddTask = ({
           }),
         };
 
-        console.log("taskData", taskData);
 
         // Call the API to create or update task
         const response = task
