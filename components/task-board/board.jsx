@@ -42,6 +42,7 @@ const taskBoard = ({
   const [open, setOpen] = useState(false);
 
 
+
   
 //called when click on delete board button in dropdown
   async function onAction(id) {
@@ -163,7 +164,7 @@ const taskBoard = ({
           </div>
         </CardContent>
         <CardFooter className="w-full px-3 pb-2">
-          {showButton && (
+          {showButton && session?.user?.department === "admin" && (
             <Button
               className="flex justify-center items-center gap-1 w-full bg-transparent hover:bg-transparent"
               onClick={() => taskHandler(id)}

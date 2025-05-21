@@ -2052,95 +2052,95 @@ export const menusConfig = {
         icon: DashBoard,
         href: "/super/dashboard",
       },
-      {
-        title: "Departments",
-        icon: MenuBar,
-        child: [
-          {
-            title: "Inventory",
-            multi_menu: [
-              {
-                title: "Stock",
-                href: "/super/multi-level/inventory/stock/main",
-              },
-            ],
-          },
-          {
-            title: "Purchase",
-            multi_menu: [
-              {
-                title: "Suppliers",
-                href: "/super/multi-level/purchase/vendors/main",
-              },
-            ],
-          },
-          {
-            title: "Sales",
-            multi_menu: [
-              {
-                title: "Customers",
-                href: "/super/multi-level/sales/customers/main",
-              },
-            ],
-          },
-          {
-            title: "CRM",
-            multi_menu: [
-              {
-                title: "Orders",
-                href: "#",
-              },
-            ],
-          },
-        ],
-      },
-      {
-        title: "Orders",
-        icon: MenuBar,
-        child: [
-          {
-            title: "Purchase",
-            multi_menu: [
-              {
-                title: "Inwards",
-                href: "/super/multi-level/purchase/orders/inward/main",
-              },
-              {
-                title: "Outwards",
-                href: "/super/multi-level/purchase/orders/outward/main",
-              },
-            ],
-          },
-          {
-            title: "Sales",
-            multi_menu: [
-              {
-                title: "Inwards",
-                href: "/super/multi-level/sales/orders/inward/main",
-              },
-              {
-                title: "Outwards",
-                href: "/super/multi-level/sales/orders/outward/main",
-              },
-            ],
-          },
-        ],
-      },
+      // {
+      //   title: "Departments",
+      //   icon: MenuBar,
+      //   child: [
+      //     {
+      //       title: "Inventory",
+      //       multi_menu: [
+      //         {
+      //           title: "Stock",
+      //           href: "/super/multi-level/inventory/stock/main",
+      //         },
+      //       ],
+      //     },
+      //     {
+      //       title: "Purchase",
+      //       multi_menu: [
+      //         {
+      //           title: "Suppliers",
+      //           href: "/super/multi-level/purchase/vendors/main",
+      //         },
+      //       ],
+      //     },
+      //     {
+      //       title: "Sales",
+      //       multi_menu: [
+      //         {
+      //           title: "Customers",
+      //           href: "/super/multi-level/sales/customers/main",
+      //         },
+      //       ],
+      //     },
+      //     {
+      //       title: "CRM",
+      //       multi_menu: [
+      //         {
+      //           title: "Orders",
+      //           href: "#",
+      //         },
+      //       ],
+      //     },
+      //   ],
+      // },
+      // {
+      //   title: "Orders",
+      //   icon: MenuBar,
+      //   child: [
+      //     {
+      //       title: "Purchase",
+      //       multi_menu: [
+      //         {
+      //           title: "Inwards",
+      //           href: "/super/multi-level/purchase/orders/inward/main",
+      //         },
+      //         {
+      //           title: "Outwards",
+      //           href: "/super/multi-level/purchase/orders/outward/main",
+      //         },
+      //       ],
+      //     },
+      //     {
+      //       title: "Sales",
+      //       multi_menu: [
+      //         {
+      //           title: "Inwards",
+      //           href: "/super/multi-level/sales/orders/inward/main",
+      //         },
+      //         {
+      //           title: "Outwards",
+      //           href: "/super/multi-level/sales/orders/outward/main",
+      //         },
+      //       ],
+      //     },
+      //   ],
+      // },
 
-      {
-        isHeader: true,
-        title: "Manage",
-      },
-      {
-        title: "Users",
-        icon: User,
-        href: "/super/users",
-      },
-      {
-        title: "Employees",
-        icon: UserPlus,
-        href: "/super/employee",
-      },
+      // {
+      //   isHeader: true,
+      //   title: "Manage",
+      // },
+      // {
+      //   title: "Users",
+      //   icon: User,
+      //   href: "/super/users",
+      // },
+      // {
+      //   title: "Employees",
+      //   icon: UserPlus,
+      //   href: "/super/employee",
+      // },
       {
         title: "Tasks",
         icon: User,
@@ -2157,10 +2157,10 @@ export const menusConfig = {
       //   icon: Messages,
       //   href: "/super/dummy3",
       // },
-      {
-        isHeader: true,
-        title: "Analysis",
-      },
+      // {
+      //   isHeader: true,
+      //   title: "Analysis",
+      // },
       // {
       //   title: "Order Tracking",
       //   icon: Messages,
@@ -2171,31 +2171,31 @@ export const menusConfig = {
       //   icon: Messages,
       //   href: "/super/dummy5",
       // },
-      {
-        title: "360 Report",
-        icon: Files,
-        href: "/super/dummy6",
-      },
-      {
-        isHeader: true,
-        title: "Application",
-      },
+      // {
+      //   title: "360 Report",
+      //   icon: Files,
+      //   href: "/super/dummy6",
+      // },
+      // {
+      //   isHeader: true,
+      //   title: "Application",
+      // },
 
-      {
-        title: "chat",
-        icon: Messages,
-        href: "/super/chat",
-      },
-      {
-        title: "email",
-        icon: Envelope,
-        href: "/super/email",
-      },
-      {
-        title: "calendar",
-        icon: Calendar,
-        href: "/super/calendar",
-      },
+      // {
+      //   title: "chat",
+      //   icon: Messages,
+      //   href: "/super/chat",
+      // },
+      // {
+      //   title: "email",
+      //   icon: Envelope,
+      //   href: "/super/email",
+      // },
+      // {
+      //   title: "calendar",
+      //   icon: Calendar,
+      //   href: "/super/calendar",
+      // },
     ],
     admin: [
       {
@@ -2380,10 +2380,15 @@ export const menusConfig = {
         title: "main",
       },
 
+      // {
+      //   title: "Dashboard",
+      //   icon: Messages,
+      //   href: "/crm/dashboard",
+      // },
       {
         title: "Dashboard",
         icon: Messages,
-        href: "/crm/dashboard",
+        href: "/crm/dummy1",
       },
 
       // {
@@ -2391,15 +2396,15 @@ export const menusConfig = {
       //   icon: Messages,
       //   href: "/sales/customers",
       // },
-      {
-        title: "Orders",
-        icon: Messages,
-        href: "/crm/orders/outward",
-      },
-      {
-        isHeader: true,
-        title: "Application",
-      },
+      // {
+      //   title: "Orders",
+      //   icon: Messages,
+      //   href: "/crm/orders/outward",
+      // },
+      // {
+      //   isHeader: true,
+      //   title: "Application",
+      // },
 
       {
         title: "chat",
@@ -2415,6 +2420,11 @@ export const menusConfig = {
         title: "calendar",
         icon: Calendar,
         href: "/crm/calendar",
+      },
+      {
+        title: "Tasks",
+        icon: User,
+        href: "/crm/kanban",
       },
     ],
   },

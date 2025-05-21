@@ -29,7 +29,6 @@ import {
   updateTask,
 } from "@/action/superadmin/controller";
 
-
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -89,7 +88,6 @@ const prioritiesColorMap = {
   low: "destructive",
   medium: "warning",
 };
-
 
 // dnd
 import { SortableContext, useSortable } from "@dnd-kit/sortable";
@@ -199,8 +197,6 @@ const Task = ({ task, onUpdateTask, boards, pathname, session }) => {
           task,
           data: {},
         };
-
-   
 
         // Call the API to create or update task
         const response = await updateTask(taskData, session);
@@ -1048,27 +1044,6 @@ const Task = ({ task, onUpdateTask, boards, pathname, session }) => {
               </DropdownMenu>
             </div>
           </div>
-          <div
-            className="flex items-center gap-1 opacity-0 group-hover:opacity-100"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button
-                  type="button"
-                  size="icon"
-                  className="h-6 w-6 rounded-full bg-transparent hover:bg-transparent "
-                >
-                  <MoreHorizontal className="w-4 h-4 text-default-900" />
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent className="w-[196px]" align="start">
-                <DropdownMenuItem onSelect={() => setOpen(true)}>
-                  Delete
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
-          </div>
         </CardHeader>
         <CardContent className="p-0">
           <div className="relative">
@@ -1182,17 +1157,19 @@ const Task = ({ task, onUpdateTask, boards, pathname, session }) => {
                 </div>
               )}
             </div>
-            <Button
-              variant="destructive"
-              size="sm"
-              className="h-7 px-2 text-xs"
-              onClick={(e) => {
-                e.stopPropagation();
-                setOpen(true);
-              }}
-            >
-              Delete
-            </Button>
+            {session?.user?.department === "admin" && (
+              <Button
+                variant="destructive"
+                size="sm"
+                className="h-7 px-2 text-xs"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setOpen(true);
+                }}
+              >
+                Delete
+              </Button>
+            )}
           </div>
         </CardFooter>
       </Card>

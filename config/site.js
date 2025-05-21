@@ -1,7 +1,8 @@
 import { SiteLogo } from "@/components/svg";
 export const siteConfig = {
   favicon: SiteLogo,
-  name: "Touchtek Dashboard",
+  name: "Dashboard",
+  // name: "Touchtek Dashboard",
   description: null,
   theme: "violet",
   layout: "vertical",
