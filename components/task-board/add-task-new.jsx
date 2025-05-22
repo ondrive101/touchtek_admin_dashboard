@@ -428,7 +428,7 @@ const AddTask = ({
                 </div>
 
                 {/* Multiple Assignees Toggle */}
-                <div className="flex items-center justify-between p-3 mb-4 bg-muted/30 rounded-lg">
+                {/* <div className="flex items-center justify-between p-3 mb-4 bg-muted/30 rounded-lg">
                   <Label
                     htmlFor="multipleAssignees"
                     className="text-default-700 font-medium"
@@ -441,7 +441,7 @@ const AddTask = ({
                     onCheckedChange={handleMultipleAssigneesChange}
                     className="data-[state=checked]:bg-primary"
                   />
-                </div>
+                </div> */}
 
                 {/* Employee Assignment */}
                 <div>

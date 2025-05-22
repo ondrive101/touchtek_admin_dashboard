@@ -1,20 +1,50 @@
 import { api } from "@/config/axios.config";
 
+
+
+import { io } from "socket.io-client";
+
+let socket;
+
+export const connectSocket = () => {
+  if (!socket) {
+    console.log("Connecting to socket");
+    socket = io("http://localhost:5100/support", {
+      withCredentials: true,
+      query: {
+        room:'support'
+      },
+    });
+
+  }
+  return socket;
+};
+
+export const disconnectSocket = () => {
+  if (socket) {
+    socket.disconnect();
+  }
+};
+
+
+
+
+
 export const getContacts = async () => {
   const response = await api.get("/chat");
   return response.data;
 };
 
-export const getMessages = async (id) => {
-  try {
-    const response = await api.get(`/chat/messages/${id}`);
-    console.log("Response from getMessages:", response.data);
-    return response.data;
-  } catch (error) {
-    console.error("Error fetching messages:", error);
-    throw error;
-  }
-};
+// export const getMessages = async (id) => {
+//   try {
+//     const response = await api.get(`/chat/messages/${id}`);
+//     console.log("Response from getMessages:", response.data);
+//     return response.data || [];
+//   } catch (error) {
+//     console.error("Error fetching messages:", error);
+//     throw error;
+//   }
+// };
 export const deleteMessage = async (obj) => {
   console.log("Object to be sent:", obj); // Add this log statement
   try {

@@ -212,16 +212,39 @@ export async function POST(request) {
       }
 
       const list = boards.map((board) => {
-        return {
-          id: board._id,
-          series: board.series,
-          name: board.name,
-          code: board.code,
-          color: board.color,
-          status: board.status,
-          tasks: board.tasks,
-          data: board.data,
-        };
+        //return task only to that for assigned employee if board fetch by admin get all task
+        if (user.department.name === "admin") {
+          return {
+            id: board._id,
+            series: board.series,
+            name: board.name,
+            code: board.code,
+            color: board.color,
+            status: board.status,
+            tasks: board.tasks,
+            data: board.data,
+          };
+        }
+
+        if (user.department.name !== "admin") {
+          const tasks = board.tasks.filter((task) => {
+            return task.assignedEmployees.some((emp) => {
+              // return emp.connectionID === user.connectionID;
+              return emp.employeeCode === user.employeeCode;
+            });
+          });
+
+          return {
+            id: board._id,
+            series: board.series,
+            name: board.name,
+            code: board.code,
+            color: board.color,
+            status: board.status,
+            tasks: tasks,
+            data: board.data,
+          };
+        }
       });
 
       return NextResponse.json({
@@ -441,6 +464,7 @@ export async function POST(request) {
               },
             },
           ],
+          comments: [],
         },
         boardId: data.boardId,
         assignedTo: data.assignedTo || [],
@@ -486,6 +510,8 @@ export async function POST(request) {
         );
       }
 
+
+
       const task = board.tasks.find((task) => task.taskId === data.task.taskId);
       if (!task) {
         return NextResponse.json(
@@ -502,7 +528,7 @@ export async function POST(request) {
       if (data.type === "accept") {
         // Update task status
         task.status = "in-progress";
-      
+
         // Build accepted timeline entry
         const acceptedEntry = {
           action: "accepted",
@@ -515,9 +541,11 @@ export async function POST(request) {
             departmentName: sessionValidation.user.department.name,
           },
         };
-      
+
         // Check if accepted timeline exists
-        const acceptedIndex = task.data.timeline.findIndex(t => t.action === "accepted");
+        const acceptedIndex = task.data.timeline.findIndex(
+          (t) => t.action === "accepted"
+        );
         if (acceptedIndex === -1) {
           task.data.timeline.push(acceptedEntry);
         } else {
@@ -526,7 +554,7 @@ export async function POST(request) {
             time: acceptedEntry.time, // update only the time
           };
         }
-      
+
         // Move task to 'In-Progress' board
         const inProgressBoard = await Kanban.findOne({ name: "In-Progress" });
         if (inProgressBoard) {
@@ -535,18 +563,17 @@ export async function POST(request) {
           task.boardId = inProgressBoard._id.toString();
           await inProgressBoard.save();
         }
-      
+
         // Remove task from current board
-        board.tasks = board.tasks.filter(t => t.taskId !== task.taskId);
+        board.tasks = board.tasks.filter((t) => t.taskId !== task.taskId);
         board.markModified("tasks");
         await board.save();
       }
-      
-      if (data.type === "completed") {
 
+      if (data.type === "completed") {
         // Update task status
         task.status = "completed";
-      
+
         // Build completed timeline entry
         const completedEntry = {
           action: "completed",
@@ -559,9 +586,11 @@ export async function POST(request) {
             departmentName: sessionValidation.user.department.name,
           },
         };
-      
+
         // Check if accepted timeline exists
-        const completedIndex = task.data.timeline.findIndex(t => t.action === "completed");
+        const completedIndex = task.data.timeline.findIndex(
+          (t) => t.action === "completed"
+        );
         if (completedIndex === -1) {
           task.data.timeline.push(completedEntry);
         } else {
@@ -570,20 +599,54 @@ export async function POST(request) {
             time: completedEntry.time, // update only the time
           };
         }
-      
+
         // Move task to 'Completed' board
         const completedBoard = await Kanban.findOne({ name: "Completed" });
         if (completedBoard) {
           completedBoard.tasks.push(task);
+          //update task board id
+          task.boardId = completedBoard._id.toString();
           await completedBoard.save();
         }
-      
+
         // Remove task from current board
-        board.tasks = board.tasks.filter(t => t.taskId !== task.taskId);
+        board.tasks = board.tasks.filter((t) => t.taskId !== task.taskId);
         board.markModified("tasks");
         await board.save();
       }
-      
+
+      if (data.type === "comment") {
+        task.data.comments.push(data.data.comment);
+        board.markModified("tasks");
+        await board.save();
+      }
+
+      if (data.type === "editComment") {
+        task.data.comments = task.data.comments.map((comment) =>
+          comment.id === data.data.commentId
+            ? { ...comment, text: data.data.text }
+            : comment
+        );
+        board.markModified("tasks");
+        await board.save();
+      }
+
+      if (data.type === "deleteComment") {
+        task.data.comments = task.data.comments.filter(
+          (comment) => comment.id !== data.data.commentId
+        );
+        board.markModified("tasks");
+        await board.save();
+      }
+
+      if (data.type === "editTask") {
+        task.name = data.data.name;
+        task.description = data.data.description;
+        task.priority = data.data.priority;
+        task.dueDate = data.data.dueDate;
+        board.markModified("tasks");
+        await board.save();
+      }
 
       return NextResponse.json({
         status: "success",

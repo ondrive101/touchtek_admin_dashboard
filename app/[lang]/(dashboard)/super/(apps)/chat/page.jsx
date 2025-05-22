@@ -14,6 +14,7 @@ import { useState } from "react";
 import Blank from "./blank";
 import MessageHeader from "./message-header";
 import MessageFooter from "./message-footer";
+import { connectSocket, disconnectSocket } from "./chat-config";
 
 import Messages from "./messages";
 import {
@@ -38,6 +39,17 @@ import { cn } from "@/lib/utils";
 const ChatPage = () => {
   const [selectedChatId, setSelectedChatId] = useState(null);
   const [showContactSidebar, setShowContactSidebar] = useState(false);
+
+
+  useEffect(() => {
+    const socket = connectSocket();
+
+    // Clean up when component unmounts
+    return () => {
+      console.log("disconnecting socket");
+      disconnectSocket();
+    };
+  }, []);
 
   const [showInfo, setShowInfo] = useState(false);
   const queryClient = useQueryClient();

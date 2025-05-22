@@ -2181,11 +2181,11 @@ export const menusConfig = {
       //   title: "Application",
       // },
 
-      // {
-      //   title: "chat",
-      //   icon: Messages,
-      //   href: "/super/chat",
-      // },
+      {
+        title: "chat",
+        icon: Messages,
+        href: "/super/chat",
+      },
       // {
       //   title: "email",
       //   icon: Envelope,

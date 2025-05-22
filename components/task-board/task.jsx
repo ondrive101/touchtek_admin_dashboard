@@ -24,6 +24,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
+import dayjs from "dayjs";
 import {
   revalidateCurrentPath,
   updateTask,
@@ -78,7 +79,6 @@ import {
 } from "@/components/ui/tooltip";
 import { getWords, cn } from "@/lib/utils";
 
-import { deleteTaskAction, updateTaskAction } from "@/action/project-action";
 import { Textarea } from "@/components/ui/textarea";
 import AssignMembers from "./common/assign-members";
 import DeleteConfirmationDialog from "@/components/delete-confirmation-dialog";
@@ -96,7 +96,7 @@ import { CSS } from "@dnd-kit/utilities";
 const Task = ({ task, onUpdateTask, boards, pathname, session }) => {
   const [open, setOpen] = React.useState(false);
   const [taskDetailOpen, setTaskDetailOpen] = React.useState(false);
-  const [comments, setComments] = React.useState([]);
+  const [comments, setComments] = React.useState(task?.data?.comments || []);
   const [newComment, setNewComment] = React.useState("");
   const [loading, setLoading] = React.useState(true);
   const [timerRunning, setTimerRunning] = React.useState(false);
@@ -124,11 +124,7 @@ const Task = ({ task, onUpdateTask, boards, pathname, session }) => {
   } = task;
 
   const handleMoveTask = (task, boardId) => {
-    const newData = {
-      ...task,
-      boardId: boardId,
-    };
-    updateTaskAction(task.id, newData);
+    console.log("handleMoveTask");
   };
 
   const getBoardNameById = (boardId) => {
@@ -233,13 +229,44 @@ const Task = ({ task, onUpdateTask, boards, pathname, session }) => {
     const comment = {
       id: Date.now(),
       text: newComment,
-      author: "Current User", // Replace with actual user info
+      author: session?.user.name, // Replace with actual user info
       timestamp: new Date(),
       avatar: "/path/to/avatar.jpg", // Replace with actual avatar path
     };
 
-    setComments([...comments, comment]);
-    setNewComment("");
+    startTransition(async () => {
+      try {
+        // Prepare the task data
+        const taskData = {
+          type: "comment",
+          task,
+          data: { comment },
+        };
+
+        // Call the API to create or update task
+        const response = await updateTask(taskData, session);
+
+        if (response.status === "success") {
+          // Show success message
+          toast.success(response.message, {
+            duration: 1000,
+          });
+
+          setComments([...comments, comment]);
+          setNewComment("");
+        }
+        if (response.status === "fail" || response.status === "error") {
+          toast.error(response.message, {
+            autoClose: 1000,
+          });
+        }
+      } catch (error) {
+        console.log(error);
+        toast.error(error.message || "Something went wrong", {
+          duration: 3000,
+        });
+      }
+    });
   };
 
   // Handle file upload
@@ -265,7 +292,38 @@ const Task = ({ task, onUpdateTask, boards, pathname, session }) => {
 
   // Handle comment deletion
   const handleDeleteComment = (commentId) => {
-    setComments(comments.filter((comment) => comment.id !== commentId));
+    startTransition(async () => {
+      try {
+        // Prepare the task data
+        const taskData = {
+          type: "deleteComment",
+          task,
+          data: { commentId: commentId },
+        };
+
+        // Call the API to create or update task
+        const response = await updateTask(taskData, session);
+
+        if (response.status === "success") {
+          // Show success message
+          toast.success(response.message, {
+            duration: 1000,
+          });
+
+          setComments(comments.filter((comment) => comment.id !== commentId));
+        }
+        if (response.status === "fail" || response.status === "error") {
+          toast.error(response.message, {
+            autoClose: 1000,
+          });
+        }
+      } catch (error) {
+        console.log(error);
+        toast.error(error.message || "Something went wrong", {
+          duration: 3000,
+        });
+      }
+    });
   };
 
   // Handle comment edit
@@ -276,15 +334,42 @@ const Task = ({ task, onUpdateTask, boards, pathname, session }) => {
 
   // Save edited comment
   const handleSaveComment = (commentId) => {
-    setComments(
-      comments.map((comment) =>
-        comment.id === commentId
-          ? { ...comment, text: editedCommentText, edited: true }
-          : comment
-      )
-    );
-    setEditingComment(null);
-    setEditedCommentText("");
+    startTransition(async () => {
+      try {
+        // Prepare the task data
+        const taskData = {
+          type: "editComment",
+          task,
+          data: { commentId: commentId, text: editedCommentText },
+        };
+
+        // Call the API to create or update task
+        const response = await updateTask(taskData, session);
+
+        if (response.status === "success") {
+          // Show success message
+          toast.success(response.message, {
+            duration: 1000,
+          });
+
+          setEditingComment(null);
+          setEditedCommentText("");
+
+          // Revalidate the path to refresh the data
+          await revalidateCurrentPath(pathname);
+        }
+        if (response.status === "fail" || response.status === "error") {
+          toast.error(response.message, {
+            autoClose: 1000,
+          });
+        }
+      } catch (error) {
+        console.log(error);
+        toast.error(error.message || "Something went wrong", {
+          duration: 3000,
+        });
+      }
+    });
   };
 
   // Cancel comment editing
@@ -295,12 +380,6 @@ const Task = ({ task, onUpdateTask, boards, pathname, session }) => {
 
   // Handle task status update
   const handleTaskStatusUpdate = (newStatus) => {
-    // Update task status logic here
-    const updatedTask = {
-      ...task,
-      status: newStatus,
-    };
-    updateTaskAction(task.id, updatedTask);
     setTaskDetailOpen(false); // Close dialog after update
   };
 
@@ -317,12 +396,44 @@ const Task = ({ task, onUpdateTask, boards, pathname, session }) => {
 
   // Save edited task data
   const handleSaveEdit = () => {
-    const updatedTask = {
-      ...task,
-      ...editedTask,
-    };
-    updateTaskAction(task.id, updatedTask);
-    setEditMode(false);
+    startTransition(async () => {
+      try {
+        // Prepare the task data
+        const taskData = {
+          type: "editTask",
+          task,
+          data: {
+            name: editedTask?.name,
+            description: editedTask?.description,
+            priority: editedTask?.priority,
+            dueDate: dayjs(editedTask?.dueDate).format("YYYY-MM-DD"),
+          },
+        };
+
+        // Call the API to create or update task
+        const response = await updateTask(taskData, session);
+
+        if (response.status === "success") {
+          // Show success message
+          toast.success(response.message, {
+            duration: 1000,
+          });
+          setEditMode(false);
+          // Revalidate the path to refresh the data
+          await revalidateCurrentPath(pathname);
+        }
+        if (response.status === "fail" || response.status === "error") {
+          toast.error(response.message, {
+            autoClose: 1000,
+          });
+        }
+      } catch (error) {
+        console.log(error);
+        toast.error(error.message || "Something went wrong", {
+          duration: 3000,
+        });
+      }
+    });
   };
 
   // Cancel edit mode
@@ -711,6 +822,7 @@ const Task = ({ task, onUpdateTask, boards, pathname, session }) => {
                             handleTaskStatusUpdate(value);
                           }
                         }}
+                        disabled={!editMode}
                       >
                         <SelectTrigger className="w-full bg-white border border-gray-200 shadow-sm">
                           <SelectValue placeholder="Select status" />
@@ -753,11 +865,11 @@ const Task = ({ task, onUpdateTask, boards, pathname, session }) => {
                         Priority
                       </h3>
                       {!editMode ? (
-                        <Select defaultValue={priority}>
+                        <Select defaultValue={priority} disabled>
                           <SelectTrigger className="w-full bg-white border border-gray-200 shadow-sm">
                             <SelectValue placeholder="Select priority" />
                           </SelectTrigger>
-                          <SelectContent>
+                          <SelectContent className="z-[1000]">
                             <SelectItem
                               value="low"
                               className="flex items-center gap-2"
@@ -806,7 +918,7 @@ const Task = ({ task, onUpdateTask, boards, pathname, session }) => {
                           <SelectTrigger className="w-full bg-white border border-gray-200 shadow-sm">
                             <SelectValue placeholder="Select priority" />
                           </SelectTrigger>
-                          <SelectContent>
+                          <SelectContent className="z-[1000]">
                             <SelectItem
                               value="low"
                               className="flex items-center gap-2"
