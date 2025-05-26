@@ -1,20 +1,23 @@
 import { api } from "@/config/axios.config";
 
-
-
 import { io } from "socket.io-client";
 
 let socket;
 
-export const connectSocket = () => {
+export const connectSocket = (session) => {
   if (!socket) {
-    console.log("Connecting to socket");
-    socket = io("http://localhost:5100/support", {
-      withCredentials: true,
-      query: {
-        room:'support'
-      },
+    //remove image field from session
+    const sessionNew = {
+      user: (({ image, ...rest }) => rest)(session.user),
+    };
+
+    // Initialize socket connection with session user data
+    const newSocket = io("http://localhost:5000", {
+      auth: { sessionUser: sessionNew?.user },
     });
+
+    console.log("Socket connected");
+    socket = newSocket;
 
   }
   return socket;
@@ -25,10 +28,6 @@ export const disconnectSocket = () => {
     socket.disconnect();
   }
 };
-
-
-
-
 
 export const getContacts = async () => {
   const response = await api.get("/chat");
