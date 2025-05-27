@@ -3,10 +3,14 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { cn, formatTime } from "@/lib/utils";
 import { Icon } from "@iconify/react";
+import { useSession } from "next-auth/react";
 
 const ContactList = ({ contact, openChat, selectedChatId }) => {
-  const { avatar, id, fullName, status, about, chat, unreadmessage, date } =
-    contact;
+  const session = useSession();
+  const avatar = session?.data?.user;
+  const { id, name, status, about, chat, unreadmessage, date } = contact;
+
+  console.log(id);
 
   return (
     <div
@@ -21,9 +25,9 @@ const ContactList = ({ contact, openChat, selectedChatId }) => {
       <div className="flex-1 flex  gap-3 ">
         <div className="relative inline-block ">
           <Avatar>
-            <AvatarImage src={avatar.src} />
+            <AvatarImage src={avatar?.image.src} alt="" />
             <AvatarFallback className="uppercase">
-              {fullName.slice(0, 2)}
+              {name.slice(0, 2)}
             </AvatarFallback>
           </Avatar>
           <Badge
@@ -34,9 +38,8 @@ const ContactList = ({ contact, openChat, selectedChatId }) => {
         </div>
         <div className="block">
           <div className="truncate max-w-[120px]">
-            <span className="text-sm text-default-900 font-medium">
-              {" "}
-              {fullName}
+            <span className="text-sm text-default-900 font-medium capitalize">
+              {name}
             </span>
           </div>
           <div className="truncate  max-w-[120px]">
@@ -48,7 +51,7 @@ const ContactList = ({ contact, openChat, selectedChatId }) => {
       </div>
       <div className="flex-none  flex-col items-end  gap-2 hidden lg:flex">
         <span className="text-xs text-default-600 text-end uppercase">
-          {date}
+          {/* {date} */}
         </span>
         <span
           className={cn(
@@ -58,11 +61,11 @@ const ContactList = ({ contact, openChat, selectedChatId }) => {
             }
           )}
         >
-          {unreadmessage === 0 ? (
+          {/* {unreadmessage === 0 ? (
             <Icon icon="uil:check" className="text-sm" />
           ) : (
             unreadmessage
-          )}
+          )} */}
         </span>
       </div>
     </div>

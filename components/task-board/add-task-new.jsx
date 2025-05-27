@@ -85,9 +85,8 @@ const AddTask = ({
   const [selectedEmployees, setSelectedEmployees] = useState([]);
   const [multipleAssignees, setMultipleAssignees] = useState(false);
   const [employeePopoverOpen, setEmployeePopoverOpen] = useState(false);
-  console.log("departmentEmployees", departmentEmployees);
-
-  const {
+ 
+ const {
     register,
     handleSubmit,
     control,

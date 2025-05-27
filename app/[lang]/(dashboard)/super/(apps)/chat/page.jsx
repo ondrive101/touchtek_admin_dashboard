@@ -1,6 +1,4 @@
-import { getUsersList_SuperAdmin} from "@/config/main.config";
-import {getDepartmentList, getEmployeeList} from "@/action/superadmin/controller";
-import Main from "./main"
+import Main from "./components/main"
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 

@@ -10,46 +10,9 @@ import Department from "@/lib/models/Department";
 import Kanban from "@/lib/models/Kanban";
 import Series from "@/lib/models/Series";
 import mongoose from "mongoose";
-import PurchaseOrders from "@/lib/models/PurchaseOrders";
 
-// Define Task model if it doesn't exist
-const TaskSchema = new mongoose.Schema({
-  name: { type: String, required: true },
-  description: { type: String, default: "" },
-  dueDate: { type: Date },
-  priority: {
-    type: String,
-    enum: ["low", "medium", "high", "urgent"],
-    default: "medium",
-  },
-  status: {
-    type: String,
-    enum: ["pending", "in-progress", "completed", "cancelled"],
-    default: "pending",
-  },
-  boardId: {
-    type: mongoose.Schema.Types.ObjectId,
-    ref: "Kanban",
-    required: true,
-  },
-  assignedTo: [{ type: String }], // connectionIDs of employees
-  assignedEmployees: [
-    {
-      name: { type: String },
-      employeeCode: { type: String },
-      connectionID: { type: String },
-      departmentId: { type: String },
-      departmentName: { type: String },
-    },
-  ],
-  createdBy: { type: String },
-  updatedBy: { type: String },
-  createdAt: { type: Date, default: Date.now },
-  updatedAt: { type: Date },
-});
 
-// Check if the model already exists to prevent recompilation error
-const Task = mongoose.models.Task || mongoose.model("Task", TaskSchema);
+
 import multer from "multer";
 import { v2 as cloudinary } from "cloudinary";
 import { nanoid } from "nanoid";
