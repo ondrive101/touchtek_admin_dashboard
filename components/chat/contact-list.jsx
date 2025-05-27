@@ -10,7 +10,6 @@ const ContactList = ({ contact, openChat, selectedChatId }) => {
   const avatar = session?.data?.user;
   const { id, name, status, about, chat, unreadmessage, date } = contact;
 
-  console.log(id);
 
   return (
     <div

@@ -25,6 +25,7 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
+import { createNewChat } from "./chat-config";
 
 const MyProfileHeader = ({contacts}) => {
   const session = useSession();
@@ -35,8 +36,10 @@ const MyProfileHeader = ({contacts}) => {
   const handleStartChat = () => {
     if (selectedContact) {
       console.log('Starting chat with:', selectedContact);
-      // Here you would implement the actual chat creation logic
-      // For example, calling a function from chat-config.js to create a new chat
+      createNewChat(selectedContact, (response) => {
+        console.log('Chat created:', response);
+        // Handle the chat data as needed
+      });
       setIsDialogOpen(false);
       setSelectedContact(null);
     }

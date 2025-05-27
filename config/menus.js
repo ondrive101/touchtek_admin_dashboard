@@ -2131,16 +2131,16 @@ export const menusConfig = {
       //   isHeader: true,
       //   title: "Manage",
       // },
-      // {
-      //   title: "Users",
-      //   icon: User,
-      //   href: "/super/users",
-      // },
-      // {
-      //   title: "Employees",
-      //   icon: UserPlus,
-      //   href: "/super/employee",
-      // },
+      {
+        title: "Users",
+        icon: User,
+        href: "/super/users",
+      },
+      {
+        title: "Employees",
+        icon: UserPlus,
+        href: "/super/employee",
+      },
       {
         title: "Tasks",
         icon: User,

@@ -38,10 +38,13 @@ export const subscribeToContactList = (callback) => {
 };
 
 // ✅ New function to create a chat for a new user
-export const createNewChat = (recipientUserId, callback) => {
+export const createNewChat = (user, callback) => {
   if (!socket) return;
 
-  socket.emit("create-chat", { recipientUserId });
+
+  console.log('calling create new chat', user)
+
+  socket.emit("create-chat", { user });
 
   if (callback) {
     socket.on("update-create-chat", (chatData) => {
