@@ -18,7 +18,9 @@ import Messages from "./messages";
 import {
   connectSocket,
   subscribeToContactList,
+  subscribeToError,
   disconnectSocket,
+  subscribeToContactChat,
 } from "./chat-config";
 
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
@@ -31,13 +33,17 @@ import PinnedMessages from "./pin-messages";
 import ForwardMessage from "./forward-message";
 import ContactInfo from "./contact-info";
 import { useMediaQuery } from "@/hooks/use-media-query";
+import { toast } from "react-hot-toast";
 import { cn } from "@/lib/utils";
 import { useSession } from "next-auth/react";
 const ChatPage = ({ session }) => {
   const [selectedChatId, setSelectedChatId] = useState(null);
   const [showContactSidebar, setShowContactSidebar] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
+  const [activeChat, setActiveChat] = useState(null);
+
   const [contacts, setContacts] = useState([]);
+  const [chatContacts, setChatContacts] = useState([]);
 
   useEffect(() => {
     // connect socket
@@ -47,7 +53,15 @@ const ChatPage = ({ session }) => {
     subscribeToContactList((data) => {
       console.log("Received contacts:", data);
       setContacts(data?.contacts);
+      setChatContacts(data?.chatContacts);
       setIsLoading(false);
+    });
+
+
+    subscribeToError((err) => {
+      toast.error(err?.message, {
+        autoClose: 1000,
+      });
     });
 
     return () => {
@@ -117,115 +131,119 @@ const ChatPage = ({ session }) => {
   //   },
   // });
 
-  // const onDelete = (selectedChatId, index) => {
-  //   const obj = { selectedChatId, index };
-  //   deleteMutation.mutate(obj);
+  const onDelete = (selectedChatId, index) => {
+    const obj = { selectedChatId, index };
+    // deleteMutation.mutate(obj);
 
-  //   // Remove the deleted message from pinnedMessages if it exists
-  //   const updatedPinnedMessages = pinnedMessages.filter(
-  //     (msg) => msg.selectedChatId !== selectedChatId && msg.index !== index
-  //   );
+    // Remove the deleted message from pinnedMessages if it exists
+    const updatedPinnedMessages = pinnedMessages.filter(
+      (msg) => msg.selectedChatId !== selectedChatId && msg.index !== index
+    );
 
-  //   setPinnedMessages(updatedPinnedMessages);
-  // };
+    setPinnedMessages(updatedPinnedMessages);
+  };
 
   const openChat = (chatId) => {
     setSelectedChatId(chatId);
+    subscribeToContactChat(chatId, (data) => {
+      console.log("Received contact chat:", data);
+      setActiveChat(data);
+    });
     setReply(false);
     if (showContactSidebar) {
       setShowContactSidebar(false);
     }
   };
-  // const handleShowInfo = () => {
-  //   setShowInfo(!showInfo);
-  // };
-  // const handleSendMessage = (message) => {
-  //   if (!selectedChatId || !message) return;
+  const handleShowInfo = () => {
+    setShowInfo(!showInfo);
+  };
+  const handleSendMessage = (message) => {
+    if (!selectedChatId || !message) return;
 
-  //   const newMessage = {
-  //     message: message,
-  //     contact: { id: selectedChatId },
-  //     replayMetadata: isObjectNotEmpty(replayData),
-  //   };
-  //   messageMutation.mutate(newMessage);
-  //   console.log(message, "ami msg");
-  // };
-  // const chatHeightRef = useRef(null);
+    const newMessage = {
+      message: message,
+      contact: { id: selectedChatId },
+      replayMetadata: isObjectNotEmpty(replayData),
+    };
+    // messageMutation.mutate(newMessage);
+    console.log(message, "ami msg");
+  };
+  const chatHeightRef = useRef(null);
 
   // replay message
-  // const handleReply = (data, contact) => {
-  //   const newObj = {
-  //     message: data,
-  //     contact,
-  //   };
-  //   setReply(true);
-  //   setReplyData(newObj);
-  // };
+  const handleReply = (data, contact) => {
+    const newObj = {
+      message: data,
+      contact,
+    };
+    setReply(true);
+    setReplyData(newObj);
+  };
 
-  // useEffect(() => {
-  //   if (chatHeightRef.current) {
-  //     chatHeightRef.current.scrollTo({
-  //       top: chatHeightRef.current.scrollHeight,
-  //       behavior: "smooth",
-  //     });
-  //   }
-  // }, [handleSendMessage, contacts]);
-  // useEffect(() => {
-  //   if (chatHeightRef.current) {
-  //     chatHeightRef.current.scrollTo({
-  //       top: chatHeightRef.current.scrollHeight,
-  //       behavior: "smooth",
-  //     });
-  //   }
-  // }, [pinnedMessages]);
+  useEffect(() => {
+    if (chatHeightRef.current) {
+      chatHeightRef.current.scrollTo({
+        top: chatHeightRef.current.scrollHeight,
+        behavior: "smooth",
+      });
+    }
+  }, [handleSendMessage, contacts]);
+  useEffect(() => {
+    if (chatHeightRef.current) {
+      chatHeightRef.current.scrollTo({
+        top: chatHeightRef.current.scrollHeight,
+        behavior: "smooth",
+      });
+    }
+  }, [pinnedMessages]);
 
   // handle search bar
 
-  // const handleSetIsOpenSearch = () => {
-  //   setIsOpenSearch(!isOpenSearch);
-  // };
-  // // handle pin note
+  const handleSetIsOpenSearch = () => {
+    setIsOpenSearch(!isOpenSearch);
+  };
+  // handle pin note
 
-  // const handlePinMessage = (note) => {
-  //   const updatedPinnedMessages = [...pinnedMessages];
+  const handlePinMessage = (note) => {
+    const updatedPinnedMessages = [...pinnedMessages];
 
-  //   const existingIndex = updatedPinnedMessages.findIndex(
-  //     (msg) => msg.note === note.note
-  //   );
+    const existingIndex = updatedPinnedMessages.findIndex(
+      (msg) => msg.note === note.note
+    );
 
-  //   if (existingIndex !== -1) {
-  //     updatedPinnedMessages.splice(existingIndex, 1); // Remove the message
-  //     //setIsPinned(false);
-  //   } else {
-  //     updatedPinnedMessages.push(note); // Add the message
-  //     // setIsPinned(true);
-  //   }
+    if (existingIndex !== -1) {
+      updatedPinnedMessages.splice(existingIndex, 1); // Remove the message
+      //setIsPinned(false);
+    } else {
+      updatedPinnedMessages.push(note); // Add the message
+      // setIsPinned(true);
+    }
 
-  //   setPinnedMessages(updatedPinnedMessages);
-  // };
+    setPinnedMessages(updatedPinnedMessages);
+  };
 
-  // const handleUnpinMessage = (pinnedMessage) => {
-  //   // Create a copy of the current pinned messages array
-  //   const updatedPinnedMessages = [...pinnedMessages];
+  const handleUnpinMessage = (pinnedMessage) => {
+    // Create a copy of the current pinned messages array
+    const updatedPinnedMessages = [...pinnedMessages];
 
-  //   // Find the index of the message to unpin in the updatedPinnedMessages array
-  //   const index = updatedPinnedMessages.findIndex(
-  //     (msg) =>
-  //       msg.note === pinnedMessage.note && msg.avatar === pinnedMessage.avatar
-  //   );
+    // Find the index of the message to unpin in the updatedPinnedMessages array
+    const index = updatedPinnedMessages.findIndex(
+      (msg) =>
+        msg.note === pinnedMessage.note && msg.avatar === pinnedMessage.avatar
+    );
 
-  //   if (index !== -1) {
-  //     // If the message is found in the array, remove it (unpin)
-  //     updatedPinnedMessages.splice(index, 1);
-  //     // Update the state with the updated pinned messages array
-  //     setPinnedMessages(updatedPinnedMessages);
-  //   }
-  // };
+    if (index !== -1) {
+      // If the message is found in the array, remove it (unpin)
+      updatedPinnedMessages.splice(index, 1);
+      // Update the state with the updated pinned messages array
+      setPinnedMessages(updatedPinnedMessages);
+    }
+  };
 
   // // Forward handle
-  // const handleForward = () => {
-  //   setIsForward(!isForward);
-  // };
+  const handleForward = () => {
+    setIsForward(!isForward);
+  };
   const isLg = useMediaQuery("(max-width: 1024px)");
   return (
     <div className="flex gap-5 app-height  relative rtl:space-x-reverse">
@@ -253,14 +271,14 @@ const ChatPage = ({ session }) => {
       >
         <Card className="h-full pb-0">
           <CardHeader className="border-none pb-0 mb-0">
-            <MyProfileHeader contacts={contacts}/>
+            <MyProfileHeader contacts={contacts} />
           </CardHeader>
           <CardContent className="pt-0 px-0   lg:h-[calc(100%-170px)] h-[calc(100%-70px)]   ">
             <ScrollArea className="h-full">
               {isLoading ? (
                 <Loader />
               ) : (
-                contacts?.map((contact) => (
+                chatContacts?.map((contact) => (
                   <ContactList
                     key={contact.id}
                     contact={contact}
@@ -275,7 +293,7 @@ const ChatPage = ({ session }) => {
       </div>
       {/* chat sidebar  end*/}
       {/* chat messages start */}
-      {/* {selectedChatId ? (
+      {selectedChatId ? (
         <div className="flex-1 ">
           <div className=" flex space-x-5 h-full rtl:space-x-reverse">
             <div className="flex-1">
@@ -308,7 +326,7 @@ const ChatPage = ({ session }) => {
                         {messageIsError ? (
                           <EmptyMessage />
                         ) : (
-                          chats?.chat?.chat?.map((message, i) => (
+                          []?.map((message, i) => (
                             <Messages
                               key={`message-list-${i}`}
                               message={message}
@@ -357,7 +375,7 @@ const ChatPage = ({ session }) => {
         </div>
       ) : (
         <Blank mblChatHandler={() => setShowContactSidebar(true)} />
-      )} */}
+      )}
       {/* <ForwardMessage
         open={isForward}
         contact={"s"}

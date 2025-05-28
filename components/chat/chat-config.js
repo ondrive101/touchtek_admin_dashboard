@@ -15,13 +15,11 @@ export const connectSocket = (session) => {
       transports: ["websocket"], // optional, force websocket only
     });
 
-  
-
     socket.on("connect", () => {
       socket.emit("get-contacts");
     });
 
-    socket.on("connect_error", (err) => { 
+    socket.on("connect_error", (err) => {
       console.error("Socket connection error:", err);
     });
   }
@@ -29,6 +27,8 @@ export const connectSocket = (session) => {
   return socket;
 };
 
+
+//this will get both contact list and chat contacts
 export const subscribeToContactList = (callback) => {
   if (!socket) return;
 
@@ -40,9 +40,6 @@ export const subscribeToContactList = (callback) => {
 // ✅ New function to create a chat for a new user
 export const createNewChat = (user, callback) => {
   if (!socket) return;
-
-
-  console.log('calling create new chat', user)
 
   socket.emit("create-chat", { user });
 
@@ -59,3 +56,27 @@ export const disconnectSocket = () => {
     socket = null; // reset for clean reconnects
   }
 };
+
+// subscribe to error
+export const subscribeToError = (callback) => {
+  if (!socket) return;
+
+  socket.on("error", (err) => {
+    callback(err);
+  });
+};
+
+
+//Subscribe contactChat
+export const subscribeToContactChat = (chatId, callback) => {
+  if (!socket) return;
+
+  socket.emit("get-contact-chat", { chatId });
+
+  socket.on("update-contact-chat", (data) => {
+    callback(data);
+  });
+};
+
+
+

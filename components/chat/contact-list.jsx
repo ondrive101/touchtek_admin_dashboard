@@ -8,7 +8,10 @@ import { useSession } from "next-auth/react";
 const ContactList = ({ contact, openChat, selectedChatId }) => {
   const session = useSession();
   const avatar = session?.data?.user;
-  const { id, name, status, about, chat, unreadmessage, date } = contact;
+  const { id, chatId,  otherUser, status, about, chat, unreadmessage, date } = contact;
+
+  const otherUsername = otherUser?.name;
+
 
 
   return (
@@ -26,7 +29,7 @@ const ContactList = ({ contact, openChat, selectedChatId }) => {
           <Avatar>
             <AvatarImage src={avatar?.image.src} alt="" />
             <AvatarFallback className="uppercase">
-              {name.slice(0, 2)}
+              {otherUsername.slice(0, 2)}
             </AvatarFallback>
           </Avatar>
           <Badge
@@ -38,7 +41,7 @@ const ContactList = ({ contact, openChat, selectedChatId }) => {
         <div className="block">
           <div className="truncate max-w-[120px]">
             <span className="text-sm text-default-900 font-medium capitalize">
-              {name}
+              {otherUsername}
             </span>
           </div>
           <div className="truncate  max-w-[120px]">

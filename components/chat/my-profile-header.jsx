@@ -25,9 +25,9 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
-import { createNewChat } from "./chat-config";
+import { createNewChat, subscribeToError } from "./chat-config";
 
-const MyProfileHeader = ({contacts}) => {
+const MyProfileHeader = ({ contacts }) => {
   const session = useSession();
   const profile = session?.data?.user;
   const [isDialogOpen, setIsDialogOpen] = useState(false);
@@ -35,16 +35,12 @@ const MyProfileHeader = ({contacts}) => {
 
   const handleStartChat = () => {
     if (selectedContact) {
-      console.log('Starting chat with:', selectedContact);
-      createNewChat(selectedContact, (response) => {
-        console.log('Chat created:', response);
-        // Handle the chat data as needed
-      });
+      createNewChat(selectedContact, (response) => {});
       setIsDialogOpen(false);
       setSelectedContact(null);
     }
   };
-  
+
   return (
     <>
       <div className="flex justify-between mb-4">
@@ -60,18 +56,20 @@ const MyProfileHeader = ({contacts}) => {
               </span>
             </div>
             <span className="text-xs text-default-600">{profile?.id}</span>
-            <span className="text-xs text-default-600 ml-1 capitalize">{profile?.department}</span>
+            <span className="text-xs text-default-600 ml-1 capitalize">
+              {profile?.department}
+            </span>
           </div>
         </div>
-        <Button 
-          variant="ghost" 
-          size="icon" 
+        <Button
+          variant="ghost"
+          size="icon"
           className="rounded-lg h-8 w-8 bg-primary hover:bg-primary/90"
           onClick={() => setIsDialogOpen(true)}
         >
           <Icon icon="material-symbols:add" className="text-lg text-white" />
         </Button>
-        
+
         <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
           <DialogContent className="sm:max-w-md">
             <DialogHeader>
@@ -80,31 +78,41 @@ const MyProfileHeader = ({contacts}) => {
                 Select a contact to start a new chat
               </DialogDescription>
             </DialogHeader>
-            
+
             <div className="py-4">
               <div className="max-h-[300px] overflow-y-auto pr-2">
                 {contacts?.map((contact) => (
-                  <div 
+                  <div
                     key={contact.id}
-                    className={`flex items-center gap-3 p-2 rounded-md cursor-pointer hover:bg-slate-100 mb-2 ${selectedContact?.id === contact.id ? 'bg-slate-100' : ''}`}
+                    className={`flex items-center gap-3 p-2 rounded-md cursor-pointer hover:bg-slate-100 mb-2 ${
+                      selectedContact?.id === contact.id ? "bg-slate-100" : ""
+                    }`}
                     onClick={() => setSelectedContact(contact)}
                   >
                     <Avatar className="h-10 w-10">
-                    <AvatarImage src={profile?.image.src} alt="" />
-                      <AvatarFallback>{contact.name.slice(0, 2)}</AvatarFallback>
+                      <AvatarImage src={profile?.image.src} alt="" />
+                      <AvatarFallback>
+                        {contact.name.slice(0, 2)}
+                      </AvatarFallback>
                     </Avatar>
                     <div>
-                      <div className="text-sm font-medium capitalize">{contact.name}</div>
-                      <div className="text-xs text-muted-foreground">{contact.id} - {contact.departmentName}</div>
+                      <div className="text-sm font-medium capitalize">
+                        {contact.name}
+                      </div>
+                      <div className="text-xs text-muted-foreground">
+                        {contact.id} - {contact.departmentName}
+                      </div>
                     </div>
                   </div>
                 ))}
               </div>
             </div>
             <div className="flex justify-end gap-2">
-              <Button variant="outline" onClick={() => setIsDialogOpen(false)}>Cancel</Button>
-              <Button 
-                variant="primary" 
+              <Button variant="outline" onClick={() => setIsDialogOpen(false)}>
+                Cancel
+              </Button>
+              <Button
+                variant="primary"
                 onClick={handleStartChat}
                 disabled={!selectedContact}
               >
