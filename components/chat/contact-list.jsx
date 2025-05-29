@@ -8,12 +8,8 @@ import { useSession } from "next-auth/react";
 const ContactList = ({ contact, openChat, selectedChatId }) => {
   const session = useSession();
   const avatar = session?.data?.user;
-  const { id, chatId,  otherUser, status, about, chat, unreadmessage, date } = contact;
-
+  const { id, otherUser, status, unreadmessage, latestMessage } = contact;
   const otherUsername = otherUser?.name;
-
-
-
   return (
     <div
       className={cn(
@@ -46,14 +42,14 @@ const ContactList = ({ contact, openChat, selectedChatId }) => {
           </div>
           <div className="truncate  max-w-[120px]">
             <span className=" text-xs  text-default-600 ">
-              {chat?.lastMessage ? chat?.lastMessage : about}
+              {latestMessage?.message ? latestMessage?.message : ""}
             </span>
           </div>
         </div>
       </div>
       <div className="flex-none  flex-col items-end  gap-2 hidden lg:flex">
         <span className="text-xs text-default-600 text-end uppercase">
-          {/* {date} */}
+          {formatTime(latestMessage?.createdAt)}
         </span>
         <span
           className={cn(

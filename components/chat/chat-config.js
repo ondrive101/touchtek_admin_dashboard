@@ -27,7 +27,6 @@ export const connectSocket = (session) => {
   return socket;
 };
 
-
 //this will get both contact list and chat contacts
 export const subscribeToContactList = (callback) => {
   if (!socket) return;
@@ -66,7 +65,6 @@ export const subscribeToError = (callback) => {
   });
 };
 
-
 //Subscribe contactChat
 export const subscribeToContactChat = (chatId, callback) => {
   if (!socket) return;
@@ -78,5 +76,21 @@ export const subscribeToContactChat = (chatId, callback) => {
   });
 };
 
+//send message
+export const sendMessage = (chatId, message, replayMetadata) => {
+  if (!socket) return;
+  socket.emit("send-message", { chatId, message, replayMetadata });
+};
 
+//delete message
+export const deleteMessage = (chatId, messageId) => {
+  if (!socket) return;
+  socket.emit("delete-message", { chatId, messageId });
+};
 
+//delete chat
+export const deleteChat = (chatId) => {
+  if (!socket) return;
+
+  socket.emit("delete-chat", { chatId });
+};

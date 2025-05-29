@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { formatTime } from "@/lib/utils";
 import { Icon } from "@iconify/react";
+import image from "@/public/images/avatar/avatar-6.jpg";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -11,33 +12,30 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Undo2 } from "lucide-react";
 import Image from "next/image";
-const chatAction = [
-  {
-    label: "Remove",
-    link: "#",
-  },
-  {
-    label: "Forward",
-    link: "#",
-  },
-];
+import { useSession } from "next-auth/react";
 
 const Messages = ({
   message,
-  contact,
-  profile,
+  // contact,
+  // profile,
   onDelete,
   index,
   selectedChatId,
   handleReply,
   replayData,
   handleForward,
-
   handlePinMessage,
   pinnedMessages,
 }) => {
-  const { senderId, message: chatMessage, time, replayMetadata } = message;
-  const { avatar } = contact;
+  const session = useSession();
+  const {
+    sender: senderId,
+    message: chatMessage,
+    createdAt: time,
+    replayMetadata,
+    _id: messageID,
+  } = message;
+  const avatar = image;
   // State to manage pin status
   const isMessagePinned = pinnedMessages.some(
     (pinnedMessage) => pinnedMessage.index === index
@@ -54,7 +52,7 @@ const Messages = ({
   return (
     <>
       <div className="block md:px-6 px-0 ">
-        {senderId === 11 ? (
+        {senderId === session?.data?.user?.id ? (
           <>
             {replayMetadata === true && (
               <div className="w-max ml-auto -mb-2 mr-10">
@@ -91,11 +89,10 @@ const Messages = ({
                         side="top"
                       >
                         <DropdownMenuItem
-                          onClick={() => onDelete(selectedChatId, index)}
+                          onClick={() => onDelete(selectedChatId, messageID)}
                         >
                           Delete
                         </DropdownMenuItem>
-                        <DropdownMenuItem>Forward</DropdownMenuItem>
                       </DropdownMenuContent>
                     </DropdownMenu>
                   </div>
@@ -112,7 +109,7 @@ const Messages = ({
               <div className="flex-none self-end -translate-y-5">
                 <div className="h-8 w-8 rounded-full ">
                   <Image
-                    src={profile?.avatar}
+                    src={avatar}
                     alt={avatar}
                     className="block w-full h-full object-cover rounded-full"
                   />
@@ -162,7 +159,7 @@ const Messages = ({
                         side="top"
                       >
                         <DropdownMenuItem
-                          onClick={() => onDelete(selectedChatId, index)}
+                          // onClick={() => onDelete(selectedChatId, messageID)}
                         >
                           Remove
                         </DropdownMenuItem>
@@ -175,11 +172,6 @@ const Messages = ({
                           onClick={() => handlePinMessageLocal(chatMessage)}
                         >
                           {isMessagePinned ? "Unpin" : "Pin"}
-                        </DropdownMenuItem>
-                        <DropdownMenuItem
-                          onClick={() => handleForward(chatMessage)}
-                        >
-                          Forward
                         </DropdownMenuItem>
                       </DropdownMenuContent>
                     </DropdownMenu>

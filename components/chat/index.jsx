@@ -21,6 +21,9 @@ import {
   subscribeToError,
   disconnectSocket,
   subscribeToContactChat,
+  sendMessage,
+  deleteMessage,
+  deleteChat
 } from "./chat-config";
 
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
@@ -40,6 +43,7 @@ const ChatPage = ({ session }) => {
   const [selectedChatId, setSelectedChatId] = useState(null);
   const [showContactSidebar, setShowContactSidebar] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
+  const [messageLoading, setMessageLoading] = useState(false);
   const [activeChat, setActiveChat] = useState(null);
 
   const [contacts, setContacts] = useState([]);
@@ -57,7 +61,6 @@ const ChatPage = ({ session }) => {
       setIsLoading(false);
     });
 
-
     subscribeToError((err) => {
       toast.error(err?.message, {
         autoClose: 1000,
@@ -70,10 +73,8 @@ const ChatPage = ({ session }) => {
   }, []);
 
   const [showInfo, setShowInfo] = useState(false);
-  const queryClient = useQueryClient();
-  // Memoize getMessages using useCallback
-  // const getMessagesCallback = useCallback((chatId) => getMessages(chatId), []);
-  // reply state
+  const [showChatId, setShowChatId] = useState(true);
+
   const [replay, setReply] = useState(false);
   const [replayData, setReplyData] = useState({});
 
@@ -84,89 +85,51 @@ const ChatPage = ({ session }) => {
   // Forward State
   const [isForward, setIsForward] = useState(false);
 
-  // const {
-  //   isLoading,
-  //   isError,
-  //   data: contacts,
-  //   error,
-  //   refetch: refetchContact,
-  // } = useQuery({
-  //   queryKey: ["contacts"],
-  //   queryFn: () => getContacts(),
-  //   keepPreviousData: true,
-  // });
-  // const {
-  //   isLoading: messageLoading,
-  //   isError: messageIsError,
-  //   data: chats,
-  //   error: messageError,
-  //   refetch: refetchMessage,
-  // } = useQuery({
-  //   queryKey: ["message", selectedChatId],
-  //   queryFn: () => getMessagesCallback(selectedChatId),
-  //   keepPreviousData: true,
-  // });
-  // const {
-  //   isLoading: profileLoading,
-  //   isError: profileIsError,
-  //   data: profileData,
-  //   error: profileError,
-  //   refetch: refetchProfile,
-  // } = useQuery({
-  //   queryKey: ["profile"],
-  //   queryFn: () => getProfile(),
-  //   keepPreviousData: true,
-  // });
-  // const messageMutation = useMutation({
-  //   mutationFn: sendMessage,
-  //   onSuccess: () => {
-  //     queryClient.invalidateQueries("messages");
-  //   },
-  // });
 
-  // const deleteMutation = useMutation({
-  //   mutationFn: deleteMessage,
-  //   onSuccess: () => {
-  //     queryClient.invalidateQueries("messages");
-  //   },
-  // });
+  const onDelete = (selectedChatId, messageId) => {
+    const obj = { selectedChatId, messageId };
+    deleteMessage(selectedChatId, messageId);
 
-  const onDelete = (selectedChatId, index) => {
-    const obj = { selectedChatId, index };
-    // deleteMutation.mutate(obj);
 
     // Remove the deleted message from pinnedMessages if it exists
-    const updatedPinnedMessages = pinnedMessages.filter(
-      (msg) => msg.selectedChatId !== selectedChatId && msg.index !== index
-    );
+    // const updatedPinnedMessages = pinnedMessages.filter(
+    //   (msg) => msg.selectedChatId !== selectedChatId && msg.index !== index
+    // );
 
-    setPinnedMessages(updatedPinnedMessages);
+    // setPinnedMessages(updatedPinnedMessages);
   };
 
   const openChat = (chatId) => {
     setSelectedChatId(chatId);
+    setMessageLoading(true);
     subscribeToContactChat(chatId, (data) => {
       console.log("Received contact chat:", data);
       setActiveChat(data);
     });
+    setMessageLoading(false);
     setReply(false);
     if (showContactSidebar) {
       setShowContactSidebar(false);
     }
   };
-  const handleShowInfo = () => {
-    setShowInfo(!showInfo);
+  const handleShowInfo = (value, action) => {
+    if (action === "toggleChatId") {
+      setShowChatId(!showChatId);
+    } else {
+      setShowInfo(typeof value === "boolean" ? value : !showInfo);
+    }
+  };
+  
+  const handleDeleteChat = (chatId) => {
+    if (!chatId) return;
+    deleteChat(chatId);
+    console.log('chatId', chatId)
+    
   };
   const handleSendMessage = (message) => {
     if (!selectedChatId || !message) return;
-
-    const newMessage = {
-      message: message,
-      contact: { id: selectedChatId },
-      replayMetadata: isObjectNotEmpty(replayData),
-    };
-    // messageMutation.mutate(newMessage);
-    console.log(message, "ami msg");
+    const replayMetadata = isObjectNotEmpty(replayData);
+    sendMessage(selectedChatId, message, replayMetadata);
   };
   const chatHeightRef = useRef(null);
 
@@ -188,6 +151,8 @@ const ChatPage = ({ session }) => {
       });
     }
   }, [handleSendMessage, contacts]);
+
+  // pinned message
   useEffect(() => {
     if (chatHeightRef.current) {
       chatHeightRef.current.scrollTo({
@@ -198,12 +163,10 @@ const ChatPage = ({ session }) => {
   }, [pinnedMessages]);
 
   // handle search bar
-
   const handleSetIsOpenSearch = () => {
     setIsOpenSearch(!isOpenSearch);
   };
   // handle pin note
-
   const handlePinMessage = (note) => {
     const updatedPinnedMessages = [...pinnedMessages];
 
@@ -301,8 +264,13 @@ const ChatPage = ({ session }) => {
                 <CardHeader className="flex-none mb-0">
                   <MessageHeader
                     showInfo={showInfo}
+                    showChatId={showChatId}
                     handleShowInfo={handleShowInfo}
-                    profile={profileData}
+                    handleDeleteChat={handleDeleteChat}
+                    profile={{
+                      chat: activeChat?.chat,
+                      user: activeChat?.otherUserDetails,
+                    }}
                     mblChatHandler={() =>
                       setShowContactSidebar(!showContactSidebar)
                     }
@@ -314,7 +282,7 @@ const ChatPage = ({ session }) => {
                   />
                 )}
 
-                <CardContent className=" !p-0 relative flex-1 overflow-y-auto">
+               <CardContent className=" !p-0 relative flex-1 overflow-y-auto">
                   <div
                     className="h-full py-4 overflow-y-auto no-scrollbar"
                     ref={chatHeightRef}
@@ -323,15 +291,15 @@ const ChatPage = ({ session }) => {
                       <Loader />
                     ) : (
                       <>
-                        {messageIsError ? (
+                        {activeChat?.messages?.length === 0 ? (
                           <EmptyMessage />
                         ) : (
-                          []?.map((message, i) => (
+                          activeChat?.messages?.map((message, i) => (
                             <Messages
                               key={`message-list-${i}`}
                               message={message}
-                              contact={chats?.contact}
-                              profile={profileData}
+                              // contact={chats?.contact}
+                              // profile={activeChat?.otherUserDetails}
                               onDelete={onDelete}
                               index={i}
                               selectedChatId={selectedChatId}
