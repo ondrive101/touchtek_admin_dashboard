@@ -70,7 +70,7 @@ const MessageHeader = ({
         </div>
         <div className="hidden lg:block">
           <div className="text-sm font-medium text-default-900 ">
-            <span className="relative">{profile?.user?.name}</span>
+            <span className="relative capitalize">{profile?.user?.name}</span>
             {showChatId && profile?.chat?.chatId && (
               <Badge variant="outline" className="ml-2 text-xs">
                 ID: {profile?.chat?.chatId}
