@@ -2,14 +2,15 @@ import React, { useTransition, useState } from "react";
 import { toast } from "react-hot-toast";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { cn } from "@/lib/utils";
-import { useForm, Controller } from "react-hook-form";
-import { format } from "date-fns";
-import { ScrollArea } from "@/components/ui/scroll-area";
-import { createMailSetup, revalidateCurrentPath } from "@/action/email/controller";
+import { useForm } from "react-hook-form";
+
+import {
+  createMailSetup,
+  revalidateCurrentPath,
+} from "@/action/email/controller";
 
 import {
   Dialog,
@@ -26,11 +27,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "@/components/ui/popover";
+
 import { Plus, Send } from "lucide-react";
 
 const formSchema = z.object({
@@ -54,6 +51,15 @@ const MailSetup = ({ pathname, session }) => {
 
   const handleSubmitSetup = async (values) => {
     try {
+      setIsLoading(true);
+      // validate fields
+      if (!values.email || !values.password) {
+        toast.error("Please fill all fields", {
+          autoClose: 1000,
+        });
+        setIsLoading(false);
+        return;
+      }
       // Prepare the task data
       const payload = {
         ...values,
@@ -65,6 +71,9 @@ const MailSetup = ({ pathname, session }) => {
       if (response.status === "success") {
         // Show success message
         toast.success("Mail Setup Successfully");
+
+        // reset fields
+        form.reset();
 
         // Revalidate the path to refresh the data
         await revalidateCurrentPath(pathname);

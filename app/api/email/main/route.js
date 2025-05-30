@@ -5,12 +5,12 @@ import User from "@/lib/models/User";
 import Product from "@/lib/models/Product";
 import Supplier from "@/lib/models/Supplier";
 import { hashPassword } from "@/lib/utils/password";
-import { generatCode, decrypt, encrypt } from "@/lib/utils/required";
+import { generatCode, decrypt, encrypt, fetchMails } from "@/lib/utils/required";
 import Department from "@/lib/models/Department";
 import Kanban from "@/lib/models/Kanban";
 import Series from "@/lib/models/Series";
 import mongoose from "mongoose";
-import { mails } from "../data";
+// import { mails } from "../data";
 import multer from "multer";
 import { v2 as cloudinary } from "cloudinary";
 import { nanoid } from "nanoid";
@@ -100,6 +100,64 @@ export async function POST(request) {
 
   // --get mails
   if (reqBody.route === "getMails") {
+    // step 1: get user mail setup
+    const mailSetup = await MailSetup.findOne({
+      employeeCode: user.employeeCode,
+    }).select("username password");
+
+    if (!mailSetup) {
+      return NextResponse.json(
+        {
+          status: "fail",
+          message: "Mail setup not found",
+        },
+        { status: StatusCodes.BAD_REQUEST }
+      );
+    }
+
+    // step 2: decrypt password
+    const decryptedPassword = decrypt(mailSetup.password);
+
+      // Step 3: Connect to IMAP
+      const imapConfig = {
+        user: mailSetup.username,
+        password: decryptedPassword,
+        host: "mail.touchtek.in", // <-- Replace with your mail server
+        port: 993,
+        tls: true,
+        tlsOptions: { rejectUnauthorized: false }
+      };
+
+     
+
+
+ const mails = await fetchMails(imapConfig);
+if(mails.length === 0){
+  return NextResponse.json(
+    {
+      status: "fail",
+      message: "Mails not found",
+    },
+    { status: StatusCodes.BAD_REQUEST }
+  );
+}
+
+// format each mails
+mails.forEach((mail,index) => {
+  mail.starred = false;
+  mail.isRead = true;
+  mail.category = "primary";
+  mail.label = "work";
+})
+
+console.log(mails)
+
+
+
+
+
+
+
     try {
       return NextResponse.json({
         status: "success",
@@ -147,6 +205,8 @@ export async function POST(request) {
   if (reqBody.route === "createMailSetup") {
     try {
       const { email, password } = reqBody.data;
+
+
       // step 1 validate fields
       if (!email || !password) {
         return NextResponse.json(
@@ -173,14 +233,17 @@ export async function POST(request) {
         );
       }
 
-      const response = await MailSetup.create({
+      const payload = {
         name: user.name,
         employeeCode: user.employeeCode,
         username: email,
         password: encryptedPassword,
         status: "active",
-      });
+      };
+ 
+      const response = await MailSetup.create(payload);
 
+ 
       return NextResponse.json({
         status: "success",
         message: "return successfully",

@@ -12,12 +12,10 @@ const EmailPage = async () => {
   const session = await getServerSession(authOptions);
   const mails = await getMails(session);
   const isMailSetup = await getMailSetup(session);
-
-
   return (
     <Main
       session={session}
-      mails={mails?.data}
+      mails={mails?.data || []}
       defaultLayout={defaultLayout}
       defaultCollapsed={defaultCollapsed}
       navCollapsedSize={4}

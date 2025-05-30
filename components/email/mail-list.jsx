@@ -51,7 +51,7 @@ export function MailList({ mail, handleSelectedMail }) {
             <Icon icon="heroicons:star" className="w-4 h-4 text-default-600" />
           )}
         </div>
-        <div className="text-sm text-default-600 mr-4 min-w-max">{name}</div>
+        <div className="text-sm text-default-600 mr-4 min-w-max capitalize font-semibold">{name}</div>
         <div className="flex-1 flex-shrink overflow-hidden min-w-[100px] mr-7">
           <p className="truncate text-sm text-default-600">{text}</p>
         </div>
