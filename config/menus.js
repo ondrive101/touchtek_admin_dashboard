@@ -2131,21 +2131,21 @@ export const menusConfig = {
       //   isHeader: true,
       //   title: "Manage",
       // },
-      {
-        title: "Users",
-        icon: User,
-        href: "/super/users",
-      },
-      {
-        title: "Employees",
-        icon: UserPlus,
-        href: "/super/employee",
-      },
-      {
-        title: "Tasks",
-        icon: User,
-        href: "/super/kanban",
-      },
+      // {
+      //   title: "Users",
+      //   icon: User,
+      //   href: "/super/users",
+      // },
+      // {
+      //   title: "Employees",
+      //   icon: UserPlus,
+      //   href: "/super/employee",
+      // },
+      // {
+      //   title: "Tasks",
+      //   icon: User,
+      //   href: "/super/kanban",
+      // },
 
       // {
       //   title: "Stock Management",
@@ -2181,16 +2181,16 @@ export const menusConfig = {
       //   title: "Application",
       // },
 
-      {
-        title: "chat",
-        icon: Messages,
-        href: "/super/chat",
-      },
       // {
-      //   title: "email",
-      //   icon: Envelope,
-      //   href: "/super/email",
+      //   title: "chat",
+      //   icon: Messages,
+      //   href: "/super/chat",
       // },
+      {
+        title: "email",
+        icon: Envelope,
+        href: "/super/email",
+      },
       // {
       //   title: "calendar",
       //   icon: Calendar,

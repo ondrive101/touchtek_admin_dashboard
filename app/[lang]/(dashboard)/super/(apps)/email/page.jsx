@@ -1,27 +1,28 @@
 import React from "react";
-
-import Mail from "./components/mail";
+import { getMails,getMailSetup } from "@/action/email/controller";
+import Main from "./components/main"
 import { cookies } from "next/headers";
-import { getEmails } from "@/config/email.config";
-import { accounts } from "./data";
-import { getContacts } from "../chat/chat-config";
+import { getServerSession } from "next-auth";
+import { authOptions } from "@/lib/auth";
 const EmailPage = async () => {
   const layout = cookies().get("react-resizable-panels:layout");
   const collapsed = cookies().get("react-resizable-panels:collapsed");
   const defaultLayout = layout ? JSON.parse(layout.value) : undefined;
   const defaultCollapsed = collapsed ? JSON.parse(collapsed.value) : undefined;
-  const contacts = await getContacts();
-  const mails = await getEmails();
+  const session = await getServerSession(authOptions);
+  const mails = await getMails(session);
+  const isMailSetup = await getMailSetup(session);
+
 
   return (
-    <Mail
-      accounts={accounts}
+    <Main
+      session={session}
       mails={mails?.data}
       defaultLayout={defaultLayout}
       defaultCollapsed={defaultCollapsed}
       navCollapsedSize={4}
-      contacts={contacts}
-    />
+      mailSetup={isMailSetup?.data}
+  />
   );
 };
 

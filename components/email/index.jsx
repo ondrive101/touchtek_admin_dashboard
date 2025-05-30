@@ -2,6 +2,7 @@
 import * as React from "react";
 import { Plus } from "lucide-react";
 import MailDisplay from "./mail-display";
+import MailSetup from "./mail-setup";
 import { MailList } from "./mail-list";
 import { Nav } from "./nav";
 import { cn } from "@/lib/utils";
@@ -20,22 +21,20 @@ import { getMailAction } from "./_action";
 import MailSpam from "./mail-spam";
 import ComposeMail from "./compose-mail";
 import Labels from "./labels";
-import ContactList from "./contact-list";
 import { Icon } from "@iconify/react";
-import ChatBox from "./chat-box";
 import { useMediaQuery } from "@/hooks/use-media-query";
 
 const Mail = ({
-  accounts,
+  pathname,
+  session,
   mails,
-  contacts,
   defaultLayout = [265, 440, 655],
   defaultCollapsed = false,
   navCollapsedSize,
+  mailSetup
 }) => {
   const [isCollapsed, setIsCollapsed] = React.useState(defaultCollapsed);
   const [isPending, startTransition] = React.useTransition();
-
   const filteredPrimaryMails = mails.filter(
     (mail) => mail.category === "primary"
   );
@@ -48,17 +47,10 @@ const Mail = ({
 
   // mail state
   const [selectedMail, setSelectedMail] = React.useState(null);
-  const [searchMail, setSearchMail] = React.useState("");
   const [openSpam, setOpenSpam] = React.useState(false);
   // state for compose mail
   const [openComposeMail, setOpenComposeMail] = React.useState(false);
   const [showSidebar, setShowSidebar] = React.useState(false);
-
-  const [openChatBox, setOpenChatBox] = React.useState(false);
-  const handleOpenChatBox = () => {
-    setOpenChatBox(true);
-  };
-
   const handleSelectedMail = (id) => {
     startTransition(async () => {
       const mail = await getMailAction(id);
@@ -68,12 +60,15 @@ const Mail = ({
   const closeSelectedMail = () => setSelectedMail(null);
   const isDesktop = useMediaQuery("(max-width: 1280px)");
 
+  if(mailSetup?.isMailSetup === false){
+    return <MailSetup pathname={pathname} session={session} />
+  }
+
   return (
     <>
       {openComposeMail && (
         <ComposeMail onClose={() => setOpenComposeMail(false)} />
       )}
-      {openChatBox && <ChatBox onClose={() => setOpenChatBox(false)} />}
       <div className="app-height overflow-hidden  relative z-10">
         {isDesktop && showSidebar && (
           <div
@@ -335,26 +330,6 @@ const Mail = ({
                       ]}
                     />
                     <Separator />
-                    {!isCollapsed && (
-                      <div
-                        className={cn(
-                          "mt-4 mb-2 text-xs font-medium text-default-800 uppercase mx-4",
-                          {
-                            "mx-1": isCollapsed,
-                          }
-                        )}
-                      >
-                        Chat
-                      </div>
-                    )}
-                    {contacts?.contacts?.map((contact, i) => (
-                      <ContactList
-                        key={`contact-id-${i}`}
-                        contact={contact}
-                        handleOpenChatBox={handleOpenChatBox}
-                        isCollapsed={isCollapsed}
-                      />
-                    ))}
                   </CardContent>
                 </Card>
               </ResizablePanel>
