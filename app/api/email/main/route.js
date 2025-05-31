@@ -5,7 +5,13 @@ import User from "@/lib/models/User";
 import Product from "@/lib/models/Product";
 import Supplier from "@/lib/models/Supplier";
 import { hashPassword } from "@/lib/utils/password";
-import { generatCode, decrypt, encrypt, fetchMails } from "@/lib/utils/required";
+import {
+  generatCode,
+  decrypt,
+  encrypt,
+  fetchMails,
+  deleteMail,
+} from "@/lib/utils/required";
 import Department from "@/lib/models/Department";
 import Kanban from "@/lib/models/Kanban";
 import Series from "@/lib/models/Series";
@@ -118,47 +124,37 @@ export async function POST(request) {
     // step 2: decrypt password
     const decryptedPassword = decrypt(mailSetup.password);
 
-      // Step 3: Connect to IMAP
-      const imapConfig = {
-        user: mailSetup.username,
-        password: decryptedPassword,
-        host: "mail.touchtek.in", // <-- Replace with your mail server
-        port: 993,
-        tls: true,
-        tlsOptions: { rejectUnauthorized: false }
-      };
-
-     
-
-
- const mails = await fetchMails(imapConfig);
-if(mails.length === 0){
-  return NextResponse.json(
-    {
-      status: "fail",
-      message: "Mails not found",
-    },
-    { status: StatusCodes.BAD_REQUEST }
-  );
-}
-
-// format each mails
-mails.forEach((mail,index) => {
-  mail.starred = false;
-  mail.isRead = true;
-  mail.category = "primary";
-  mail.label = "work";
-})
-
-console.log(mails)
-
-
-
-
-
-
+    // Step 3: Connect to IMAP
+    const imapConfig = {
+      user: mailSetup.username,
+      password: decryptedPassword,
+      host: "mail.touchtek.in", // <-- Replace with your mail server
+      port: 993,
+      tls: true,
+      tlsOptions: { rejectUnauthorized: false },
+    };
 
     try {
+      const mails = await fetchMails(imapConfig);
+
+      if (mails.length === 0) {
+        return NextResponse.json(
+          {
+            status: "fail",
+            message: "Mails not found",
+          },
+          { status: StatusCodes.BAD_REQUEST }
+        );
+      }
+
+      // format each mails
+      mails.forEach((mail, index) => {
+        mail.starred = false;
+        mail.isRead = true;
+        mail.category = "primary";
+        mail.label = "work";
+      });
+
       return NextResponse.json({
         status: "success",
         message: "return successfully",
@@ -206,7 +202,6 @@ console.log(mails)
     try {
       const { email, password } = reqBody.data;
 
-
       // step 1 validate fields
       if (!email || !password) {
         return NextResponse.json(
@@ -240,10 +235,9 @@ console.log(mails)
         password: encryptedPassword,
         status: "active",
       };
- 
+
       const response = await MailSetup.create(payload);
 
- 
       return NextResponse.json({
         status: "success",
         message: "return successfully",
@@ -258,6 +252,90 @@ console.log(mails)
       );
     }
   }
+
+  //delete mail
+  if (reqBody.route === "deleteMail") {
+    // step 1: get user mail setup
+    const mailSetup = await MailSetup.findOne({
+      employeeCode: user.employeeCode,
+    }).select("username password");
+
+    if (!mailSetup) {
+      return NextResponse.json(
+        {
+          status: "fail",
+          message: "Mail setup not found",
+        },
+        { status: StatusCodes.BAD_REQUEST }
+      );
+    }
+
+    // step 2: decrypt password
+    const decryptedPassword = decrypt(mailSetup.password);
+
+    // Step 3: Connect to IMAP
+    const imapConfig = {
+      user: mailSetup.username,
+      password: decryptedPassword,
+      host: "mail.touchtek.in", // <-- Replace with your mail server
+      port: 993,
+      tls: true,
+      tlsOptions: { rejectUnauthorized: false },
+    };
+
+    try {
+      const mail = await deleteMail(imapConfig, reqBody.id);
+
+      if (mail.status === "success") {
+        return NextResponse.json(
+          {
+            status: "success",
+            message: "Mail deleted successfully",
+          },
+          { status: StatusCodes.OK }
+        );
+      }
+    } catch (error) {
+      return NextResponse.json(
+        {
+          status: "fail",
+          message: error.message || "An error occurred...",
+        },
+        { status: StatusCodes.BAD_REQUEST }
+      );
+    }
+
+    return NextResponse.json({
+      status: "success",
+      message: "return successfully",
+    });
+  }
+
+
+  //reset mail
+  if (reqBody.route === "resetMailSetup") {
+    try {
+      const mailSetup = await MailSetup.findOneAndDelete({
+        employeeCode: user.employeeCode,
+      });
+      return NextResponse.json({
+        status: "success",
+        message: "Mail setup deleted successfully",
+      });
+    } catch (e) {
+      return NextResponse.json(
+        {
+          status: "fail",
+          message: e.message || "An error occurred...",
+        },
+        { status: StatusCodes.BAD_REQUEST }
+      );
+    }
+  }
+
+
+
+
 
   // If no route is matched
   return NextResponse.json(

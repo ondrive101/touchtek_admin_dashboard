@@ -405,6 +405,8 @@ const Mail = ({
                                 key={`mail-key1${index}`}
                                 mail={mail}
                                 handleSelectedMail={handleSelectedMail}
+                                session={session}
+                                pathname={pathname}
                               />
                             ))}
                           </TabsContent>
@@ -417,6 +419,8 @@ const Mail = ({
                                 key={`mail-key2${index}`}
                                 mail={mail}
                                 handleSelectedMail={handleSelectedMail}
+                                session={session}
+                                pathname={pathname}
                               />
                             ))}
                           </TabsContent>
@@ -429,6 +433,8 @@ const Mail = ({
                                 key={`mail-key3${index}`}
                                 mail={mail}
                                 handleSelectedMail={handleSelectedMail}
+                                session={session}
+                                pathname={pathname}
                               />
                             ))}
                           </TabsContent>

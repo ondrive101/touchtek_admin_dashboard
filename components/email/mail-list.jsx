@@ -7,17 +7,44 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Icon } from "@iconify/react";
 import DeleteConfirmationDialog from "@/components/delete-confirmation-dialog";
 import { deleteMailAction } from "./_action";
-export function MailList({ mail, handleSelectedMail }) {
-  const { id, name, label, text, starred } = mail;
+import { deleteMail } from "@/action/email/controller";
+import { toast } from "react-hot-toast";
+import { revalidateCurrentPath } from "next/cache";
+import { usePathname } from "next/navigation";
+export function MailList({ mail, handleSelectedMail, session, pathname }) {
   const [isChecked, setIsChecked] = React.useState(false);
+  const { id, name, label, text, starred } = mail;
   const [open, setOpen] = React.useState(false);
+
+  const handleDeleteMail = async () => {
+    try {
+      const response = await deleteMail(id, session);
+
+      if (response.status === "success") {
+        toast.success("Mail deleted successfully", {
+          autoClose: 1000,
+        });
+        // await revalidateCurrentPath(pathname);
+      }
+      if (response.status === "fail" || response.status === "error") {
+        toast.error(response.message, {
+          autoClose: 1000,
+        });
+      }
+    } catch (error) {
+      console.log(error);
+      toast.error(error.message, {
+        autoClose: 1000,
+      });
+    }
+  };
 
   return (
     <>
       <DeleteConfirmationDialog
         open={open}
         onClose={() => setOpen(false)}
-        onConfirm={() => deleteMailAction(id)}
+        onConfirm={() => handleDeleteMail(id)}
       />
       <div
         className={cn(
@@ -51,17 +78,22 @@ export function MailList({ mail, handleSelectedMail }) {
             <Icon icon="heroicons:star" className="w-4 h-4 text-default-600" />
           )}
         </div>
-        <div className="text-sm text-default-600 mr-4 min-w-max capitalize font-semibold">{name}</div>
+        <div className="text-sm text-default-600 mr-4 min-w-max capitalize font-semibold">
+          {name}
+        </div>
         <div className="flex-1 flex-shrink overflow-hidden min-w-[100px] mr-7">
           <p className="truncate text-sm text-default-600">{text}</p>
         </div>
         <div
-          className={cn("h-2 w-2 rounded-full bg-default-300 ltr:mr-1.5 rtl:ml-1.5", {
-            "bg-success": label === "private",
-            "bg-primary": label === "work",
-            "bg-destructive": label === "company",
-            "bg-yellow-500": label === "private",
-          })}
+          className={cn(
+            "h-2 w-2 rounded-full bg-default-300 ltr:mr-1.5 rtl:ml-1.5",
+            {
+              "bg-success": label === "private",
+              "bg-primary": label === "work",
+              "bg-destructive": label === "company",
+              "bg-yellow-500": label === "private",
+            }
+          )}
         ></div>
         <div className="text-sm text-default-600 whitespace-nowrap">
           {formatDistanceToNow(new Date(mail.date), {
