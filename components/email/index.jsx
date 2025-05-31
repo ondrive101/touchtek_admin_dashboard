@@ -53,7 +53,8 @@ const Mail = ({
   const [showSidebar, setShowSidebar] = React.useState(false);
   const handleSelectedMail = (id) => {
     startTransition(async () => {
-      const mail = await getMailAction(id);
+      // const mail = await getMailAction(id);
+      const mail = mails.find((mail) => mail.id === id);
       setSelectedMail(mail);
     });
   };
@@ -114,38 +115,38 @@ const Mail = ({
                     {
                       title: "inbox",
                       icon: "heroicons:envelope",
-                      label: 58,
+                      label: filteredPrimaryMails.length,
                       active: true,
                     },
                     {
                       title: "Starred",
                       icon: "heroicons:star",
-                      label: 30,
+                      label: 0,
                     },
                     {
                       title: "sent",
                       icon: "heroicons:paper-airplane",
-                      label: 35,
+                      label: 0,
                     },
                     {
                       title: "drafts",
                       icon: "heroicons:pencil-square",
-                      label: 50,
+                      label: 0,
                     },
                     {
                       title: "importants",
                       icon: "heroicons:tag",
-                      label: 70,
+                      label: 0,
                     },
                     {
                       title: "spam",
                       icon: "heroicons:exclamation-circle",
-                      label: 20,
+                      label: 0,
                     },
                     {
                       title: "trash",
                       icon: "heroicons:trash",
-                      label: 12,
+                      label: 0,
                     },
                   ]}
                 />
@@ -255,13 +256,13 @@ const Mail = ({
                         {
                           title: "inbox",
                           icon: "heroicons:envelope",
-                          label: 58,
+                          label: filteredPrimaryMails.length,
                           active: true,
                         },
                         {
                           title: "Starred",
                           icon: "heroicons:star",
-                          label: 30,
+                          label: 10,
                         },
                         {
                           title: "sent",
