@@ -14,8 +14,6 @@ const EmailPage = async () => {
   const mails = await getMails(session);
   const isMailSetup = await getMailSetup(session);
 
-
-console.log('mails',mails,isMailSetup)
   if(isMailSetup?.data?.isMailSetup && mails?.status === 'fail') {
     return <AuthFail session={session}/>
   } else {

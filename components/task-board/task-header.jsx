@@ -2,6 +2,7 @@
 
 import { Input } from "@/components/ui/input";
 import { Plus, Search, Settings } from "lucide-react";
+import PersonalTodo from "./personallTodo";
 import {
   Select,
   SelectContent,
@@ -83,6 +84,7 @@ const TaskHeader = ({ taskViewHandler, openCreateBoard, taskView }) => {
         <Button onClick={openCreateBoard}>
           <Plus className="w-4 h-4 ltr:mr-1 rtl:ml-1" /> Create Board
         </Button>
+        <PersonalTodo />
       </div>
     </div>
   );

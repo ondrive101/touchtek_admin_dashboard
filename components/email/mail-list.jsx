@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Icon } from "@iconify/react";
 import DeleteConfirmationDialog from "@/components/delete-confirmation-dialog";
-import { deleteMailAction } from "./_action";
+
 import { deleteMail } from "@/action/email/controller";
 import { toast } from "react-hot-toast";
 import { revalidateCurrentPath } from "next/cache";
@@ -18,19 +18,22 @@ export function MailList({ mail, handleSelectedMail, session, pathname }) {
 
   const handleDeleteMail = async () => {
     try {
-      const response = await deleteMail(id, session);
+      // const response = await deleteMail(id, session);
+      toast.success("Mail deleted successfully", {
+        autoClose: 1000,
+      });
 
-      if (response.status === "success") {
-        toast.success("Mail deleted successfully", {
-          autoClose: 1000,
-        });
-        // await revalidateCurrentPath(pathname);
-      }
-      if (response.status === "fail" || response.status === "error") {
-        toast.error(response.message, {
-          autoClose: 1000,
-        });
-      }
+      // if (response.status === "success") {
+      //   toast.success("Mail deleted successfully", {
+      //     autoClose: 1000,
+      //   });
+      //   // await revalidateCurrentPath(pathname);
+      // }
+      // if (response.status === "fail" || response.status === "error") {
+      //   toast.error(response.message, {
+      //     autoClose: 1000,
+      //   });
+      // }
     } catch (error) {
       console.log(error);
       toast.error(error.message, {

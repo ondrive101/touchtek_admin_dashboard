@@ -174,3 +174,37 @@ export async function resetMailSetup(session) {
 }
 
 
+
+//ROUTE: /email/main
+//FROM: /email
+export async function sendMail(data,session) {
+  try {
+    
+    //remove image field from session
+    const sessionNew = {
+      user: (({ image, ...rest }) => rest)(session.user),
+    };
+
+    const payload = {
+      route: "sendMail",
+      data,
+      session: sessionNew,
+    };
+
+    // console.log("Payload action:", payload);
+    const response = await api.post("/email/main", payload);
+    return response.data;
+  } catch (error) {
+    console.error("Error fetching mail send:", error);
+    return {
+      status: "fail",
+      success: false,
+      message:
+        error.response.data.message ||
+        error.message ||
+        error.response.data.error ||
+        "Something went wrong!",
+    };
+  }
+}
+

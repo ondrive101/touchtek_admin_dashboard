@@ -1,6 +1,7 @@
 import React from "react";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
-import { Minimize2, Minus, X } from "lucide-react";
+import { sendMail } from "@/action/email/controller";
+import { Loader2, Minimize2, Minus, X } from "lucide-react";
 import { useState } from "react";
 import { useQuill } from "react-quilljs";
 import "quill/dist/quill.snow.css";
@@ -9,18 +10,18 @@ import { cn } from "@/lib/utils";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { createEmailAction } from "./_action";
 import { toast } from "react-hot-toast";
 const schema = z.object({
   name: z.string().min(2, { message: "Name is required" }),
   description: z.string().optional(),
   subject: z.string().optional(),
 });
-const ComposeMail = ({ onClose }) => {
+const ComposeMail = ({ onClose, session }) => {
   const [minimize, setMinimize] = useState(false);
   const [maximize, setMaximize] = useState(false);
+  const [loading, setLoading] = useState(false);
 
-  const { quillRef } = useQuill();
+  const { quill, quillRef } = useQuill();
   const [isPending, startTransition] = React.useTransition();
   const {
     register,
@@ -32,35 +33,74 @@ const ComposeMail = ({ onClose }) => {
   } = useForm({
     resolver: zodResolver(schema),
   });
-  const onSubmit = (data) => {
-    startTransition(async () => {
-      data.category = "primary";
-      data.date = new Date();
-      let response = await createEmailAction(data);
-      if (response?.status === "success") {
-        toast.success(response?.message);
+
+  const onSubmit = async (data) => {
+    try {
+      // Set loading state immediately when form is submitted
+      setLoading(true);
+      
+      // Get content from the Quill editor
+      let content = "";
+      if (quill) {
+        // Get text content instead of HTML to avoid sending HTML tags
+        const plainText = quill.getText().trim();
+        
+        // If there's HTML formatting that needs to be preserved, use this instead
+        const htmlContent = quill.root.innerHTML;
+        
+        // Use plain text for emails that don't need formatting
+        content = plainText;
+      }
+
+      const payload = {
+        recipient: data.name,
+        subject: data.subject || "",
+        content: content,
+        category: "primary",
+        date: new Date(),
+        status: "sent",
+        isRead: false,
+        isStarred: false,
+        attachments: [],
+      };
+
+      // Call the API to send email
+      const response = await sendMail(payload, session);
+
+      if (response.status === "success") {
+        // Show success message
+        toast.success("Email sent successfully");
         reset();
         onClose();
-      } else {
-        toast.error(response?.message);
+      } else if (response.status === "fail" || response.status === "error") {
+        toast.error(response.message || "Failed to send email", {
+          duration: 3000,
+        });
       }
-    });
-    onClose();
-    reset();
+    } catch (error) {
+      console.error("Error sending email:", error);
+      toast.error(error.message || "Something went wrong", {
+        duration: 3000,
+      });
+    } finally {
+      // Always reset loading state, whether successful or not
+      setLoading(false);
+    }
   };
 
   const handleMaximize = () => {
     if (minimize) {
-      setMinimize(false)
+      setMinimize(false);
     }
-    setMaximize(!maximize)
-  }
+    setMaximize(!maximize);
+  };
+
   const handleMinimize = () => {
     if (maximize) {
-      setMaximize(false)
+      setMaximize(false);
     }
-    setMinimize(!minimize)
-  }
+    setMinimize(!minimize);
+  };
 
   return (
     <Card
@@ -132,9 +172,16 @@ const ComposeMail = ({ onClose }) => {
           </div>
 
           <div className="mt-4">
-            <Button size="sm" className=" min-w-[100px]">
-              Send
-            </Button>
+            {loading ? (
+              <Button size="sm" className=" min-w-[100px]">
+                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                Sending...
+              </Button>
+            ) : (
+              <Button size="sm" className=" min-w-[100px]">
+                Send
+              </Button>
+            )}
           </div>
         </form>
       </CardContent>

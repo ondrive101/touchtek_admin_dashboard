@@ -17,7 +17,6 @@ import {
 } from "@/components/ui/resizable";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import MailHeader from "./mail-header";
-import { getMailAction } from "./_action";
 import MailSpam from "./mail-spam";
 import ComposeMail from "./compose-mail";
 import Labels from "./labels";
@@ -36,13 +35,13 @@ const Mail = ({
   const [isCollapsed, setIsCollapsed] = React.useState(defaultCollapsed);
   const [isPending, startTransition] = React.useTransition();
   const filteredPrimaryMails = mails.filter(
-    (mail) => mail.category === "primary"
+    (mail) => mail.folder === "INBOX"
   );
   const filteredSocialMails = mails.filter(
-    (mail) => mail.category === "social"
+    (mail) => mail.folder === "Sent"
   );
   const filteredPromotionsMails = mails.filter(
-    (mail) => mail.category === "promotions"
+    (mail) => mail.folder === "Spam"
   );
 
   // mail state
@@ -68,7 +67,7 @@ const Mail = ({
   return (
     <>
       {openComposeMail && (
-        <ComposeMail onClose={() => setOpenComposeMail(false)} />
+        <ComposeMail onClose={() => setOpenComposeMail(false)} session={session} />
       )}
       <div className="app-height overflow-hidden  relative z-10">
         {isDesktop && showSidebar && (
@@ -380,7 +379,7 @@ const Mail = ({
                                   icon="heroicons:user-group"
                                   className="h-4 w-4 currentColor me-1 hidden sm:block"
                                 />
-                                Social
+                                Sent
                               </TabsTrigger>
                               <TabsTrigger
                                 value="promotions"
@@ -392,7 +391,7 @@ const Mail = ({
                                   icon="heroicons:ticket"
                                   className="h-4 w-4 currentColor me-1 hidden sm:block"
                                 />
-                                Promotions
+                                Spam
                               </TabsTrigger>
                             </TabsList>
                           </div>

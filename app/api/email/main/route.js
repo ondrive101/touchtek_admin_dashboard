@@ -11,6 +11,8 @@ import {
   encrypt,
   fetchMails,
   deleteMail,
+  sendMail,
+  moveToTrash,
 } from "@/lib/utils/required";
 import Department from "@/lib/models/Department";
 import Kanban from "@/lib/models/Kanban";
@@ -136,6 +138,7 @@ export async function POST(request) {
 
     try {
       const mails = await fetchMails(imapConfig);
+
 
       if (mails.length === 0) {
         return NextResponse.json(
@@ -284,7 +287,7 @@ export async function POST(request) {
     };
 
     try {
-      const mail = await deleteMail(imapConfig, reqBody.id);
+      const mail = await moveToTrash(imapConfig, reqBody.id);
 
       if (mail.status === "success") {
         return NextResponse.json(
@@ -332,6 +335,81 @@ export async function POST(request) {
       );
     }
   }
+
+
+    // --send mail
+    if (reqBody.route === "sendMail") {
+      try {
+        const { recipient, subject, content } = reqBody.data;
+        
+        // step 1: get user mail setup
+        const mailSetup = await MailSetup.findOne({
+          employeeCode: user.employeeCode,
+        }).select("username password");
+
+        if (!mailSetup) {
+          return NextResponse.json(
+            {
+              status: "fail",
+              message: "Mail setup not found",
+            },
+            { status: StatusCodes.BAD_REQUEST }
+          );
+        }
+
+        // step 2: decrypt password
+        const decryptedPassword = decrypt(mailSetup.password);
+
+        // Step 3: Configure SMTP
+        const smtpConfig = {
+          user: mailSetup.username,
+          pass: decryptedPassword,
+          host: "mail.touchtek.in", // <-- Replace with your mail server
+          port: 587,
+        };
+
+        // Prepare mail options with plain text
+        const mailOptions = {
+          from: mailSetup.username,
+          to: recipient,
+          subject: subject,
+          text: content, // Using plain text content
+        };
+         
+        // Send the email
+        const mail = await sendMail(smtpConfig, mailOptions);
+        console.log("Email sent result:", mail);
+
+        if (!mail || !mail.success) {
+          return NextResponse.json(
+            {
+              status: "fail",
+              message: "Failed to send email",
+            },
+            { status: StatusCodes.BAD_REQUEST }
+          );
+        }
+        
+        return NextResponse.json(
+          {
+            status: "success",
+            message: "Email sent successfully",
+          },
+          { status: StatusCodes.OK }
+        );
+       
+      } catch (e) {
+        console.error("Error sending email:", e);
+        return NextResponse.json(
+          {
+            status: "fail",
+            message: e.message || "An error occurred while sending the email",
+          },
+          { status: StatusCodes.BAD_REQUEST }
+        );
+      }
+    }
+  
 
 
 

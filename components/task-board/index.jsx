@@ -32,6 +32,7 @@ import {
   revalidateCurrentPath,
   swapBoard,
 } from "@/action/superadmin/controller";
+import PersonalTodo from "./personallTodo";
 
 const wait = () => new Promise((resolve) => setTimeout(resolve, 1000));
 const TaskBoard = ({
