@@ -13,7 +13,7 @@ import {
 import { Icon } from "@iconify/react";
 import { Button } from "@/components/ui/button";
 
-const TaskHeader = ({ taskViewHandler, openCreateBoard, taskView }) => {
+const TaskHeader = ({ taskViewHandler, openCreateBoard, session, projects, pathname }) => {
   return (
     <div className="flex items-center flex-wrap gap-4">
       <div className="flex-1 flex items-center  gap-4">
@@ -84,7 +84,7 @@ const TaskHeader = ({ taskViewHandler, openCreateBoard, taskView }) => {
         <Button onClick={openCreateBoard}>
           <Plus className="w-4 h-4 ltr:mr-1 rtl:ml-1" /> Create Board
         </Button>
-        <PersonalTodo />
+        <PersonalTodo session={session} projects={projects} pathname={pathname}/>
       </div>
     </div>
   );

@@ -1,0 +1,161 @@
+"use server";
+import { revalidatePath } from "next/cache";
+import { api } from "@/config/axios.config";
+
+export async function revalidateCurrentPath(path) {
+  revalidatePath(path);
+}
+
+
+export async function getProjects(session) {
+  try {
+    //remove image field from session
+    const sessionNew = {
+      user: (({ image, ...rest }) => rest)(session.user),
+    };
+
+    const payload = {
+      route: "getProjects",
+      session: sessionNew,
+    };
+
+    // console.log("Payload action:", payload);
+    const response = await api.post("/kanban/main", payload);
+    return response.data;
+  } catch (error) {
+    console.error("Error fetching mail setup:", error);
+    return {
+      status: "fail",
+      success: false,
+      message:
+        error.response.data.message ||
+        error.message ||
+        error.response.data.error ||
+        "Something went wrong!",
+    };
+  }
+}
+
+export async function deleteProject(id,session) {
+  try {
+    
+    //remove image field from session
+    const sessionNew = {
+      user: (({ image, ...rest }) => rest)(session.user),
+    };
+
+    const payload = {
+      route: "deleteProject",
+      id,
+      session: sessionNew,
+    };
+
+    // console.log("Payload action:", payload);
+    const response = await api.post("/kanban/main", payload);
+    return response.data;
+  } catch (error) {
+    console.error("Error fetching mail delete:", error);
+    return {
+      status: "fail",
+      success: false,
+      message:
+        error.response.data.message ||
+        error.message ||
+        error.response.data.error ||
+        "Something went wrong!",
+    };
+  }
+}
+
+export async function editProject(data,session) {
+  try {
+    //remove image field from session
+    const sessionNew = {
+      user: (({ image, ...rest }) => rest)(session.user),
+    };
+
+    const payload = {
+      route: "editProject",
+      data,
+      session: sessionNew,
+    };
+
+    // console.log("Payload action:", payload);
+    const response = await api.post("/kanban/main", payload);
+    return response.data;
+  } catch (error) {
+    // console.error("Error fetching list:", error);
+    return {
+      status: "fail",
+      success: false,
+      message:
+        error.response.data.message ||
+        error.message ||
+        error.response.data.error ||
+        "Something went wrong!",
+    };
+  }
+}
+
+
+export async function createUpdateProject(data,session) {
+  try {
+    //remove image field from session
+    const sessionNew = {
+      user: (({ image, ...rest }) => rest)(session.user),
+    };
+
+    const payload = {
+      route: "createUpdateProject",
+      data,
+      session: sessionNew,
+    };
+
+    // console.log("Payload action:", payload);
+    const response = await api.post("/kanban/main", payload);
+    return response.data;
+  } catch (error) {
+    // console.error("Error fetching list:", error);
+    return {
+      status: "fail",
+      success: false,
+      message:
+        error.response.data.message ||
+        error.message ||
+        error.response.data.error ||
+        "Something went wrong!",
+    };
+  }
+}
+
+
+export async function createUpdateTodo(data,session) {
+  try {
+    //remove image field from session
+    const sessionNew = {
+      user: (({ image, ...rest }) => rest)(session.user),
+    };
+
+    const payload = {
+      route: "createUpdateTodo",
+      data,
+      session: sessionNew,
+    };
+
+    // console.log("Payload action:", payload);
+    const response = await api.post("/kanban/main", payload);
+    return response.data;
+  } catch (error) {
+    // console.error("Error fetching list:", error);
+    return {
+      status: "fail",
+      success: false,
+      message:
+        error.response.data.message ||
+        error.message ||
+        error.response.data.error ||
+        "Something went wrong!",
+    };
+  }
+}
+

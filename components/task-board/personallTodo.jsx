@@ -1,4 +1,10 @@
 import React, { useState, useEffect, useMemo } from "react";
+import {
+  revalidateCurrentPath,
+  deleteProject,
+  createUpdateProject,
+  createUpdateTodo,
+} from "@/action/task/controller";
 import { format } from "date-fns";
 import { toast } from "react-hot-toast";
 import {
@@ -21,10 +27,6 @@ import {
   ChevronRight,
   Filter,
   ArrowUpDown,
-  Circle,
-  CheckCircle2,
-  StarOff,
-  Share,
 } from "lucide-react";
 
 import {
@@ -44,11 +46,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Calendar } from "@/components/ui/calendar";
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "@/components/ui/popover";
+
 import {
   Select,
   SelectContent,
@@ -57,12 +55,6 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
 import { Progress } from "@/components/ui/progress";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { ScrollArea } from "@/components/ui/scroll-area";
@@ -75,76 +67,8 @@ import {
   CardDescription,
 } from "@/components/ui/card";
 
-// Priority colors
-const priorityColors = {
-  low: "bg-blue-100 text-blue-800",
-  medium: "bg-yellow-100 text-yellow-800",
-  high: "bg-red-100 text-red-800",
-};
 
-// Status badges
-const statusBadges = {
-  pending: "bg-yellow-100 text-yellow-800",
-  inProgress: "bg-blue-100 text-blue-800",
-  completed: "bg-green-100 text-green-800",
-};
-
-const PersonalTodo = ({ session }) => {
-  // State for todos
-  const [todos, setTodos] = useState(() => {
-    const savedTodos = localStorage.getItem("todos");
-    return savedTodos
-      ? JSON.parse(savedTodos)
-      : [
-          {
-            id: 1,
-            title: "Complete project proposal",
-            description:
-              "Finish the quarterly project proposal for client review",
-            priority: "high",
-            status: "pending",
-            dueDate: "2025-06-10",
-            createdAt: "2025-06-01",
-            isStarred: true,
-            tags: ["work", "important"],
-            sharedWith: [],
-            projectId: null,
-          },
-          {
-            id: 2,
-            title: "Schedule team meeting",
-            description: "Set up weekly team sync for project updates",
-            priority: "medium",
-            status: "pending",
-            dueDate: "2025-06-05",
-            createdAt: "2025-06-01",
-            isStarred: false,
-            tags: ["work", "team"],
-            sharedWith: [],
-            projectId: null,
-          },
-          {
-            id: 3,
-            title: "Grocery shopping",
-            description: "Buy fruits, vegetables, and other essentials",
-            priority: "low",
-            status: "completed",
-            dueDate: "2025-06-02",
-            createdAt: "2025-06-01",
-            isStarred: false,
-            tags: ["personal"],
-            sharedWith: [],
-            projectId: null,
-          },
-        ];
-  });
-
-  // State for projects
-  const [projects, setProjects] = useState(() => {
-    const savedProjects = localStorage.getItem("projects");
-    return savedProjects ? JSON.parse(savedProjects) : [];
-  });
-
+const PersonalTodo = ({ session, projects, pathname }) => {
   // Active project state
   const [activeProject, setActiveProject] = useState(null);
   const [showProjectModal, setShowProjectModal] = useState(false);
@@ -197,12 +121,47 @@ const PersonalTodo = ({ session }) => {
 
   // Share functionality
   const [shareEmail, setShareEmail] = useState("");
-  const [shareId, setShareId] = useState(null);
+
+  const getProjectColor = (projectId) => {
+    const project = projects.find((p) => p._id === projectId);
+    return project ? project.color : "#ccc";
+  };
+
+  const getPriorityVariant = (priority) => {
+    switch (priority) {
+      case "high":
+        return "destructive";
+      case "medium":
+        return "warning";
+      case "low":
+        return "default";
+      default:
+        return "default";
+    }
+  };
+
+  const getContrastColor = (color) => {
+    const rgb = color.replace("#", "");
+    const r = parseInt(rgb.substring(0, 2), 16);
+    const g = parseInt(rgb.substring(2, 4), 16);
+    const b = parseInt(rgb.substring(4, 6), 16);
+    const yiq = (r * 299 + g * 587 + b * 114) / 1000;
+    return yiq >= 128 ? "#000000" : "#FFFFFF";
+  };
+
+  const getProjectTitle = (projectId) => {
+    const project = projects.find((p) => p._id === projectId);
+    return project ? project.title : "Unknown Project";
+  };
 
   // Stats calculation - defined once using useMemo
   const stats = useMemo(() => {
     // Filter todos based on active project
-    const projectTodos = todos.filter((todo) => {
+    const activeFullProject = projects.find(
+      (project) => project._id === activeProject
+    );
+
+    const projectTodos = activeFullProject?.tasks?.filter((todo) => {
       // If we have projects but none selected, don't show any todos
       if (projects.length > 0 && activeProject === null) {
         return false;
@@ -215,7 +174,7 @@ const PersonalTodo = ({ session }) => {
       else {
         return false;
       }
-    });
+    }) || [];
 
     const total = projectTodos.length;
     const completed = projectTodos.filter(
@@ -233,7 +192,7 @@ const PersonalTodo = ({ session }) => {
     // Project-specific stats
     const projectStats = {};
     if (activeProject) {
-      const currentProject = projects.find((p) => p.id === activeProject);
+      const currentProject = projects.find((p) => p._id === activeProject);
       if (currentProject) {
         projectStats.title = currentProject.title;
         projectStats.color = currentProject.color;
@@ -249,16 +208,7 @@ const PersonalTodo = ({ session }) => {
       completionRate,
       projectStats,
     };
-  }, [todos, activeProject, projects]);
-
-  // Save todos and projects to localStorage whenever they change
-  useEffect(() => {
-    localStorage.setItem("todos", JSON.stringify(todos));
-  }, [todos]);
-
-  useEffect(() => {
-    localStorage.setItem("projects", JSON.stringify(projects));
-  }, [projects]);
+  }, [activeProject, projects]);
 
   // Pagination and filtering logic is handled with useMemo
 
@@ -320,7 +270,7 @@ const PersonalTodo = ({ session }) => {
     });
     setShowProjectModal(true);
   };
-  const handleSubmitProject = () => {
+  const handleSubmitProject = async () => {
     try {
       setLoading(true);
 
@@ -330,71 +280,82 @@ const PersonalTodo = ({ session }) => {
         setLoading(false);
         return;
       }
-
-      const newProject = {
-        ...projectFormData,
-        id: projectFormData.id || Date.now(),
-        createdAt:
-          projectFormData.createdAt || new Date().toISOString().split("T")[0],
-        createdBy:
-          projectFormData.createdBy ||
-          session?.user?.email ||
-          "user@example.com",
-      };
-
-      console.log(newProject);
-
-      if (projectFormData.id) {
-        // Update existing project
-        setProjects(
-          projects.map((project) =>
-            project.id === projectFormData.id ? newProject : project
-          )
-        );
-        toast.success("Project updated successfully");
-      } else {
-        // Add new project
-        setProjects([...projects, newProject]);
-        setActiveProject(newProject.id); // Automatically switch to new project
-        toast.success("Project created successfully");
+      let payload = {};
+      if (projectFormData.id === null) {
+        payload = {
+          ...projectFormData,
+          type: "create",
+        };
+      }
+      if (projectFormData.id !== null) {
+        payload = {
+          ...projectFormData,
+          type: "update",
+        };
       }
 
-      setShowProjectModal(false);
-      setLoading(false);
+      const response = await createUpdateProject(payload, session);
+
+      if (response.status === "success") {
+        toast.success("Project saved successfully", {
+          autoClose: 1000,
+        });
+        await revalidateCurrentPath(pathname);
+        setShowProjectModal(false);
+        setLoading(false);
+      }
+      if (response.status === "fail" || response.status === "error") {
+        toast.error(response.message, {
+          autoClose: 1000,
+        });
+      }
     } catch (error) {
-      console.error(error);
+      console.log(error);
       setLoading(false);
-      toast.error("An error occurred");
+      toast.error(error.message, {
+        autoClose: 1000,
+      });
     }
   };
+  const handleDeleteProject = async (projectId) => {
+    try {
+      setLoading(true);
+      const response = await deleteProject(projectId, session);
 
-  //************************************* */
+      if (response.status === "success") {
+        toast.success("Project deleted successfully", {
+          autoClose: 1000,
+        });
+        await revalidateCurrentPath(pathname);
 
-  const handleEditProject = (project) => {
+        // Reset active project if it was the deleted one
+        if (activeProject === projectId) {
+          setActiveProject(null);
+        }
+        setLoading(false);
+      }
+      if (response.status === "fail" || response.status === "error") {
+        toast.error(response.message, {
+          autoClose: 1000,
+        });
+        setLoading(false);
+      }
+    } catch (error) {
+      console.log(error);
+      setLoading(false);
+      toast.error(error.message, {
+        autoClose: 1000,
+      });
+    }
+  };
+  const handleEditProject = async (project) => {
     setProjectFormData({ ...project });
     setShowProjectModal(true);
   };
-
-  const handleDeleteProject = (projectId) => {
-    // Delete project
-    setProjects(projects.filter((project) => project.id !== projectId));
-
-    // Delete all todos associated with this project
-    setTodos(todos.filter((todo) => todo.projectId !== projectId));
-
-    // Reset active project if it was the deleted one
-    if (activeProject === projectId) {
-      setActiveProject(null);
-    }
-
-    toast.success("Project deleted successfully");
-  };
-
   const handleShareProject = (project) => {
     setSelectedProject(project);
     setShowProjectShareModal(true);
   };
-
   const handleAddMember = () => {
     if (!newMember || !selectedProject) return;
 
@@ -407,10 +368,6 @@ const PersonalTodo = ({ session }) => {
       ...selectedProject,
       members: [...selectedProject.members, newMember],
     };
-
-    setProjects(
-      projects.map((p) => (p.id === selectedProject.id ? updatedProject : p))
-    );
 
     setSelectedProject(updatedProject);
     setNewMember("");
@@ -425,13 +382,10 @@ const PersonalTodo = ({ session }) => {
       members: selectedProject.members.filter((m) => m !== memberEmail),
     };
 
-    setProjects(
-      projects.map((p) => (p.id === selectedProject.id ? updatedProject : p))
-    );
-
     setSelectedProject(updatedProject);
     toast.success(`${memberEmail} removed from project`);
   };
+  //************************************* */
 
   const handleAddTodo = () => {
     setEditMode(false);
@@ -458,37 +412,23 @@ const PersonalTodo = ({ session }) => {
   };
 
   const handleDeleteTodo = (id) => {
-    setTodos(todos.filter((todo) => todo.id !== id));
     toast.success("Todo deleted successfully");
   };
 
   const handleToggleStatus = (id) => {
-    setTodos(
-      todos.map((todo) => {
-        if (todo.id === id) {
-          const newStatus =
-            todo.status === "completed" ? "pending" : "completed";
-          return { ...todo, status: newStatus };
-        }
-        return todo;
-      })
-    );
     toast.success("Todo status updated");
   };
 
   const handleToggleStar = (id) => {
-    setTodos(
-      todos.map((todo) => {
-        if (todo.id === id) {
-          return { ...todo, isStarred: !todo.isStarred };
-        }
-        return todo;
-      })
-    );
+    toast.success("Todo starred successfully");
   };
 
   const handleShareTodo = (id) => {
-    setFormData(todos.find((todo) => todo.id === id));
+    const activeFullProject = projects.find(
+      (project) => project._id === activeProject
+    );
+
+    setFormData(activeFullProject?.tasks?.find((todo) => todo.id === id));
     setShowShareModal(true);
   };
 
@@ -498,57 +438,55 @@ const PersonalTodo = ({ session }) => {
       return;
     }
 
-    setTodos(
-      todos.map((todo) => {
-        if (todo.id === formData.id) {
-          return {
-            ...todo,
-            sharedWith: [...todo.sharedWith, shareEmail],
-          };
-        }
-        return todo;
-      })
-    );
-
     toast.success(`Todo shared with ${shareEmail}`);
     setShareEmail("");
     setShowShareModal(false);
   };
 
-  const handleSubmit = () => {
-    try {
-      setLoading(true);
+  const handleSubmit = async () => {
+    setLoading(true);
 
-      // Validate form
-      if (!formData.title) {
-        toast.error("Title is required");
-        setLoading(false);
-        return;
-      }
-
-      if (editMode) {
-        // Update existing todo
-        setTodos(
-          todos.map((todo) => (todo.id === formData.id ? formData : todo))
-        );
-        toast.success("Todo updated successfully");
-      } else {
-        // Add new todo
-        const newTodo = {
-          ...formData,
-          id: Date.now(),
-          createdAt: new Date().toISOString().split("T")[0],
-          projectId: activeProject,
-        };
-        setTodos([...todos, newTodo]);
-        toast.success("Todo added successfully");
-      }
-
-      handleClose();
-    } catch (error) {
-      console.error(error);
+    // Validate form
+    if (!formData.title) {
+      toast.error("Title is required");
       setLoading(false);
-      toast.error("An error occurred");
+      return;
+    }
+
+    if (editMode) {
+      toast.success("Todo updated successfully");
+    } else {
+      try {
+        const payload = {
+          ...formData,
+          projectId: activeProject,
+          type: "create",
+        };
+
+        setLoading(true);
+        const response = await createUpdateTodo(payload, session);
+
+        if (response.status === "success") {
+          toast.success("Todo saved successfully", {
+            autoClose: 1000,
+          });
+          await revalidateCurrentPath(pathname);
+          setLoading(false);
+          handleClose();
+        }
+        if (response.status === "fail" || response.status === "error") {
+          toast.error(response.message, {
+            autoClose: 1000,
+          });
+          setLoading(false);
+        }
+      } catch (error) {
+        console.log(error);
+        setLoading(false);
+        toast.error(error.message, {
+          autoClose: 1000,
+        });
+      }
     }
   };
 
@@ -571,58 +509,74 @@ const PersonalTodo = ({ session }) => {
 
   // Filter and sort todos - defined once using useMemo
   const filteredTodos = useMemo(() => {
-    return todos
-      .filter((todo) => {
-        // Filter by project
-        if (activeProject !== null && todo.projectId !== activeProject)
-          return false;
-        if (activeProject === null && todo.projectId !== null) return false;
+    const activeFullProject = projects.find(
+      (project) => project._id === activeProject
+    );
 
-        // Filter by tab
-        if (activeTab === "pending" && todo.status !== "pending") return false;
-        if (activeTab === "completed" && todo.status !== "completed")
-          return false;
-        if (activeTab === "starred" && !todo.isStarred) return false;
+    console.log("activeFullProject", activeFullProject);
+    return (
+      activeFullProject?.tasks ||
+      []
+        .filter((todo) => {
+          // Filter by project
+          if (activeProject !== null && todo.projectId !== activeProject)
+            return false;
+          if (activeProject === null && todo.projectId !== null) return false;
 
-        // Filter by priority
-        if (priorityFilter !== "all" && todo.priority !== priorityFilter)
-          return false;
+          // Filter by tab
+          if (activeTab === "pending" && todo.status !== "pending")
+            return false;
+          if (activeTab === "completed" && todo.status !== "completed")
+            return false;
+          if (activeTab === "starred" && !todo.isStarred) return false;
 
-        // Filter by search query
-        if (searchQuery) {
-          const query = searchQuery.toLowerCase();
-          return (
-            todo.title.toLowerCase().includes(query) ||
-            todo.description.toLowerCase().includes(query) ||
-            todo.tags.some((tag) => tag.toLowerCase().includes(query))
-          );
-        }
+          // Filter by priority
+          if (priorityFilter !== "all" && todo.priority !== priorityFilter)
+            return false;
 
-        return true;
-      })
-      .sort((a, b) => {
-        // Sort by selected field
-        if (sortBy === "dueDate") {
-          if (!a.dueDate) return sortOrder === "asc" ? 1 : -1;
-          if (!b.dueDate) return sortOrder === "asc" ? -1 : 1;
+          // Filter by search query
+          if (searchQuery) {
+            const query = searchQuery.toLowerCase();
+            return (
+              todo.title.toLowerCase().includes(query) ||
+              todo.description.toLowerCase().includes(query) ||
+              todo.tags.some((tag) => tag.toLowerCase().includes(query))
+            );
+          }
+
+          return true;
+        })
+        .sort((a, b) => {
+          // Sort by selected field
+          if (sortBy === "dueDate") {
+            if (!a.dueDate) return sortOrder === "asc" ? 1 : -1;
+            if (!b.dueDate) return sortOrder === "asc" ? -1 : 1;
+            return sortOrder === "asc"
+              ? new Date(a.dueDate) - new Date(b.dueDate)
+              : new Date(b.dueDate) - new Date(a.dueDate);
+          }
+
+          if (sortBy === "priority") {
+            const priorityValues = { low: 1, medium: 2, high: 3 };
+            return sortOrder === "asc"
+              ? priorityValues[a.priority] - priorityValues[b.priority]
+              : priorityValues[b.priority] - priorityValues[a.priority];
+          }
+
+          // Sort by title
           return sortOrder === "asc"
-            ? new Date(a.dueDate) - new Date(b.dueDate)
-            : new Date(b.dueDate) - new Date(a.dueDate);
-        }
-
-        if (sortBy === "priority") {
-          const priorityValues = { low: 1, medium: 2, high: 3 };
-          return sortOrder === "asc"
-            ? priorityValues[a.priority] - priorityValues[b.priority]
-            : priorityValues[b.priority] - priorityValues[a.priority];
-        }
-
-        // Sort by title
-        return sortOrder === "asc"
-          ? a.title.localeCompare(b.title)
-          : b.title.localeCompare(a.title);
-      });
-  }, [todos, activeTab, priorityFilter, searchQuery, sortBy, sortOrder]);
+            ? a.title.localeCompare(b.title)
+            : b.title.localeCompare(a.title);
+        })
+    );
+  }, [
+    activeProject,
+    activeTab,
+    priorityFilter,
+    searchQuery,
+    sortBy,
+    sortOrder,
+  ]);
 
   // Calculate pagination values using useMemo to avoid duplicate declarations
   const { totalPages, currentTodos } = useMemo(() => {
@@ -703,7 +657,7 @@ const PersonalTodo = ({ session }) => {
                         </SelectTrigger>
                         <SelectContent className="z-[1000]">
                           {projects.map((project) => (
-                            <SelectItem key={project.id} value={project.id}>
+                            <SelectItem key={project._id} value={project._id}>
                               <div className="flex items-center gap-2">
                                 <div
                                   className="w-3 h-3 rounded-full"
@@ -732,14 +686,14 @@ const PersonalTodo = ({ session }) => {
               {activeProject && (
                 <div className="mt-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                   <div>
-                    {projects.find((p) => p.id === activeProject) && (
+                    {projects.find((p) => p._id === activeProject) && (
                       <div className="flex flex-col">
                         <h3 className="font-medium">
-                          {projects.find((p) => p.id === activeProject)?.title}
+                          {projects.find((p) => p._id === activeProject)?.title}
                         </h3>
                         <p className="text-sm text-muted-foreground">
                           {
-                            projects.find((p) => p.id === activeProject)
+                            projects.find((p) => p._id === activeProject)
                               ?.description
                           }
                         </p>
@@ -753,7 +707,7 @@ const PersonalTodo = ({ session }) => {
                       size="sm"
                       onClick={() =>
                         handleShareProject(
-                          projects.find((p) => p.id === activeProject)
+                          projects.find((p) => p._id === activeProject)
                         )
                       }
                       className="flex items-center gap-1"
@@ -767,7 +721,7 @@ const PersonalTodo = ({ session }) => {
                       size="sm"
                       onClick={() =>
                         handleEditProject(
-                          projects.find((p) => p.id === activeProject)
+                          projects.find((p) => p._id === activeProject)
                         )
                       }
                       className="flex items-center gap-1"
@@ -1267,7 +1221,7 @@ const PersonalTodo = ({ session }) => {
                 <SelectContent className="z-[1000]">
                   <SelectItem value={null}>Personal Task</SelectItem>
                   {projects.map((project) => (
-                    <SelectItem key={project.id} value={project.id}>
+                    <SelectItem key={project._id} value={project._id}>
                       <div className="flex items-center gap-2">
                         <div
                           className="w-3 h-3 rounded-full"
@@ -1622,7 +1576,7 @@ const PersonalTodo = ({ session }) => {
                       </h3>
                       <p className="text-sm text-muted-foreground">
                         {
-                          projects.find((p) => p.id === activeProject)
+                          projects.find((p) => p._id === activeProject)
                             ?.description
                         }
                       </p>

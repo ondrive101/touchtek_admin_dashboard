@@ -42,7 +42,8 @@ const TaskBoard = ({
   comments,
   pathname,
   session,
-  departmentEmployees
+  departmentEmployees,
+  projects,
 }) => {
   const [taskView, setTaskView] = useState("kanban");
 
@@ -196,6 +197,10 @@ const TaskBoard = ({
               taskView={taskView}
               taskViewHandler={taskViewHandler}
               openCreateBoard={openCreateBoard}
+              session={session}
+              projects={projects}
+              pathname={pathname}
+
             />
           </CardHeader>
           <CardContent>

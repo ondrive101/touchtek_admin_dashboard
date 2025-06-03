@@ -9,9 +9,8 @@ import { generatCode } from "@/lib/utils/required";
 import Department from "@/lib/models/Department";
 import Kanban from "@/lib/models/Kanban";
 import Series from "@/lib/models/Series";
+import ToDo from "@/lib/models/ToDo";
 import mongoose from "mongoose";
-
-
 
 import multer from "multer";
 import { v2 as cloudinary } from "cloudinary";
@@ -473,8 +472,6 @@ export async function POST(request) {
         );
       }
 
-
-
       const task = board.tasks.find((task) => task.taskId === data.task.taskId);
       if (!task) {
         return NextResponse.json(
@@ -611,6 +608,272 @@ export async function POST(request) {
         await board.save();
       }
 
+      return NextResponse.json({
+        status: "success",
+        message: "return successfully",
+      });
+    } catch (e) {
+      return NextResponse.json(
+        {
+          status: "fail",
+          message: e.message || "An error occurred...",
+        },
+        { status: StatusCodes.BAD_REQUEST }
+      );
+    }
+  }
+
+  // --get projects
+  if (reqBody.route === "getProjects") {
+    try {
+      const projects = await ToDo.find({}).sort({ createdAt: -1 });
+      if (!projects) {
+        return NextResponse.json(
+          { status: "fail", message: "unable to get projects" },
+          { status: StatusCodes.BAD_REQUEST }
+        );
+      }
+
+      const list = projects.filter((project) => {
+        return (
+          project.createdByDepartment.employeeId ===
+          sessionValidation.user.employeeCode
+        );
+      });
+
+      return NextResponse.json({
+        status: "success",
+        message: "return successfully",
+        data: list,
+      });
+    } catch (e) {
+      return NextResponse.json(
+        {
+          status: "fail",
+          message: e.message || "An error occurred...",
+        },
+        { status: StatusCodes.BAD_REQUEST }
+      );
+    }
+  }
+
+  // --delete board
+  if (reqBody.route === "deleteProject") {
+    try {
+      const id = reqBody.id;
+
+      // Step 1: Validate required fields
+      if (!id) {
+        return NextResponse.json(
+          { message: "Missing required fields" },
+          { status: StatusCodes.BAD_REQUEST }
+        );
+      }
+      // Step 2: find board and delete
+      const project = await ToDo.findByIdAndDelete(id);
+
+      if (!project) {
+        return NextResponse.json({
+          status: "fail",
+          message: "Project not found",
+        });
+      }
+
+      // Step 3: delete project
+      await ToDo.findOneAndDelete({ _id: id });
+
+      return NextResponse.json({
+        status: "success",
+        message: "return successfully",
+      });
+    } catch (e) {
+      return NextResponse.json(
+        {
+          status: "fail",
+          message: e.message || "An error occurred...",
+        },
+        { status: StatusCodes.BAD_REQUEST }
+      );
+    }
+  }
+
+  // --edit project
+  if (reqBody.route === "editProject") {
+    try {
+      console.log(reqBody.data);
+      // const { title, description, color } = reqBody.data;
+
+      // // Validate required fields
+      // if (!title || !description || !color) {
+      //   return NextResponse.json(
+      //     { status: "fail", message: "Missing required fields" },
+      //     { status: StatusCodes.BAD_REQUEST }
+      //   );
+      // }
+      // const code = generatCode(3, 2);
+
+      // const obj = {
+      //   title,
+      //   description,
+      //   color,
+      //   code,
+      //   members: [],
+      //   data: {
+      //     base: "",
+      //   },
+      //   createdByDepartment: {
+      //     departmentId: sessionValidation.user.department.code,
+      //     teamId: sessionValidation.user.team.teamID,
+      //     employeeId: sessionValidation.user.employeeCode,
+      //     connectionID: sessionValidation.user.connectionID,
+      //   },
+      // };
+      // const project = await ToDo.create(obj);
+      // if (!project) {
+      //   return NextResponse.json(
+      //     { status: "fail", message: "unable to create new project" },
+      //     { status: StatusCodes.BAD_REQUEST }
+      //   );
+      // }
+
+      return NextResponse.json({
+        status: "success",
+        message: "return successfully",
+      });
+    } catch (e) {
+      return NextResponse.json(
+        {
+          status: "fail",
+          message: e.message || "An error occurred...",
+        },
+        { status: StatusCodes.BAD_REQUEST }
+      );
+    }
+  }
+
+  // --create project or update project
+  if (reqBody.route === "createUpdateProject") {
+    try {
+      if (reqBody.data.type === "create") {
+        const { title, description, color } = reqBody.data;
+
+        // Validate required fields
+        if (!title || !description || !color) {
+          return NextResponse.json(
+            { status: "fail", message: "Missing required fields" },
+            { status: StatusCodes.BAD_REQUEST }
+          );
+        }
+        const code = generatCode(3, 2);
+
+        const obj = {
+          title,
+          description,
+          color,
+          code,
+          members: [],
+          data: {
+            base: "",
+          },
+          createdByDepartment: {
+            departmentId: sessionValidation.user.department.code,
+            teamId: sessionValidation.user.team.teamID,
+            employeeId: sessionValidation.user.employeeCode,
+            connectionID: sessionValidation.user.connectionID,
+          },
+        };
+        const project = await ToDo.create(obj);
+        if (!project) {
+          return NextResponse.json(
+            { status: "fail", message: "unable to create new project" },
+            { status: StatusCodes.BAD_REQUEST }
+          );
+        }
+      }
+
+      if (reqBody.data.type === "update") {
+        console.log(reqBody.data);
+        const project = await ToDo.findById(reqBody.data._id);
+        if (!project) {
+          return NextResponse.json(
+            { status: "fail", message: "Project not found" },
+            { status: StatusCodes.BAD_REQUEST }
+          );
+        }
+
+        project.title = reqBody.data.title;
+        project.description = reqBody.data.description;
+        project.color = reqBody.data.color;
+        await project.save();
+      }
+      return NextResponse.json({
+        status: "success",
+        message: "return successfully",
+      });
+    } catch (e) {
+      return NextResponse.json(
+        {
+          status: "fail",
+          message: e.message || "An error occurred...",
+        },
+        { status: StatusCodes.BAD_REQUEST }
+      );
+    }
+  }
+
+
+   // --create project or update project todo
+   if (reqBody.route === "createUpdateTodo") {
+    try {
+      if (reqBody.data.type === "create") {
+        const { title, description,tags,dueDate,isStarred,priority,projectId,sharedWith,status  } = reqBody.data;
+
+        // Validate required fields
+        if (!title || !description || !tags || !dueDate || !isStarred || !priority || !projectId || !sharedWith || !status) {
+          return NextResponse.json(
+            { status: "fail", message: "Missing required fields" },
+            { status: StatusCodes.BAD_REQUEST }
+          );
+        }
+        const code = generatCode(4, 2);
+
+        const project = await ToDo.findById(projectId);
+
+        const obj = {
+          id:code,
+          title,
+          description,
+          priority,
+          status,
+          dueDate,
+          createdAt: new Date(),
+          isStarred,
+          tags,
+          sharedWith,
+          projectId,
+          createdByEmployee:sessionValidation.user.employeeCode,
+          updatedAt: new Date(),
+        };
+
+        project.tasks.push(obj);
+        await project.save();
+      }
+
+      if (reqBody.data.type === "update") {
+        console.log(reqBody.data);
+        const project = await ToDo.findById(reqBody.data._id);
+        if (!project) {
+          return NextResponse.json(
+            { status: "fail", message: "Project not found" },
+            { status: StatusCodes.BAD_REQUEST }
+          );
+        }
+
+        project.title = reqBody.data.title;
+        project.description = reqBody.data.description;
+        project.color = reqBody.data.color;
+        await project.save();
+      }
       return NextResponse.json({
         status: "success",
         message: "return successfully",

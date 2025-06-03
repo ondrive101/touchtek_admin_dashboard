@@ -14,6 +14,7 @@ const Main = ({
   comments,
   session,
   departmentEmployees,
+  projects,
 }) => {
   const pathname = usePathname();
 
@@ -42,6 +43,7 @@ const Main = ({
         pathname={pathname}
         session={session}
         departmentEmployees={departmentEmployees}
+        projects={projects}
       />
     </>
   );
