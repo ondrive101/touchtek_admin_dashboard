@@ -2141,8 +2141,6 @@ export const menusConfig = {
       //   icon: UserPlus,
       //   href: "/super/employee",
       // },
- 
-
       // {
       //   title: "Stock Management",
       //   icon: Messages,
@@ -2192,30 +2190,13 @@ export const menusConfig = {
         icon: Envelope,
         href: "/super/email",
       },
-      // {
-      //   title: "calendar",
-      //   icon: Calendar,
-      //   href: "/super/calendar",
-      // },
-    ],
-    admin: [
       {
-        isHeader: true,
-        title: "main",
-      },
-
-      {
-        title: "Dashboard",
-        icon: Messages,
-        href: "/admin/dashboard",
-      },
-
-      {
-        title: "Page 1",
-        icon: Messages,
-        href: "/admin/dummy1",
+        title: "calendar",
+        icon: Calendar,
+        href: "/super/calendar",
       },
     ],
+
     inventory: [
       {
         isHeader: true,
@@ -2288,6 +2269,11 @@ export const menusConfig = {
         href: "/inventory/email",
       },
       {
+        title: "tasks",
+        icon: Envelope,
+        href: "/inventory/kanban",
+      },
+      {
         title: "calendar",
         icon: Calendar,
         href: "/inventory/calendar",
@@ -2325,6 +2311,11 @@ export const menusConfig = {
         title: "email",
         icon: Envelope,
         href: "/purchase/email",
+      },
+      {
+        title: "tasks",
+        icon: Envelope,
+        href: "/purchase/kanban",
       },
       {
         title: "calendar",
@@ -2368,6 +2359,11 @@ export const menusConfig = {
         title: "email",
         icon: Envelope,
         href: "/sales/email",
+      },
+      {
+        title: "tasks",
+        icon: Envelope,
+        href: "/sales/kanban",
       },
       {
         title: "calendar",

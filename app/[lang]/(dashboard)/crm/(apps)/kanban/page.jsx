@@ -6,9 +6,6 @@ import { getServerSession } from "next-auth";
 
 
 const Kanban = async () => {
-  // const tasks = await getTasks();
-  // const subTasks = await getSubtasks();
-  // const comments = await getComments();
   const session = await getServerSession(authOptions);
   const boards = await getBoards(session);
   const departmentEmployees = await getDepartmentEmployees(session);

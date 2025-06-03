@@ -824,6 +824,7 @@ export async function POST(request) {
 
    // --create project or update project todo
    if (reqBody.route === "createUpdateTodo") {
+
     try {
       if (reqBody.data.type === "create") {
         const { title, description,tags,dueDate,isStarred,priority,projectId,sharedWith,status  } = reqBody.data;
@@ -861,7 +862,7 @@ export async function POST(request) {
 
       if (reqBody.data.type === "update") {
         console.log(reqBody.data);
-        const project = await ToDo.findById(reqBody.data._id);
+        const project = await ToDo.findById(reqBody.data.projectId);
         if (!project) {
           return NextResponse.json(
             { status: "fail", message: "Project not found" },
@@ -869,11 +870,72 @@ export async function POST(request) {
           );
         }
 
-        project.title = reqBody.data.title;
-        project.description = reqBody.data.description;
-        project.color = reqBody.data.color;
+        const todo = project.tasks.find((todo) => todo.id === reqBody.data.id);
+        if (!todo) {
+          return NextResponse.json(
+            { status: "fail", message: "Todo not found" },
+            { status: StatusCodes.BAD_REQUEST }
+          );
+        }
+
+        if(reqBody.data.data.type === "status"){
+          todo.status = reqBody.data.data.status;
+          todo.updatedAt = new Date();
+        }
+
+        if(reqBody.data.data.type === "starred"){
+          todo.isStarred = reqBody.data.data.isStarred;
+          todo.updatedAt = new Date();
+        }
+
+
+        project.updatedAt = new Date();
+        project.markModified("tasks");
         await project.save();
       }
+      return NextResponse.json({
+        status: "success",
+        message: "return successfully",
+      });
+    } catch (e) {
+      return NextResponse.json(
+        {
+          status: "fail",
+          message: e.message || "An error occurred...",
+        },
+        { status: StatusCodes.BAD_REQUEST }
+      );
+    }
+  }
+
+  // --delete todo
+  if (reqBody.route === "deleteTodo") {
+    try {
+      const {id,projectId} = reqBody.data;
+
+      // Step 1: Validate required fields
+      if (!id || !projectId) {
+        return NextResponse.json(
+          { message: "Missing required fields" },
+          { status: StatusCodes.BAD_REQUEST }
+        );
+      }
+      // Step 2: find board and delete
+      const project = await ToDo.findById(projectId);
+
+      if (!project) {
+        return NextResponse.json({
+          status: "fail",
+          message: "Project not found",
+        });
+      }
+
+      // Step 3: delete project
+      project.tasks = project.tasks.filter((task) => task.id !== id);
+     
+      project.markModified("tasks");
+      await project.save();
+
       return NextResponse.json({
         status: "success",
         message: "return successfully",

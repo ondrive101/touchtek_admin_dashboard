@@ -4,6 +4,7 @@ import {
   deleteProject,
   createUpdateProject,
   createUpdateTodo,
+  deleteTodo,
 } from "@/action/task/controller";
 import { format } from "date-fns";
 import { toast } from "react-hot-toast";
@@ -180,12 +181,16 @@ const PersonalTodo = ({ session, projects, pathname }) => {
     const completed = projectTodos.filter(
       (todo) => todo.status === "completed"
     ).length;
+
+  
     const pending = projectTodos.filter(
       (todo) => todo.status === "pending" || todo.status === "inProgress"
     ).length;
+
     const highPriority = projectTodos.filter(
       (todo) => todo.priority === "high"
     ).length;
+ 
     const completionRate =
       total > 0 ? Math.round((completed / total) * 100) : 0;
 
@@ -308,6 +313,7 @@ const PersonalTodo = ({ session, projects, pathname }) => {
         toast.error(response.message, {
           autoClose: 1000,
         });
+        setLoading(false);
       }
     } catch (error) {
       console.log(error);
@@ -404,23 +410,69 @@ const PersonalTodo = ({ session, projects, pathname }) => {
     });
     setShowEditModal(true);
   };
-
-  const handleEditTodo = (todo) => {
+   const handleEditTodo = (todo) => {
     setEditMode(true);
     setFormData({ ...todo });
     setShowEditModal(true);
   };
 
-  const handleDeleteTodo = (id) => {
-    toast.success("Todo deleted successfully");
+  const handleDeleteTodo = async (id) => {
+     try {
+      setLoading(true);
+   
+      const response = await deleteTodo({id,projectId: activeProject}, session);
+
+      if (response.status === "success") {
+        toast.success("Todo deleted successfully", {
+          autoClose: 1000,
+        });
+        await revalidateCurrentPath(pathname);
+        setLoading(false);
+      }
+      if (response.status === "fail" || response.status === "error") {
+        toast.error(response.message, {
+          autoClose: 1000,
+        });
+        setLoading(false);
+      }
+    } catch (error) {
+      console.log(error);
+      setLoading(false);
+      toast.error(error.message, {
+        autoClose: 1000,
+      });
+    }
   };
 
-  const handleToggleStatus = (id) => {
-    toast.success("Todo status updated");
-  };
+  const handleUpdateTask = async (data) => {
+ 
+    try {
+      setLoading(true);
+   
+      const response = await createUpdateTodo(data, session);
 
-  const handleToggleStar = (id) => {
-    toast.success("Todo starred successfully");
+      if (response.status === "success") {
+        toast.success("Todo updated successfully", {
+          autoClose: 1000,
+        });
+        await revalidateCurrentPath(pathname);
+        setLoading(false);
+      }
+      if (response.status === "fail" || response.status === "error") {
+        toast.error(response.message, {
+          autoClose: 1000,
+        });
+        setLoading(false);
+      }
+    } catch (error) {
+      console.log(error);
+      setLoading(false);
+      toast.error(error.message, {
+        autoClose: 1000,
+      });
+    }
+    
+    
   };
 
   const handleShareTodo = (id) => {
@@ -490,10 +542,6 @@ const PersonalTodo = ({ session, projects, pathname }) => {
     }
   };
 
-  const handlePageChange = (page) => {
-    setCurrentPage(page);
-  };
-
   const getDueDateColor = (dueDate) => {
     const today = new Date();
     const due = new Date(dueDate);
@@ -514,74 +562,66 @@ const PersonalTodo = ({ session, projects, pathname }) => {
     );
 
     console.log("activeFullProject", activeFullProject);
-    return (
-      activeFullProject?.tasks ||
-      []
-        .filter((todo) => {
-          // Filter by project
-          if (activeProject !== null && todo.projectId !== activeProject)
-            return false;
-          if (activeProject === null && todo.projectId !== null) return false;
+    return (activeFullProject?.tasks ?? [])
+    .filter((todo) => {
+      if (activeProject !== null && todo.projectId !== activeProject)
+        return false;
+      if (activeProject === null && todo.projectId !== null) return false;
 
-          // Filter by tab
-          if (activeTab === "pending" && todo.status !== "pending")
-            return false;
-          if (activeTab === "completed" && todo.status !== "completed")
-            return false;
-          if (activeTab === "starred" && !todo.isStarred) return false;
+      if (activeTab === "pending" && todo.status !== "pending")
+        return false;
+      if (activeTab === "completed" && todo.status !== "completed")
+        return false;
+      if (activeTab === "starred" && !todo.isStarred) return false;
 
-          // Filter by priority
-          if (priorityFilter !== "all" && todo.priority !== priorityFilter)
-            return false;
+      if (priorityFilter !== "all" && todo.priority !== priorityFilter)
+        return false;
 
-          // Filter by search query
-          if (searchQuery) {
-            const query = searchQuery.toLowerCase();
-            return (
-              todo.title.toLowerCase().includes(query) ||
-              todo.description.toLowerCase().includes(query) ||
-              todo.tags.some((tag) => tag.toLowerCase().includes(query))
-            );
-          }
+      if (searchQuery) {
+        const query = searchQuery.toLowerCase();
+        return (
+          todo.title.toLowerCase().includes(query) ||
+          todo.description.toLowerCase().includes(query) ||
+          todo.tags.some((tag) => tag.toLowerCase().includes(query))
+        );
+      }
 
-          return true;
-        })
-        .sort((a, b) => {
-          // Sort by selected field
-          if (sortBy === "dueDate") {
-            if (!a.dueDate) return sortOrder === "asc" ? 1 : -1;
-            if (!b.dueDate) return sortOrder === "asc" ? -1 : 1;
-            return sortOrder === "asc"
-              ? new Date(a.dueDate) - new Date(b.dueDate)
-              : new Date(b.dueDate) - new Date(a.dueDate);
-          }
+      return true;
+    })
+    .sort((a, b) => {
+      if (sortBy === "dueDate") {
+        const dateA = a.dueDate ? new Date(a.dueDate) : null;
+        const dateB = b.dueDate ? new Date(b.dueDate) : null;
+        if (!dateA) return sortOrder === "asc" ? 1 : -1;
+        if (!dateB) return sortOrder === "asc" ? -1 : 1;
+        return sortOrder === "asc" ? dateA - dateB : dateB - dateA;
+      }
 
-          if (sortBy === "priority") {
-            const priorityValues = { low: 1, medium: 2, high: 3 };
-            return sortOrder === "asc"
-              ? priorityValues[a.priority] - priorityValues[b.priority]
-              : priorityValues[b.priority] - priorityValues[a.priority];
-          }
+      if (sortBy === "priority") {
+        const priorityValues = { low: 1, medium: 2, high: 3 };
+        return sortOrder === "asc"
+          ? priorityValues[a.priority] - priorityValues[b.priority]
+          : priorityValues[b.priority] - priorityValues[a.priority];
+      }
 
-          // Sort by title
-          return sortOrder === "asc"
-            ? a.title.localeCompare(b.title)
-            : b.title.localeCompare(a.title);
-        })
-    );
-  }, [
-    activeProject,
-    activeTab,
-    priorityFilter,
-    searchQuery,
-    sortBy,
-    sortOrder,
-  ]);
+      return sortOrder === "asc"
+        ? a.title.localeCompare(b.title)
+        : b.title.localeCompare(a.title);
+    });
+}, [
+  activeProject,
+  activeTab,
+  priorityFilter,
+  searchQuery,
+  sortBy,
+  sortOrder,
+  projects, // add this if it’s external
+]);;
 
   // Calculate pagination values using useMemo to avoid duplicate declarations
   const { totalPages, currentTodos } = useMemo(() => {
-    const totalPages = Math.ceil(filteredTodos.length / itemsPerPage);
-    const currentTodos = filteredTodos.slice(
+    const totalPages = Math.ceil(filteredTodos?.length / itemsPerPage);
+    const currentTodos = filteredTodos?.slice(
       (currentPage - 1) * itemsPerPage,
       currentPage * itemsPerPage
     );
@@ -886,23 +926,32 @@ const PersonalTodo = ({ session, projects, pathname }) => {
                     ) : (
                       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                         {currentTodos.map((todo) => (
-                          <Card key={todo.id} className="overflow-hidden">
-                            <CardHeader className="p-4 pb-2 flex flex-row justify-between items-start">
-                              <div>
+                          <Card 
+                            key={todo.id} 
+                            className={`overflow-hidden relative group transition-all duration-200 hover:shadow-md ${todo.status === "completed" ? "bg-muted/30" : ""}`}
+                          >
+                            {/* Left color indicator based on priority */}
+                            <div 
+                              className={`absolute left-0 top-0 w-1 h-full ${todo.priority === "high" ? "bg-red-500" : todo.priority === "medium" ? "bg-amber-500" : "bg-blue-400"}`}
+                            />
+                            
+                            {/* Star indicator */}
+                            {todo.isStarred && (
+                              <div className="absolute right-0 top-0">
+                                <div className="w-0 h-0 border-t-[20px] border-r-[20px] border-t-yellow-500 border-r-transparent transform rotate-90" />
+                              </div>
+                            )}
+
+                            <CardHeader className="p-4 pb-2 flex flex-row justify-between items-start pl-6">
+                              <div className="flex-1">
                                 <div className="flex items-center gap-2 mb-1">
                                   <Checkbox
                                     checked={todo.status === "completed"}
-                                    onCheckedChange={() =>
-                                      handleToggleStatus(todo.id)
-                                    }
-                                    className="h-5 w-5"
+                                    onCheckedChange={() => handleUpdateTask({id: todo.id, projectId: todo.projectId,type: "update", data: {type: "status", status: todo.status === "completed" ? "pending" : "completed"}})}
+                                    className="h-5 w-5 rounded-full transition-all"
                                   />
                                   <h3
-                                    className={`font-medium ${
-                                      todo.status === "completed"
-                                        ? "line-through text-muted-foreground"
-                                        : ""
-                                    }`}
+                                    className={`font-medium text-base capitalize ${todo.status === "completed" ? "line-through text-muted-foreground" : ""}`}
                                   >
                                     {todo.title}
                                   </h3>
@@ -912,17 +961,11 @@ const PersonalTodo = ({ session, projects, pathname }) => {
                                 {todo.projectId && (
                                   <Badge
                                     variant="outline"
-                                    className="text-xs mb-2"
+                                    className="text-xs mb-2 rounded-full px-2 py-0"
                                     style={{
-                                      backgroundColor: getProjectColor(
-                                        todo.projectId
-                                      ),
-                                      borderColor: getProjectColor(
-                                        todo.projectId
-                                      ),
-                                      color: getContrastColor(
-                                        getProjectColor(todo.projectId)
-                                      ),
+                                      backgroundColor: getProjectColor(todo.projectId),
+                                      borderColor: getProjectColor(todo.projectId),
+                                      color: getContrastColor(getProjectColor(todo.projectId)),
                                     }}
                                   >
                                     {getProjectTitle(todo.projectId)}
@@ -931,23 +974,13 @@ const PersonalTodo = ({ session, projects, pathname }) => {
                               </div>
 
                               <div className="flex items-center gap-1">
-                                <Badge
-                                  variant={getPriorityVariant(todo.priority)}
-                                  className="capitalize"
-                                >
-                                  {todo.priority}
-                                </Badge>
                                 <Button
                                   variant="ghost"
                                   size="icon"
-                                  className={`h-6 w-6 ${
-                                    todo.starred
-                                      ? "text-yellow-500"
-                                      : "text-muted-foreground"
-                                  }`}
-                                  onClick={() => handleToggleStar(todo.id)}
+                                  className={`h-7 w-7 rounded-full ${todo.isStarred ? "text-yellow-500" : "text-muted-foreground opacity-0 group-hover:opacity-100"}`}
+                                  onClick={() => handleUpdateTask({id: todo.id, projectId: todo.projectId,type: "update", data: {type: "starred", isStarred: todo.isStarred ? false : true}})}
                                 >
-                                  {todo.starred ? (
+                                  {todo.isStarred ? (
                                     <Star className="h-4 w-4 fill-current" />
                                   ) : (
                                     <Star className="h-4 w-4" />
@@ -956,48 +989,52 @@ const PersonalTodo = ({ session, projects, pathname }) => {
                               </div>
                             </CardHeader>
 
-                            <CardContent className="p-4 pt-0">
+                            <CardContent className="p-4 pt-1 pl-6">
                               {todo.description && (
-                                <p className="text-sm text-muted-foreground mb-3 line-clamp-2">
+                                <p className="text-sm text-muted-foreground mb-3 line-clamp-2 capitalize">
                                   {todo.description}
                                 </p>
                               )}
 
                               <div className="flex flex-wrap gap-1 mt-2">
-                                {todo.tags.slice(0, 2).map((tag) => (
+                                {todo.tags.slice(0, 3).map((tag) => (
                                   <Badge
                                     key={tag}
-                                    variant="outline"
-                                    className="text-xs"
+                                    variant="secondary"
+                                    className="text-xs rounded-full px-2 py-0"
                                   >
-                                    {tag}
+                                    #{tag}
                                   </Badge>
                                 ))}
-                                {todo.tags.length > 2 && (
-                                  <Badge variant="outline" className="text-xs">
-                                    +{todo.tags.length - 2}
+                                {todo.tags.length > 3 && (
+                                  <Badge variant="secondary" className="text-xs rounded-full px-2 py-0">
+                                    +{todo.tags.length - 3}
                                   </Badge>
                                 )}
                               </div>
 
-                              {todo.dueDate && (
-                                <div
-                                  className={`flex items-center mt-3 text-sm ${getDueDateColor(
-                                    todo.dueDate
-                                  )}`}
+                              <div className="flex justify-between items-center mt-3">
+                                {todo.dueDate && (
+                                  <div
+                                    className={`flex items-center text-xs ${getDueDateColor(todo.dueDate)}`}
+                                  >
+                                    <span>
+                                      {new Date(todo.dueDate).toLocaleDateString()}
+                                    </span>
+                                  </div>
+                                )}
+
+                                {/* Priority badge - moved to right side */}
+                                <Badge
+                                  variant={getPriorityVariant(todo.priority)}
+                                  className="capitalize text-xs rounded-full"
                                 >
-                                  <Calendar className="h-4 w-4 mr-1" />
-                                  <span>
-                                    Due:{" "}
-                                    {new Date(
-                                      todo.dueDate
-                                    ).toLocaleDateString()}
-                                  </span>
-                                </div>
-                              )}
+                                  {todo.priority}
+                                </Badge>
+                              </div>
 
                               {todo.sharedWith.length > 0 && (
-                                <div className="flex items-center mt-2">
+                                <div className="flex items-center mt-3 border-t border-border/30 pt-2">
                                   <span className="text-xs text-muted-foreground mr-2">
                                     Shared with:
                                   </span>
@@ -1009,7 +1046,7 @@ const PersonalTodo = ({ session, projects, pathname }) => {
                                           key={i}
                                           className="h-6 w-6 border-2 border-background"
                                         >
-                                          <AvatarFallback className="text-[10px]">
+                                          <AvatarFallback className="text-[10px] bg-primary/10 text-primary">
                                             {email
                                               .substring(0, 2)
                                               .toUpperCase()}
@@ -1018,7 +1055,7 @@ const PersonalTodo = ({ session, projects, pathname }) => {
                                       ))}
                                     {todo.sharedWith.length > 3 && (
                                       <Avatar className="h-6 w-6 border-2 border-background">
-                                        <AvatarFallback className="text-[10px]">
+                                        <AvatarFallback className="text-[10px] bg-muted">
                                           +{todo.sharedWith.length - 3}
                                         </AvatarFallback>
                                       </Avatar>
@@ -1028,97 +1065,35 @@ const PersonalTodo = ({ session, projects, pathname }) => {
                               )}
                             </CardContent>
 
-                            <CardFooter className="p-2 flex justify-end gap-1 border-t bg-muted/20">
+                            {/* Action buttons - now appear on hover with cleaner look */}
+                            <div className="absolute right-2 top-1/2 transform -translate-y-1/2 flex flex-col gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
                               <Button
                                 variant="ghost"
                                 size="icon"
-                                className="h-8 w-8 text-blue-600"
+                                className="h-7 w-7 rounded-full bg-blue-50 text-blue-600 hover:bg-blue-100"
                                 onClick={() => handleShareTodo(todo.id)}
                               >
-                                <Share2 className="h-4 w-4" />
+                                <Share2 className="h-3.5 w-3.5" />
                               </Button>
                               <Button
                                 variant="ghost"
                                 size="icon"
-                                className="h-8 w-8 text-amber-600"
+                                className="h-7 w-7 rounded-full bg-amber-50 text-amber-600 hover:bg-amber-100"
                                 onClick={() => handleEditTodo(todo)}
                               >
-                                <Edit className="h-4 w-4" />
+                                <Edit className="h-3.5 w-3.5" />
                               </Button>
                               <Button
                                 variant="ghost"
                                 size="icon"
-                                className="h-8 w-8 text-red-600"
+                                className="h-7 w-7 rounded-full bg-red-50 text-red-600 hover:bg-red-100"
                                 onClick={() => handleDeleteTodo(todo.id)}
                               >
-                                <Trash2 className="h-4 w-4" />
+                                <Trash2 className="h-3.5 w-3.5" />
                               </Button>
-                            </CardFooter>
+                            </div>
                           </Card>
                         ))}
-                      </div>
-                    )}
-
-                    {/* Pagination */}
-                    {totalPages > 1 && (
-                      <div className="flex justify-center mt-6">
-                        <div className="flex items-center space-x-2">
-                          <Button
-                            variant="outline"
-                            size="icon"
-                            onClick={() =>
-                              handlePageChange(Math.max(1, currentPage - 1))
-                            }
-                            disabled={currentPage === 1}
-                          >
-                            <ChevronLeft className="h-4 w-4" />
-                          </Button>
-
-                          <div className="flex items-center">
-                            {Array.from({ length: totalPages }, (_, i) => i + 1)
-                              .filter((page) => {
-                                // Show first page, last page, current page, and pages around current
-                                return (
-                                  page === 1 ||
-                                  page === totalPages ||
-                                  Math.abs(page - currentPage) <= 1
-                                );
-                              })
-                              .map((page, index, array) => (
-                                <React.Fragment key={page}>
-                                  {index > 0 &&
-                                    array[index - 1] !== page - 1 && (
-                                      <span className="mx-1">...</span>
-                                    )}
-                                  <Button
-                                    variant={
-                                      currentPage === page
-                                        ? "default"
-                                        : "outline"
-                                    }
-                                    size="icon"
-                                    className="h-8 w-8"
-                                    onClick={() => handlePageChange(page)}
-                                  >
-                                    {page}
-                                  </Button>
-                                </React.Fragment>
-                              ))}
-                          </div>
-
-                          <Button
-                            variant="outline"
-                            size="icon"
-                            onClick={() =>
-                              handlePageChange(
-                                Math.min(totalPages, currentPage + 1)
-                              )
-                            }
-                            disabled={currentPage === totalPages}
-                          >
-                            <ChevronRight className="h-4 w-4" />
-                          </Button>
-                        </div>
                       </div>
                     )}
                   </TabsContent>

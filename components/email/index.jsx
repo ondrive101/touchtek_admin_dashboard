@@ -37,7 +37,7 @@ const Mail = ({
   const filteredPrimaryMails = mails.filter(
     (mail) => mail.folder === "INBOX"
   );
-  const filteredSocialMails = mails.filter(
+  const filteredSendMails = mails.filter(
     (mail) => mail.folder === "Sent"
   );
   const filteredPromotionsMails = mails.filter(
@@ -109,7 +109,7 @@ const Mail = ({
                     {
                       title: "all mail",
                       icon: "heroicons:envelope-open",
-                      label: 128,
+                      label: "",
                     },
                     {
                       title: "inbox",
@@ -120,32 +120,32 @@ const Mail = ({
                     {
                       title: "Starred",
                       icon: "heroicons:star",
-                      label: 0,
+                      label: "",
                     },
                     {
                       title: "sent",
                       icon: "heroicons:paper-airplane",
-                      label: 0,
+                      label: filteredSendMails.length,
                     },
                     {
                       title: "drafts",
                       icon: "heroicons:pencil-square",
-                      label: 0,
+                      label: "",
                     },
                     {
                       title: "importants",
                       icon: "heroicons:tag",
-                      label: 0,
+                      label: "",
                     },
                     {
                       title: "spam",
                       icon: "heroicons:exclamation-circle",
-                      label: 0,
+                      label: "",
                     },
                     {
                       title: "trash",
                       icon: "heroicons:trash",
-                      label: 0,
+                      label: "",
                     },
                   ]}
                 />
@@ -164,22 +164,22 @@ const Mail = ({
                   items={[
                     {
                       label: "work",
-                      total: "03",
+                      total: "",
                       color: "primary",
                     },
                     {
                       label: "company",
-                      total: "04",
+                      total: "",
                       color: "warning",
                     },
                     {
                       label: "private",
-                      total: "05",
+                      total: "",
                       color: "success",
                     },
                     {
                       label: "group",
-                      total: "06",
+                      total: "",
                       color: "destructive",
                     },
                   ]}
@@ -250,7 +250,7 @@ const Mail = ({
                         {
                           title: "all mail",
                           icon: "heroicons:envelope-open",
-                          label: 128,
+                          label: "",
                         },
                         {
                           title: "inbox",
@@ -261,32 +261,32 @@ const Mail = ({
                         {
                           title: "Starred",
                           icon: "heroicons:star",
-                          label: 10,
+                          label: "",
                         },
                         {
                           title: "sent",
                           icon: "heroicons:paper-airplane",
-                          label: 35,
+                          label: filteredSendMails.length,
                         },
                         {
                           title: "drafts",
                           icon: "heroicons:pencil-square",
-                          label: 50,
+                          label: "",
                         },
                         {
                           title: "importants",
                           icon: "heroicons:tag",
-                          label: 70,
+                          label: "",
                         },
                         {
                           title: "spam",
                           icon: "heroicons:exclamation-circle",
-                          label: 20,
+                          label: "",
                         },
                         {
                           title: "trash",
                           icon: "heroicons:trash",
-                          label: 12,
+                          label: "",
                         },
                       ]}
                     />
@@ -309,22 +309,22 @@ const Mail = ({
                       items={[
                         {
                           label: "work",
-                          total: "03",
+                          total: "",
                           color: "primary",
                         },
                         {
                           label: "company",
-                          total: "04",
+                          total: "",
                           color: "warning",
                         },
                         {
                           label: "private",
-                          total: "05",
+                          total: "",
                           color: "success",
                         },
                         {
                           label: "group",
-                          total: "06",
+                          total: "",
                           color: "destructive",
                         },
                       ]}
@@ -413,7 +413,7 @@ const Mail = ({
                             value="social"
                             className="m-0 overflow-hidden"
                           >
-                            {filteredSocialMails?.map((mail, index) => (
+                            {filteredSendMails?.map((mail, index) => (
                               <MailList
                                 key={`mail-key2${index}`}
                                 mail={mail}
