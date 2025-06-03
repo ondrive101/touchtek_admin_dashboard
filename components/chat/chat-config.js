@@ -3,13 +3,15 @@ import { io } from "socket.io-client";
 let socket;
 
 export const connectSocket = (session) => {
+
   // Remove image field from session
   const sessionNew = {
     user: (({ image, ...rest }) => rest)(session.user),
   };
 
   if (!socket) {
-    socket = io(process.env.CHAT_SERVER_URL, {
+    console.log('creating connection', process.env.CHAT_SERVER_URL)
+    socket = io("https://chat.touchtek.net", {
       auth: { sessionUser: sessionNew },
       withCredentials: true,
       transports: ["websocket"], // optional, force websocket only

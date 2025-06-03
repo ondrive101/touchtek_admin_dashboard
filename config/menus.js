@@ -2052,95 +2052,95 @@ export const menusConfig = {
         icon: DashBoard,
         href: "/super/dashboard",
       },
-      // {
-      //   title: "Departments",
-      //   icon: MenuBar,
-      //   child: [
-      //     {
-      //       title: "Inventory",
-      //       multi_menu: [
-      //         {
-      //           title: "Stock",
-      //           href: "/super/multi-level/inventory/stock/main",
-      //         },
-      //       ],
-      //     },
-      //     {
-      //       title: "Purchase",
-      //       multi_menu: [
-      //         {
-      //           title: "Suppliers",
-      //           href: "/super/multi-level/purchase/vendors/main",
-      //         },
-      //       ],
-      //     },
-      //     {
-      //       title: "Sales",
-      //       multi_menu: [
-      //         {
-      //           title: "Customers",
-      //           href: "/super/multi-level/sales/customers/main",
-      //         },
-      //       ],
-      //     },
-      //     {
-      //       title: "CRM",
-      //       multi_menu: [
-      //         {
-      //           title: "Orders",
-      //           href: "#",
-      //         },
-      //       ],
-      //     },
-      //   ],
-      // },
-      // {
-      //   title: "Orders",
-      //   icon: MenuBar,
-      //   child: [
-      //     {
-      //       title: "Purchase",
-      //       multi_menu: [
-      //         {
-      //           title: "Inwards",
-      //           href: "/super/multi-level/purchase/orders/inward/main",
-      //         },
-      //         {
-      //           title: "Outwards",
-      //           href: "/super/multi-level/purchase/orders/outward/main",
-      //         },
-      //       ],
-      //     },
-      //     {
-      //       title: "Sales",
-      //       multi_menu: [
-      //         {
-      //           title: "Inwards",
-      //           href: "/super/multi-level/sales/orders/inward/main",
-      //         },
-      //         {
-      //           title: "Outwards",
-      //           href: "/super/multi-level/sales/orders/outward/main",
-      //         },
-      //       ],
-      //     },
-      //   ],
-      // },
+      {
+        title: "Departments",
+        icon: MenuBar,
+        child: [
+          {
+            title: "Inventory",
+            multi_menu: [
+              {
+                title: "Stock",
+                href: "/super/multi-level/inventory/stock/main",
+              },
+            ],
+          },
+          {
+            title: "Purchase",
+            multi_menu: [
+              {
+                title: "Suppliers",
+                href: "/super/multi-level/purchase/vendors/main",
+              },
+            ],
+          },
+          {
+            title: "Sales",
+            multi_menu: [
+              {
+                title: "Customers",
+                href: "/super/multi-level/sales/customers/main",
+              },
+            ],
+          },
+          {
+            title: "CRM",
+            multi_menu: [
+              {
+                title: "Orders",
+                href: "#",
+              },
+            ],
+          },
+        ],
+      },
+      {
+        title: "Orders",
+        icon: MenuBar,
+        child: [
+          {
+            title: "Purchase",
+            multi_menu: [
+              {
+                title: "Inwards",
+                href: "/super/multi-level/purchase/orders/inward/main",
+              },
+              {
+                title: "Outwards",
+                href: "/super/multi-level/purchase/orders/outward/main",
+              },
+            ],
+          },
+          {
+            title: "Sales",
+            multi_menu: [
+              {
+                title: "Inwards",
+                href: "/super/multi-level/sales/orders/inward/main",
+              },
+              {
+                title: "Outwards",
+                href: "/super/multi-level/sales/orders/outward/main",
+              },
+            ],
+          },
+        ],
+      },
 
-      // {
-      //   isHeader: true,
-      //   title: "Manage",
-      // },
-      // {
-      //   title: "Users",
-      //   icon: User,
-      //   href: "/super/users",
-      // },
-      // {
-      //   title: "Employees",
-      //   icon: UserPlus,
-      //   href: "/super/employee",
-      // },
+      {
+        isHeader: true,
+        title: "Manage",
+      },
+      {
+        title: "Users",
+        icon: User,
+        href: "/super/users",
+      },
+      {
+        title: "Employees",
+        icon: UserPlus,
+        href: "/super/employee",
+      },
       // {
       //   title: "Stock Management",
       //   icon: Messages,
@@ -2151,25 +2151,25 @@ export const menusConfig = {
       //   icon: Messages,
       //   href: "/super/dummy3",
       // },
-      // {
-      //   isHeader: true,
-      //   title: "Analysis",
-      // },
-      // {
-      //   title: "Order Tracking",
-      //   icon: Messages,
-      //   href: "/super/dummy4",
-      // },
-      // {
-      //   title: "Alert and Notification",
-      //   icon: Messages,
-      //   href: "/super/dummy5",
-      // },
-      // {
-      //   title: "360 Report",
-      //   icon: Files,
-      //   href: "/super/dummy6",
-      // },
+      {
+        isHeader: true,
+        title: "Analysis",
+      },
+      {
+        title: "Order Tracking",
+        icon: Messages,
+        href: "/super/dummy4",
+      },
+      {
+        title: "Alert and Notification",
+        icon: Messages,
+        href: "/super/dummy5",
+      },
+      {
+        title: "360 Report",
+        icon: Files,
+        href: "/super/dummy6",
+      },
       {
         isHeader: true,
         title: "Application",
