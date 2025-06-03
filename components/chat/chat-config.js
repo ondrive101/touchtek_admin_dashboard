@@ -9,7 +9,7 @@ export const connectSocket = (session) => {
   };
 
   if (!socket) {
-    socket = io("http://localhost:5000", {
+    socket = io(process.env.CHAT_SERVER_URL, {
       auth: { sessionUser: sessionNew },
       withCredentials: true,
       transports: ["websocket"], // optional, force websocket only
