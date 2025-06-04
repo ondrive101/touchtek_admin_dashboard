@@ -158,7 +158,7 @@ const PersonalTodo = ({ session, projects, pathname }) => {
   // Stats calculation - defined once using useMemo
   const stats = useMemo(() => {
     // Filter todos based on active project
-    const activeFullProject = projects.find(
+    const activeFullProject = projects?.find(
       (project) => project._id === activeProject
     );
 

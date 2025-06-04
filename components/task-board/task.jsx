@@ -1126,7 +1126,17 @@ const Task = ({ task, onUpdateTask, boards, pathname, session }) => {
             "opacity-50": isDragging,
           }
         )}
-        onClick={() => setTaskDetailOpen(true)}
+        onClick={(e) => {
+          e.stopPropagation();
+          if (task?.type === "incoming") {
+            setTaskDetailOpen(true);
+          }
+          if (task?.type === "outgoing") {
+            toast.error("Outgoing task cannot be opened", {
+              autoClose: 1000,
+            });
+          }
+        }}
       >
         <CardHeader className="space-x-0 space-y-0 p-0 flex-row items-center justify-between mb-0 border-none">
           <div className="flex items-center gap-1">
@@ -1154,6 +1164,11 @@ const Task = ({ task, onUpdateTask, boards, pathname, session }) => {
                   ))}
                 </DropdownMenuContent>
               </DropdownMenu>
+            </div>
+            <div className="text-[10px] leading-[14px] font-semibold uppercase text-default-600">
+              <Badge className="text-[10px] px-1 py-0 rounded leading-4 capitalize">
+                {task?.type}
+              </Badge>
             </div>
           </div>
         </CardHeader>

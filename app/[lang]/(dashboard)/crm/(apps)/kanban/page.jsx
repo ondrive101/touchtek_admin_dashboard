@@ -1,4 +1,5 @@
 import { getBoards, getDepartmentEmployees } from "@/action/superadmin/controller";
+import { getProjects } from "@/action/task/controller";
 import KanbanBreadCrumbs from "./bread-crumbs";
 import Main from "./components/main";
 import { authOptions } from "@/lib/auth";
@@ -7,8 +8,10 @@ import { getServerSession } from "next-auth";
 
 const Kanban = async () => {
   const session = await getServerSession(authOptions);
+  const projects = await getProjects(session);
   const boards = await getBoards(session);
   const departmentEmployees = await getDepartmentEmployees(session);
+
 
 
   return (
@@ -28,6 +31,7 @@ const Kanban = async () => {
         comments={[]}
         session={session}
         departmentEmployees={departmentEmployees?.data}
+        projects={projects?.data}
       />
     </>
   );

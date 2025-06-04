@@ -164,7 +164,7 @@ const taskBoard = ({
           </div>
         </CardContent>
         <CardFooter className="w-full px-3 pb-2">
-          {showButton && session?.user?.department === "admin" && (
+          {showButton && session?.user?.department !== "" && (
             <Button
               className="flex justify-center items-center gap-1 w-full bg-transparent hover:bg-transparent"
               onClick={() => taskHandler(id)}

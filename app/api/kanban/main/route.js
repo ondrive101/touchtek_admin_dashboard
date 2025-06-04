@@ -1,30 +1,13 @@
 import { NextResponse, NextRequest } from "next/server";
 import { StatusCodes } from "http-status-codes";
 import dbConnect from "@/lib/mongoose";
-import User from "@/lib/models/User";
-import Product from "@/lib/models/Product";
-import Supplier from "@/lib/models/Supplier";
-import { hashPassword } from "@/lib/utils/password";
 import { generatCode } from "@/lib/utils/required";
 import Department from "@/lib/models/Department";
 import Kanban from "@/lib/models/Kanban";
 import Series from "@/lib/models/Series";
 import ToDo from "@/lib/models/ToDo";
-import mongoose from "mongoose";
-
-import multer from "multer";
-import { v2 as cloudinary } from "cloudinary";
 import { nanoid } from "nanoid";
-import streamifier from "streamifier";
-import Sales from "@/lib/models/Sales";
-import Customer from "@/lib/models/Customer";
-import Employee from "@/lib/models/Employee";
-import {
-  processPurchaseOrders,
-  processSalesOrders,
-  processReturnOrders,
-} from "@/app/utils/stockUtils";
-import { revalidatePath } from "next/cache";
+
 
 // Session validation function
 const validateSession = async (session) => {
@@ -175,25 +158,56 @@ export async function POST(request) {
 
       const list = boards.map((board) => {
         //return task only to that for assigned employee if board fetch by admin get all task
-        if (user.department.name === "admin") {
-          return {
-            id: board._id,
-            series: board.series,
-            name: board.name,
-            code: board.code,
-            color: board.color,
-            status: board.status,
-            tasks: board.tasks,
-            data: board.data,
-          };
-        }
+        // if (user.department.name === "admin") {
+        //   return {
+        //     id: board._id,
+        //     series: board.series,
+        //     name: board.name,
+        //     code: board.code,
+        //     color: board.color,
+        //     status: board.status,
+        //     tasks: board.tasks,
+        //     data: board.data,
+        //   };
+        // }
 
-        if (user.department.name !== "admin") {
+        // if (user.department.name !== "admin") {
+        //   const tasks = board.tasks.filter((task) => {
+        //     return task.assignedEmployees.some((emp) => {
+        //       // return emp.connectionID === user.connectionID;
+        //       return emp.employeeCode === user.employeeCode;
+        //     });
+        //   });
+
+        //   return {
+        //     id: board._id,
+        //     series: board.series,
+        //     name: board.name,
+        //     code: board.code,
+        //     color: board.color,
+        //     status: board.status,
+        //     tasks: tasks,
+        //     data: board.data,
+        //   };
+        // }
+
           const tasks = board.tasks.filter((task) => {
-            return task.assignedEmployees.some((emp) => {
-              // return emp.connectionID === user.connectionID;
+            const assignToUser = task.assignedEmployees.some((emp) => {
               return emp.employeeCode === user.employeeCode;
             });
+            const createdByUser = task.createdByDepartment.employeeId === user.employeeCode;
+            return assignToUser || createdByUser;
+          });
+
+          // add one more property in task like incoming and outgoing type
+          tasks.forEach((task) => {
+            if (task.assignedEmployees.some((emp) => {
+              return emp.employeeCode === user.employeeCode;
+            })) {
+              task.type = "incoming";
+            } else {
+              task.type = "outgoing";
+            }
           });
 
           return {
@@ -206,7 +220,7 @@ export async function POST(request) {
             tasks: tasks,
             data: board.data,
           };
-        }
+
       });
 
       return NextResponse.json({
@@ -481,7 +495,8 @@ export async function POST(request) {
       }
 
       if (data.type === "delete") {
-        board.tasks = board.tasks.filter((task) => task.id !== data.task.id);
+        console.log("delete",data)
+        board.tasks = board.tasks.filter((task) => task.taskId !== data.task.taskId);
         await board.save();
       }
 
