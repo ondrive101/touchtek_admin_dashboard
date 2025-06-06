@@ -15,6 +15,7 @@ import TaskSheet from "./task-sheet";
 import TaskTable from "./task-list/task-table";
 import TaskList from "./task-list";
 import { toast } from "react-hot-toast";
+import { useQuery } from '@tanstack/react-query'
 // dnd
 import {
   DndContext,
@@ -32,6 +33,7 @@ import {
   revalidateCurrentPath,
   swapBoard,
 } from "@/action/superadmin/controller";
+import { getProjects } from "@/action/task/controller";
 
 
 const wait = () => new Promise((resolve) => setTimeout(resolve, 1000));
@@ -45,8 +47,9 @@ const TaskBoard = ({
   departmentEmployees,
   projects,
 }) => {
+  const [isPending, startTransition] = React.useTransition();
   const [taskView, setTaskView] = useState("kanban");
-
+  const [incomingOutgoingView, setIncomingOutgoingView] = useState("all");
   const [open, setOpen] = useState(false);
   // for task create modal
   const [open2, setOpen2] = useState(false);
@@ -60,9 +63,24 @@ const TaskBoard = ({
   const [selectedTask, setSelectedTask] = React.useState(null);
   const [selectedBoardForTask, setSelectedBoardForTask] = React.useState(null);
 
+
+
+
+
+
+
+
+
   // handler task view
   const taskViewHandler = (value) => {
     setTaskView(value);
+  };
+
+
+  // handler incoming/outgoing view
+  const incomingOutgoingViewHandler = (value) => {
+    console.log(value);
+    setIncomingOutgoingView(value);
   };
   // handle create board
   const openCreateBoard = () => {
@@ -115,7 +133,7 @@ const TaskBoard = ({
   };
 
   // dnd
-  const [isPending, startTransition] = React.useTransition();
+
   const boardsId = React.useMemo(
     () => boards.map((board) => board.id),
     [boards]
@@ -188,6 +206,15 @@ const TaskBoard = ({
   const onDragOver = (event) => {
     console.log("drag over");
   };
+  
+  const { data: projectsData, isLoading: projectsLoading, error: projectsError } = useQuery({
+    queryKey: ["projectssg", session],
+    queryFn: () => getProjects(session),
+    enabled: !!session,
+  });
+  if (projectsLoading) return <p>Loading...</p>
+  if (projectsError instanceof Error) return <p>Error: {projectsError.message}</p>
+  console.log(projectsData);
   return (
     <>
       {boards?.length > 0 ? (
@@ -200,7 +227,8 @@ const TaskBoard = ({
               session={session}
               projects={projects}
               pathname={pathname}
-
+              incomingOutgoingView={incomingOutgoingView}
+              incomingOutgoingViewHandler={incomingOutgoingViewHandler}
             />
           </CardHeader>
           <CardContent>

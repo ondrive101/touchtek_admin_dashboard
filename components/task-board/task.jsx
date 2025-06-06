@@ -121,6 +121,7 @@ const Task = ({ task, onUpdateTask, boards, pathname, session }) => {
     dueDate,
     image,
     createdAt,
+    createdByDepartment,
   } = task;
 
   const handleMoveTask = (task, boardId) => {
@@ -1263,6 +1264,7 @@ const Task = ({ task, onUpdateTask, boards, pathname, session }) => {
                   />
                   {assignedEmployees.length}{" "}
                   {assignedEmployees.length === 1 ? "assignee" : "assignees"}
+                
                 </div>
               )}
               {dueDate && (
@@ -1283,8 +1285,18 @@ const Task = ({ task, onUpdateTask, boards, pathname, session }) => {
                   {new Date(createdAt).toLocaleDateString()}
                 </div>
               )}
+                      {createdAt && (
+                <div className="flex items-center gap-1 text-xs text-default-600">
+                  <Icon
+                    icon="heroicons:clock"
+                    className="w-3.5 h-3.5 text-default-500"
+                  />
+                  {new Date(createdAt).toLocaleDateString()}
+                </div>
+              )}
             </div>
             {session?.user?.department === "admin" && (
+
               <Button
                 variant="destructive"
                 size="sm"

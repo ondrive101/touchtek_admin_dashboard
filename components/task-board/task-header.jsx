@@ -13,7 +13,7 @@ import {
 import { Icon } from "@iconify/react";
 import { Button } from "@/components/ui/button";
 
-const TaskHeader = ({ taskViewHandler, openCreateBoard, session, projects, pathname }) => {
+const TaskHeader = ({ taskViewHandler, openCreateBoard, session, projects, pathname, incomingOutgoingViewHandler }) => {
   return (
     <div className="flex items-center flex-wrap gap-4">
       <div className="flex-1 flex items-center  gap-4">
@@ -35,14 +35,14 @@ const TaskHeader = ({ taskViewHandler, openCreateBoard, session, projects, pathn
             icon="heroicons:swatch"
             className="w-4 h-4 absolute top-1/2 -translate-y-1/2 left-2.5 text-default-600"
           />
-          <Select>
+          <Select onValueChange={incomingOutgoingViewHandler}>
             <SelectTrigger className="pl-9 min-w-[120px] whitespace-nowrap py-0">
               <SelectValue placeholder="All Task" />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="task_1">Task 1</SelectItem>
-              <SelectItem value="task_2">Task 2</SelectItem>
-              <SelectItem value="task_3">Task 3</SelectItem>
+              <SelectItem value="all">All Task</SelectItem>
+              <SelectItem value="incoming">Incoming</SelectItem>
+              <SelectItem value="outgoing">Outgoing</SelectItem>
             </SelectContent>
           </Select>
         </div>
