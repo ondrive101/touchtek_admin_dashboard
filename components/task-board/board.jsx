@@ -38,6 +38,7 @@ const taskBoard = ({
   showButton,
   pathname,
   session,
+  boardsRefetch
 }) => {
   const [open, setOpen] = useState(false);
 

@@ -148,6 +148,7 @@ export async function POST(request) {
   // --get boards
   if (reqBody.route === "getBoards") {
     try {
+
       const boards = await Kanban.find({}).sort({ series: 1 });
       if (!boards) {
         return NextResponse.json(
@@ -222,6 +223,7 @@ export async function POST(request) {
           };
 
       });
+
 
       return NextResponse.json({
         status: "success",

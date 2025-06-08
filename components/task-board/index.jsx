@@ -1,22 +1,21 @@
 "use client";
 import React from "react";
+import { useEffect, useState, useMemo } from "react";
 import { Plus } from "lucide-react";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import TaskHeader from "./task-header";
-import { useState } from "react";
 import Board from "./board";
 import Task from "./task";
 import CreateBoard from "./create-borad";
 import AddTask from "./add-task-new";
 import Blank from "@/components/blank";
 import { Button } from "@/components/ui/button";
-// import AddTask from "./add-task";
+import LayoutLoader from "@/components/layout-loader";
 import TaskSheet from "./task-sheet";
 import TaskTable from "./task-list/task-table";
 import TaskList from "./task-list";
 import { toast } from "react-hot-toast";
-import { useQuery } from '@tanstack/react-query'
-// dnd
+import { useQuery } from '@tanstack/react-query';
 import {
   DndContext,
   DragEndEvent,
@@ -32,13 +31,14 @@ import { SortableContext, arrayMove } from "@dnd-kit/sortable";
 import {
   revalidateCurrentPath,
   swapBoard,
+  getBoards,
+  getDepartmentEmployees,
 } from "@/action/superadmin/controller";
 import { getProjects } from "@/action/task/controller";
 
-
 const wait = () => new Promise((resolve) => setTimeout(resolve, 1000));
+
 const TaskBoard = ({
-  boards,
   tasks,
   subTasks,
   comments,
@@ -48,54 +48,120 @@ const TaskBoard = ({
   projects,
 }) => {
   const [isPending, startTransition] = React.useTransition();
+  const [boards, setBoards] = useState([]);
   const [taskView, setTaskView] = useState("kanban");
   const [incomingOutgoingView, setIncomingOutgoingView] = useState("all");
+  const [filter, setFilter] = useState({
+    ioFilter:"all",
+    dateFilter:""
+    
+  });
   const [open, setOpen] = useState(false);
-  // for task create modal
   const [open2, setOpen2] = useState(false);
-  // update task
   const [open3, setOpen3] = useState(false);
-  // for board
   const [selectedBoardId, setSelectedBoardId] = React.useState(null);
   const [selectedBoard, setSelectedBoard] = React.useState(null);
-  // for task
   const [selectedTaskId, setSelectedTaskId] = React.useState(null);
   const [selectedTask, setSelectedTask] = React.useState(null);
   const [selectedBoardForTask, setSelectedBoardForTask] = React.useState(null);
 
+  const { data: boardsData, isLoading: boardsLoading, error: boardsError,refetch: boardsRefetch } = useQuery({
+    queryKey: ["boardssg", session],
+    queryFn: () => getBoards(session),
+    enabled: !!session,
+  });
 
+  useEffect(() => {
+    if (Array.isArray(boardsData?.data)) {
+      setBoards(boardsData.data);
+    } else {
+      setBoards([]);
+    }
+  }, [boardsData]);
 
+  const boardsId = useMemo(
+    () => boards.map((board) => board.id),
+    [boards]
+  );
 
+  const tasksIds = useMemo(() => tasks.map((task) => task.id), [tasks]);
+  const [activeBoard, setActiveBoard] = React.useState(null);
 
+  const handleDragStart = (event) => {
+    if (event.active.data.current?.type === "Column") {
+      setActiveBoard(event.active.data.current.board);
+    }
+  };
 
+  const handleDragEnd = (event) => {
+    const { active, over } = event;
+    if (!over) return;
 
+    const activeBoardId = active.id;
+    const overBoardId = over.id;
 
+    if (activeBoardId === overBoardId) return;
 
-  // handler task view
+    const oldIndex = boardsId.indexOf(activeBoardId);
+    const newIndex = boardsId.indexOf(overBoardId);
+
+    if (oldIndex !== newIndex) {
+      startTransition(async () => {
+        try {
+          const payload = { activeBoardId, overBoardId };
+          const response = await swapBoard(payload, session);
+
+          if (response.status === "success") {
+            toast.success("Board updated successfully", { autoClose: 1000 });
+            await revalidateCurrentPath(pathname);
+          }
+          if (response.status === "fail" || response.status === "error") {
+            toast.error(response.message, { autoClose: 1000 });
+          }
+        } catch (error) {
+          console.log(error);
+          toast.error(error.message, { autoClose: 1000 });
+        }
+      });
+    }
+  };
+
+  const sensors = useSensors(
+    useSensor(PointerSensor, {
+      activationConstraint: { distance: 10 },
+    })
+  );
+
+  const onDragOver = (event) => {
+    console.log("drag over");
+  };
+
   const taskViewHandler = (value) => {
     setTaskView(value);
   };
 
-
-  // handler incoming/outgoing view
   const incomingOutgoingViewHandler = (value) => {
     console.log(value);
     setIncomingOutgoingView(value);
   };
-  // handle create board
+
+  const filterHandler = (value) => {
+    console.log(value);
+   
+  };
+
   const openCreateBoard = () => {
     setSelectedBoardId(null);
     setSelectedBoard(null);
     setOpen(true);
   };
-  // handle edit board
+
   const openEdit = (board) => {
     setSelectedBoardId(board.id);
     setSelectedBoard(board);
     setOpen(true);
   };
 
-  // handle close create board
   const closeCreateBoard = () => {
     setSelectedBoardId(null);
     setSelectedBoard(null);
@@ -103,7 +169,6 @@ const TaskBoard = ({
     wait().then(() => (document.body.style.pointerEvents = "auto"));
   };
 
-  // handle task board opener
   const handleTaskOpener = (boardId) => {
     setSelectedTaskId(null);
     setSelectedTask(null);
@@ -120,115 +185,51 @@ const TaskBoard = ({
     setOpen2(false);
   };
 
-  // update task handler
   const updateTaskHandler = (task) => {
     setSelectedTaskId(task.id);
     setSelectedTask(task);
     setOpen3(true);
   };
+
   const closeUpdateTaskHandler = () => {
     setSelectedTaskId(null);
     setSelectedTask(null);
     setOpen3(false);
   };
 
-  // dnd
+  // Render loading or error states after all hooks
+  if (boardsLoading) {
+    return (
+      <LayoutLoader />
+    );
+  }
 
-  const boardsId = React.useMemo(
-    () => boards.map((board) => board.id),
-    [boards]
-  );
+  if (boardsError instanceof Error) {
+    toast.error(`Failed to load boards: ${boardsError.message}`);
+    return (
+      <Blank className="max-w-[353px] mx-auto space-y-4">
+        <div className="text-xl font-semibold text-default-900">Error Loading Boards</div>
+        <div className="text-default-600 text-sm">An error occurred while loading boards. Please try again.</div>
+      </Blank>
+    );
+  }
 
-  const tasksIds = React.useMemo(() => tasks.map((task) => task.id), [tasks]);
-  const [activeBoard, setActiveBoard] = React.useState(null);
-  const handleDragStart = (event) => {
-    if (event.active.data.current?.type === "Column") {
-      setActiveBoard(event.active.data.current.board);
-      return;
-    }
-  };
-  const handleDragEnd = (event) => {
-    const { active, over } = event;
-    if (!over) return;
-
-    const activeBoardId = active.id;
-
-    const overBoardId = over.id;
-
-    if (activeBoardId === overBoardId) return;
-
-    const oldIndex = boardsId.indexOf(activeBoardId);
-
-    const newIndex = boardsId.indexOf(overBoardId);
-
-    if (oldIndex !== newIndex) {
-      let data = {
-        activeBoardId,
-        overBoardId,
-      };
-      var result;
-      startTransition(async () => {
-        try {
-          const payload = {
-            activeBoardId,
-            overBoardId,
-          };
-
-          const response = await swapBoard(payload, session);
-
-          if (response.status === "success") {
-            toast.success("Board updated successfully", {
-              autoClose: 1000,
-            });
-            await revalidateCurrentPath(pathname);
-          }
-          if (response.status === "fail" || response.status === "error") {
-            toast.error(response.message, {
-              autoClose: 1000,
-            });
-          }
-        } catch (error) {
-          console.log(error);
-          toast.error(error.message, {
-            autoClose: 1000,
-          });
-        }
-      });
-    }
-  };
-  const sensors = useSensors(
-    useSensor(PointerSensor, {
-      activationConstraint: {
-        distance: 10,
-      },
-    })
-  );
-  const onDragOver = (event) => {
-    console.log("drag over");
-  };
-  
-  const { data: projectsData, isLoading: projectsLoading, error: projectsError } = useQuery({
-    queryKey: ["projectssg", session],
-    queryFn: () => getProjects(session),
-    enabled: !!session,
-  });
-  if (projectsLoading) return <p>Loading...</p>
-  if (projectsError instanceof Error) return <p>Error: {projectsError.message}</p>
-  console.log(projectsData);
   return (
     <>
       {boards?.length > 0 ? (
         <Card className="overflow-y-auto">
           <CardHeader className="border-none pt-6 mb-6">
             <TaskHeader
-              taskView={taskView}
+            
               taskViewHandler={taskViewHandler}
               openCreateBoard={openCreateBoard}
               session={session}
               projects={projects}
               pathname={pathname}
-              incomingOutgoingView={incomingOutgoingView}
               incomingOutgoingViewHandler={incomingOutgoingViewHandler}
+              filter={filter}
+              setFilter={setFilter}
+              filterHandler={filterHandler}
             />
           </CardHeader>
           <CardContent>
@@ -253,6 +254,7 @@ const TaskBoard = ({
                           showButton={board.name === "To-do"}
                           pathname={pathname}
                           session={session}
+                     
                         >
                           <SortableContext items={tasksIds}>
                             {board?.tasks?.map((task, j) => (
@@ -292,8 +294,6 @@ const TaskBoard = ({
         </Blank>
       )}
 
-   
-
       <AddTask
         open={open2}
         onClose={closeTaskHandler}
@@ -302,9 +302,9 @@ const TaskBoard = ({
         pathname={pathname}
         session={session}
         departmentEmployees={departmentEmployees}
+        boardsRefetch={boardsRefetch}
       />
 
-      {/* update task  modal/sheet */}
       <CreateBoard
         open={open}
         onClose={closeCreateBoard}
@@ -313,7 +313,7 @@ const TaskBoard = ({
         pathname={pathname}
         session={session}
       />
-      {/* update task  modal/sheet */}
+
       <TaskSheet
         open={open3}
         onClose={closeUpdateTaskHandler}

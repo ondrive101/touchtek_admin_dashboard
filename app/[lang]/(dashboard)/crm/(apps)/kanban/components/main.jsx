@@ -2,11 +2,7 @@
 import TaskBoard from "@/components/task-board";
 import { usePathname } from "next/navigation";
 import { useEffect } from "react";
-import {
-  connectSocket,
-  disconnectSocket,
-  subscribeToContactList,
-} from "@/components/chat/chat-config";
+
 const Main = ({
   boards,
   tasks,
@@ -18,20 +14,6 @@ const Main = ({
 }) => {
   const pathname = usePathname();
 
-  useEffect(() => {
-    // connect socket
-    const socket = connectSocket(session);
-
-
-    // get contact list
-    subscribeToContactList((data) => {
-      console.log("Received contacts:", data);
-    });
-
-    return () => {
-      disconnectSocket();
-    };
-  }, []);
 
   return (
     <>

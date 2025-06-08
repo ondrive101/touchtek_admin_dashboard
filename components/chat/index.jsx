@@ -49,28 +49,29 @@ const ChatPage = ({ session }) => {
   const [contacts, setContacts] = useState([]);
   const [chatContacts, setChatContacts] = useState([]);
 
-  useEffect(() => {
-    // connect socket
-    const socket = connectSocket(session);
+  // useEffect(() => {
+  //   // connect socket
+  //   console.log("session", session);
+  //   const socket = connectSocket(session);
 
-    // get contact list
-    subscribeToContactList((data) => {
-      console.log("Received contacts:", data);
-      setContacts(data?.contacts);
-      setChatContacts(data?.chatContacts);
-      setIsLoading(false);
-    });
+  //   // get contact list
+  //   subscribeToContactList((data) => {
+  //     console.log("Received contacts:", data);
+  //     setContacts(data?.contacts);
+  //     setChatContacts(data?.chatContacts);
+  //     setIsLoading(false);
+  //   });
 
-    subscribeToError((err) => {
-      toast.error(err?.message, {
-        autoClose: 1000,
-      });
-    });
+  //   subscribeToError((err) => {
+  //     toast.error(err?.message, {
+  //       autoClose: 1000,
+  //     });
+  //   });
 
-    return () => {
-      disconnectSocket();
-    };
-  }, []);
+  //   return () => {
+  //     disconnectSocket();
+  //   };
+  // }, [session]);
 
   const [showInfo, setShowInfo] = useState(false);
   const [showChatId, setShowChatId] = useState(true);

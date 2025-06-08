@@ -21,6 +21,7 @@ export async function getProjects(session) {
 
     // console.log("Payload action:", payload);
     const response = await api.post("/kanban/main", payload);
+
     return response.data;
   } catch (error) {
     console.error("Error fetching mail setup:", error);

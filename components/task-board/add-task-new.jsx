@@ -80,6 +80,7 @@ const AddTask = ({
   pathname,
   session,
   departmentEmployees,
+  boardsRefetch
 }) => {
   const [isPending, startTransition] = useTransition();
   const [selectedEmployees, setSelectedEmployees] = useState([]);
@@ -145,7 +146,7 @@ const AddTask = ({
               duration: 1000,
             }
           );
-
+          boardsRefetch()
           // Revalidate the path to refresh the data
           await revalidateCurrentPath(pathname);
 

@@ -1,7 +1,7 @@
 "use client";
 
 import { Input } from "@/components/ui/input";
-import { Plus, Search, Settings } from "lucide-react";
+import { Plus, Search, Settings, Calendar } from "lucide-react";
 import PersonalTodo from "./personallTodo";
 import {
   Select,
@@ -13,7 +13,7 @@ import {
 import { Icon } from "@iconify/react";
 import { Button } from "@/components/ui/button";
 
-const TaskHeader = ({ taskViewHandler, openCreateBoard, session, projects, pathname, incomingOutgoingViewHandler }) => {
+const TaskHeader = ({ taskViewHandler, openCreateBoard, session, projects, pathname, incomingOutgoingViewHandler, onDateRangeChange }) => {
   return (
     <div className="flex items-center flex-wrap gap-4">
       <div className="flex-1 flex items-center  gap-4">
@@ -46,23 +46,20 @@ const TaskHeader = ({ taskViewHandler, openCreateBoard, session, projects, pathn
             </SelectContent>
           </Select>
         </div>
-        {/* Group By */}
-        <div className="relative">
-          <Icon
-            icon="heroicons:swatch"
-            className="w-4 h-4 absolute top-1/2 -translate-y-1/2 left-2.5 text-default-600"
-          />
-          <Select>
-            <SelectTrigger className="pl-9 min-w-[160px] whitespace-nowrap">
-              <SelectValue placeholder="Group By: status" />
+        {/* date range filter */}
+        {/* <div className="relative">
+          <Calendar className="w-4 h-4 absolute top-1/2 -translate-y-1/2 left-2.5 text-default-600" />
+          <Select defaultValue="week" onValueChange={onDateRangeChange}>
+            <SelectTrigger className="pl-9 min-w-[120px] whitespace-nowrap py-0">
+              <SelectValue placeholder="Select Date Range" />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="task_1">Inprogress</SelectItem>
-              <SelectItem value="task_2">Complete</SelectItem>
-              <SelectItem value="task_3">Task 3</SelectItem>
+              <SelectItem value="day">Today</SelectItem>
+              <SelectItem value="week">This Week</SelectItem>
+              <SelectItem value="month">This Month</SelectItem>
             </SelectContent>
           </Select>
-        </div>
+        </div> */}
       </div>
       {/* right */}
       <div className="flex-none flex items-center gap-4">

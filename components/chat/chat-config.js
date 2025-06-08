@@ -9,6 +9,8 @@ export const connectSocket = (session) => {
     user: (({ image, ...rest }) => rest)(session.user),
   };
 
+  if (session === null || session === undefined) return;
+
   if (!socket) {
     console.log('creating connection', process.env.CHAT_SERVER_URL)
     socket = io("https://chat.touchtek.net", {
