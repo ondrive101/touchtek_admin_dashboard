@@ -5,6 +5,7 @@ import { generatCode } from "@/lib/utils/required";
 import Department from "@/lib/models/Department";
 import Kanban from "@/lib/models/Kanban";
 import Series from "@/lib/models/Series";
+import Employee from "@/lib/models/Employee";
 import ToDo from "@/lib/models/ToDo";
 import { nanoid } from "nanoid";
 
@@ -148,8 +149,23 @@ export async function POST(request) {
   // --get boards
   if (reqBody.route === "getBoards") {
     try {
+      const { filter } = reqBody.data;
 
-      const boards = await Kanban.find({}).sort({ series: 1 });
+      console.log("filter",filter)
+
+
+      //get employee list
+      const employees = await Employee.find({});
+
+
+
+      //apply board filter
+      let query = {};
+      if(filter.boardFilter !== "all"){
+        query = {name:{$regex:filter.boardFilter}}
+      }
+
+      const boards = await Kanban.find(query).sort({ series: 1 });
       if (!boards) {
         return NextResponse.json(
           { status: "fail", message: "unable to get boards" },
@@ -158,41 +174,10 @@ export async function POST(request) {
       }
 
       const list = boards.map((board) => {
-        //return task only to that for assigned employee if board fetch by admin get all task
-        // if (user.department.name === "admin") {
-        //   return {
-        //     id: board._id,
-        //     series: board.series,
-        //     name: board.name,
-        //     code: board.code,
-        //     color: board.color,
-        //     status: board.status,
-        //     tasks: board.tasks,
-        //     data: board.data,
-        //   };
-        // }
 
-        // if (user.department.name !== "admin") {
-        //   const tasks = board.tasks.filter((task) => {
-        //     return task.assignedEmployees.some((emp) => {
-        //       // return emp.connectionID === user.connectionID;
-        //       return emp.employeeCode === user.employeeCode;
-        //     });
-        //   });
 
-        //   return {
-        //     id: board._id,
-        //     series: board.series,
-        //     name: board.name,
-        //     code: board.code,
-        //     color: board.color,
-        //     status: board.status,
-        //     tasks: tasks,
-        //     data: board.data,
-        //   };
-        // }
-
-          const tasks = board.tasks.filter((task) => {
+        //get task related to only related to user either assigned to user or created by user
+          let tasks = board.tasks.filter((task) => {
             const assignToUser = task.assignedEmployees.some((emp) => {
               return emp.employeeCode === user.employeeCode;
             });
@@ -202,6 +187,24 @@ export async function POST(request) {
 
           // add one more property in task like incoming and outgoing type
           tasks.forEach((task) => {
+
+
+
+            //add employee names
+            const employee = employees.find((emp) => {
+              return emp.employeeCode === task.createdByDepartment.employeeId;
+            });
+
+
+
+            if(employee){
+              task.createdByDepartment.employeeName = employee.name;
+            } else {
+              task.createdByDepartment.employeeName = "Developer";
+            }
+
+
+            //add incoming and outgoing title
             if (task.assignedEmployees.some((emp) => {
               return emp.employeeCode === user.employeeCode;
             })) {
@@ -210,6 +213,16 @@ export async function POST(request) {
               task.type = "outgoing";
             }
           });
+
+
+          //apply io filter
+          if(filter.ioFilter === "incoming"){
+            tasks = tasks.filter((task) => task.type === "incoming");
+          }
+          if(filter.ioFilter === "outgoing"){
+            tasks = tasks.filter((task) => task.type === "outgoing");
+          }
+
 
           return {
             id: board._id,
@@ -409,6 +422,7 @@ export async function POST(request) {
   if (reqBody.route === "createTask") {
     try {
       const { data } = reqBody;
+      console.log("data",data)
 
       // find board by id
       const board = await Kanban.findById(data.boardId);

@@ -775,7 +775,7 @@ export async function createBoard(data, session) {
 //ERROR CODE:123
 //ROUTE: /kanban/main
 //FROM: /kanban
-export async function getBoards(session) {
+export async function getBoards(filter,session) {
   try {
     //remove image field from session
     const sessionNew = {
@@ -784,6 +784,7 @@ export async function getBoards(session) {
 
     const payload = {
       route: "getBoards",
+      data:{filter},
       session: sessionNew,
     };
 

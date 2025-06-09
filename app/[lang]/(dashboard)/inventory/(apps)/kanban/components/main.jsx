@@ -1,10 +1,9 @@
 "use client";
 import TaskBoard from "@/components/task-board";
 import { usePathname } from "next/navigation";
-import { useEffect } from "react";
+
 
 const Main = ({
-  boards,
   tasks,
   subTasks,
   comments,
@@ -14,10 +13,10 @@ const Main = ({
 }) => {
   const pathname = usePathname();
 
+
   return (
     <>
       <TaskBoard
-        boards={boards}
         tasks={tasks}
         subTasks={subTasks}
         comments={comments}

@@ -13,7 +13,36 @@ import {
 import { Icon } from "@iconify/react";
 import { Button } from "@/components/ui/button";
 
-const TaskHeader = ({ taskViewHandler, openCreateBoard, session, projects, pathname, incomingOutgoingViewHandler, onDateRangeChange }) => {
+const TaskHeader = ({
+  taskViewHandler,
+  openCreateBoard,
+  session,
+  projects,
+  pathname,
+  filter,
+  setFilter,
+}) => {
+  const handleInputChange = (name, value, type) => {
+    if (type === "select-one") {
+      const selectedValue = value;
+
+      if (name === "ioFilter") {
+        setFilter({
+          ...filter,
+          ioFilter: selectedValue,
+        });
+      }
+      if (name === "boardFilter") {
+        setFilter({
+          ...filter,
+          boardFilter: selectedValue,
+        });
+      }
+
+    }
+
+  };
+
   return (
     <div className="flex items-center flex-wrap gap-4">
       <div className="flex-1 flex items-center  gap-4">
@@ -35,7 +64,13 @@ const TaskHeader = ({ taskViewHandler, openCreateBoard, session, projects, pathn
             icon="heroicons:swatch"
             className="w-4 h-4 absolute top-1/2 -translate-y-1/2 left-2.5 text-default-600"
           />
-          <Select onValueChange={incomingOutgoingViewHandler}>
+          <Select
+            onValueChange={(data) =>
+              handleInputChange("ioFilter", data, "select-one")
+            }
+            id="ioFilter"
+            name="ioFilter"
+          >
             <SelectTrigger className="pl-9 min-w-[120px] whitespace-nowrap py-0">
               <SelectValue placeholder="All Task" />
             </SelectTrigger>
@@ -46,20 +81,30 @@ const TaskHeader = ({ taskViewHandler, openCreateBoard, session, projects, pathn
             </SelectContent>
           </Select>
         </div>
-        {/* date range filter */}
-        {/* <div className="relative">
-          <Calendar className="w-4 h-4 absolute top-1/2 -translate-y-1/2 left-2.5 text-default-600" />
-          <Select defaultValue="week" onValueChange={onDateRangeChange}>
+        {/* filter board */}
+        <div className="relative">
+          <Icon
+            icon="heroicons:swatch"
+            className="w-4 h-4 absolute top-1/2 -translate-y-1/2 left-2.5 text-default-600"
+          />
+          <Select
+            onValueChange={(data) =>
+              handleInputChange("boardFilter", data, "select-one")
+            }
+            id="boardFilter"
+            name="boardFilter"
+          >
             <SelectTrigger className="pl-9 min-w-[120px] whitespace-nowrap py-0">
-              <SelectValue placeholder="Select Date Range" />
+              <SelectValue placeholder="All Board" />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="day">Today</SelectItem>
-              <SelectItem value="week">This Week</SelectItem>
-              <SelectItem value="month">This Month</SelectItem>
+              <SelectItem value="all">All Board</SelectItem>
+              <SelectItem value="To-do">To-do</SelectItem>
+              <SelectItem value="In-Progress">In-Progress</SelectItem>
+              <SelectItem value="Completed">Completed</SelectItem>
             </SelectContent>
           </Select>
-        </div> */}
+        </div>
       </div>
       {/* right */}
       <div className="flex-none flex items-center gap-4">
@@ -81,7 +126,11 @@ const TaskHeader = ({ taskViewHandler, openCreateBoard, session, projects, pathn
         <Button onClick={openCreateBoard}>
           <Plus className="w-4 h-4 ltr:mr-1 rtl:ml-1" /> Create Board
         </Button>
-        <PersonalTodo session={session} projects={projects} pathname={pathname}/>
+        <PersonalTodo
+          session={session}
+          projects={projects}
+          pathname={pathname}
+        />
       </div>
     </div>
   );

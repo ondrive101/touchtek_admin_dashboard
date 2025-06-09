@@ -15,14 +15,14 @@ const Kanban = async () => {
 
   return (
     <>
-      <div className="flex flex-wrap mb-7">
+      {/* <div className="flex flex-wrap mb-7">
         <div className="text-xl font-medium text-default-900 flex-1">
           Tasks
         </div>
         <div className="flex-none">
           <KanbanBreadCrumbs />
         </div>
-      </div>
+      </div> */}
       <Main
         tasks={[]}
         subTasks={[]}

@@ -9,23 +9,21 @@ import { getServerSession } from "next-auth";
 const Kanban = async () => {
   const session = await getServerSession(authOptions);
   const projects = await getProjects(session);
-  const boards = await getBoards(session);
   const departmentEmployees = await getDepartmentEmployees(session);
 
 
 
   return (
     <>
-      <div className="flex flex-wrap mb-7">
+      {/* <div className="flex flex-wrap mb-7">
         <div className="text-xl font-medium text-default-900 flex-1">
           Tasks
         </div>
         <div className="flex-none">
           <KanbanBreadCrumbs />
         </div>
-      </div>
+      </div> */}
       <Main
-        boards={boards?.data}
         tasks={[]}
         subTasks={[]}
         comments={[]}

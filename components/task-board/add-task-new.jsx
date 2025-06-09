@@ -119,7 +119,7 @@ const AddTask = ({
           assignedTo: multipleAssignees
             ? selectedEmployees
             : selectedEmployees.slice(0, 1),
-          dueDate: format(new Date(data.dueDate), "yyyy-MM-dd HH:mm:ss") || null,
+          dueDate: null,
           assignedEmployees: selectedEmployees.map((id) => {
             const emp = departmentEmployees?.find((e) => e.connectionID === id);
             return {
@@ -335,7 +335,7 @@ const AddTask = ({
               </div>
 
               {/* Schedule Section */}
-              <div className="pt-2">
+              {/* <div className="pt-2">
                 <div className="flex items-center gap-2 mb-4 pb-2 border-b">
                   <CalendarDays className="h-5 w-5 text-primary" />
                   <h3 className="text-md font-medium text-gray-700">
@@ -344,7 +344,7 @@ const AddTask = ({
                 </div>
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                  {/* Due Date */}
+             
                   <div>
                     <Label className="text-default-600 mb-1.5 font-medium">
                       Due Date
@@ -365,7 +365,7 @@ const AddTask = ({
                     />
                   </div>
 
-                  {/* Priority */}
+             
                   <div>
                     <Label className="text-default-600 mb-1.5 font-medium">
                       Priority
@@ -416,7 +416,7 @@ const AddTask = ({
                     />
                   </div>
                 </div>
-              </div>
+              </div> */}
 
               {/* Assignment Section */}
               <div className="pt-2">

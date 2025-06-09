@@ -94,6 +94,9 @@ import { SortableContext, useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 
 const Task = ({ task, onUpdateTask, boards, pathname, session }) => {
+
+  console.log("task", task)
+  console.log("session", session)
   const [open, setOpen] = React.useState(false);
   const [taskDetailOpen, setTaskDetailOpen] = React.useState(false);
   const [comments, setComments] = React.useState(task?.data?.comments || []);
@@ -1242,6 +1245,19 @@ const Task = ({ task, onUpdateTask, boards, pathname, session }) => {
                 ))}
               </AvatarGroup>
             )}
+ 
+                <div
+                  className="flex items-center gap-1 text-xs text-default-600"
+                  onClick={(e) => e.stopPropagation()}
+                >
+                  <Icon
+                    icon="heroicons:user-group"
+                    className="w-3.5 h-3.5 text-default-500"
+                  />
+                  {task?.createdByDepartment?.employeeName}
+                
+                </div>
+           
           </div>
         </CardContent>
         <CardFooter className="p-0 mt-2">
@@ -1253,29 +1269,16 @@ const Task = ({ task, onUpdateTask, boards, pathname, session }) => {
                   {getBoardNameById(boardId)}
                 </div>
               )}
-              {assignedEmployees?.length > 0 && (
-                <div
-                  className="flex items-center gap-1 text-xs text-default-600"
-                  onClick={(e) => e.stopPropagation()}
-                >
-                  <Icon
-                    icon="heroicons:user-group"
-                    className="w-3.5 h-3.5 text-default-500"
-                  />
-                  {assignedEmployees.length}{" "}
-                  {assignedEmployees.length === 1 ? "assignee" : "assignees"}
-                
-                </div>
-              )}
-              {dueDate && (
+           
+       
                 <div
                   className="flex items-center gap-1 text-xs text-default-600"
                   onClick={(e) => e.stopPropagation()}
                 >
                   <Calendar className="w-3.5 h-3.5 text-default-500" />
-                  {new Date(dueDate).toLocaleDateString()}
+                  {dueDate ? new Date(dueDate).toLocaleDateString() : "----"}
                 </div>
-              )}
+              
               {createdAt && (
                 <div className="flex items-center gap-1 text-xs text-default-600">
                   <Icon
@@ -1295,19 +1298,13 @@ const Task = ({ task, onUpdateTask, boards, pathname, session }) => {
                 </div>
               )}
             </div>
-            {session?.user?.department === "admin" && (
-
-              <Button
-                variant="destructive"
-                size="sm"
-                className="h-7 px-2 text-xs"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  setOpen(true);
-                }}
-              >
-                Delete
-              </Button>
+            {session?.user?.id === task.createdByDepartment.employeeId && (
+               <Button size="icon" variant="ghost" className="group" color="destructive" onClick={(e) => {
+                    e.stopPropagation();
+                    setOpen(true);
+                  }}>
+                  <Icon icon="heroicons:trash" className="h-5 w-5 " />
+                </Button>
             )}
           </div>
         </CardFooter>

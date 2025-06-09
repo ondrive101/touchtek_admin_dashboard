@@ -53,8 +53,7 @@ const TaskBoard = ({
   const [incomingOutgoingView, setIncomingOutgoingView] = useState("all");
   const [filter, setFilter] = useState({
     ioFilter:"all",
-    dateFilter:""
-    
+    boardFilter:"all"
   });
   const [open, setOpen] = useState(false);
   const [open2, setOpen2] = useState(false);
@@ -66,8 +65,8 @@ const TaskBoard = ({
   const [selectedBoardForTask, setSelectedBoardForTask] = React.useState(null);
 
   const { data: boardsData, isLoading: boardsLoading, error: boardsError,refetch: boardsRefetch } = useQuery({
-    queryKey: ["boardssg", session],
-    queryFn: () => getBoards(session),
+    queryKey: ["boards-Query", session],
+    queryFn: () => getBoards(filter,session),
     enabled: !!session,
   });
 
@@ -78,6 +77,13 @@ const TaskBoard = ({
       setBoards([]);
     }
   }, [boardsData]);
+
+
+  
+  useEffect(() => {
+    boardsRefetch();
+    
+  }, [filter]);
 
   const boardsId = useMemo(
     () => boards.map((board) => board.id),
@@ -140,15 +146,6 @@ const TaskBoard = ({
     setTaskView(value);
   };
 
-  const incomingOutgoingViewHandler = (value) => {
-    console.log(value);
-    setIncomingOutgoingView(value);
-  };
-
-  const filterHandler = (value) => {
-    console.log(value);
-   
-  };
 
   const openCreateBoard = () => {
     setSelectedBoardId(null);
@@ -226,10 +223,8 @@ const TaskBoard = ({
               session={session}
               projects={projects}
               pathname={pathname}
-              incomingOutgoingViewHandler={incomingOutgoingViewHandler}
               filter={filter}
               setFilter={setFilter}
-              filterHandler={filterHandler}
             />
           </CardHeader>
           <CardContent>
