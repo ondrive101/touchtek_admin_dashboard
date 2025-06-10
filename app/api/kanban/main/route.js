@@ -372,6 +372,59 @@ export async function POST(request) {
     }
   }
 
+    // --swap task
+    if (reqBody.route === "swapTask") {
+      try {
+        const { activeTaskId, activeBoardId, overBoardId } = reqBody.data;
+
+  
+        const activeBoard = await Kanban.findById(activeBoardId);
+        const overBoard = await Kanban.findById(overBoardId);
+  
+        if (!activeBoard || !overBoard ) {
+          return NextResponse.json(
+            { status: "fail", message: "Board not found" },
+            { status: StatusCodes.BAD_REQUEST }
+          );
+        }
+
+        const task = activeBoard.tasks.find((task) => task.taskId === activeTaskId);
+        if (!task) {
+          return NextResponse.json(
+            { status: "fail", message: "Task not found" },
+            { status: StatusCodes.BAD_REQUEST }
+          );
+        }
+
+
+        if (overBoard) {
+          overBoard.tasks.push(task);
+          //update task board id
+          task.boardId = overBoard._id.toString();
+          overBoard.markModified("tasks");
+          await overBoard.save();
+        }
+
+        // Remove task from current board
+        activeBoard.tasks = activeBoard.tasks.filter((t) => t.taskId !== task.taskId);
+        activeBoard.markModified("tasks");
+        await activeBoard.save();
+
+        return NextResponse.json({
+          status: "success",
+          message: "return successfully",
+        });
+      } catch (e) {
+        return NextResponse.json(
+          {
+            status: "fail",
+            message: e.message || "An error occurred...",
+          },
+          { status: StatusCodes.BAD_REQUEST }
+        );
+      }
+    }
+
   // --get department employees
   if (reqBody.route === "getDepartmentEmployees") {
     try {

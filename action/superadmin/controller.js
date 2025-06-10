@@ -909,6 +909,38 @@ export async function swapBoard(data, session) {
 }
 
 
+export async function swapTask(data, session) {
+  try {
+    //remove image field from session
+    const sessionNew = {
+      user: (({ image, ...rest }) => rest)(session.user),
+    };
+
+    const payload = {
+      route: "swapTask",
+      data,
+      session: sessionNew,
+    };
+
+    console.log("Payload action:", payload);
+    const response = await api.post("/kanban/main", payload);
+
+    return response.data;
+  } catch (error) {
+    console.error("Error swapping task:", error);
+    return {
+      status: "fail",
+      success: false,
+      message:
+        error.response.data.message ||
+        error.message ||
+        error.response.data.error ||
+        "Something went wrong!",
+    };
+  }
+}
+
+
 //ERROR CODE:127
 //ROUTE: /kanban/main
 //FROM: /kanban

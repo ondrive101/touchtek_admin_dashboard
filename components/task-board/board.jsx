@@ -1,5 +1,18 @@
 "use client";
-import React, { useState, useTransition } from "react";
+import { SortableContext, useSortable } from "@dnd-kit/sortable";
+import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
+import {
+  Card,
+  CardContent,
+  CardFooter,
+  CardHeader,
+} from "@/components/ui/card";
+import { CSS } from "@dnd-kit/utilities";
+import { useMemo, useState } from "react";
+import TaskCard from "./task";
+import DeleteConfirmationDialog from "@/components/delete-confirmation-dialog";
+
 import { toast } from "react-hot-toast";
 
 import {
@@ -9,28 +22,20 @@ import {
   DropdownMenuLabel,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import {
-  Card,
-  CardContent,
-  CardFooter,
-  CardHeader,
-} from "@/components/ui/card";
 import { MoreHorizontal, Plus, Trash2, UserPlus, Loader2 } from "lucide-react";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { Button } from "@/components/ui/button";
-import { cn } from "@/lib/utils";
 import { Icon } from "@iconify/react";
 
-import DeleteConfirmationDialog from "@/components/delete-confirmation-dialog";
-
 // dnd
-import { SortableContext, useSortable } from "@dnd-kit/sortable";
-import { CSS } from "@dnd-kit/utilities";
-import Task from "./task";
-import { deleteBoard, revalidateCurrentPath } from "@/action/superadmin/controller";
+
+import {
+  deleteBoard,
+  revalidateCurrentPath,
+} from "@/action/superadmin/controller";
 
 const taskBoard = ({
   board,
+  tasks,
   children,
   onEdit,
   taskHandler,
@@ -38,14 +43,16 @@ const taskBoard = ({
   showButton,
   pathname,
   session,
-  boardsRefetch
+  onUpdateTask,
+  boards,
 }) => {
   const [open, setOpen] = useState(false);
 
+  const tasksIds = useMemo(() => {
+    return tasks?.map((task) => task.taskId);
+  }, [tasks]);
 
-
-  
-//called when click on delete board button in dropdown
+  //called when click on delete board button in dropdown
   async function onAction(id) {
     try {
       const payload = {
@@ -89,6 +96,7 @@ const taskBoard = ({
     },
     disabled: isTaskOpen,
   });
+
   const style = {
     transition,
     transform: CSS.Transform.toString(transform),
@@ -104,7 +112,6 @@ const taskBoard = ({
       <Card
         ref={setNodeRef}
         style={style}
-        {...attributes}
         className={cn(
           "max-w-[277px] border-t-4 rounded-md  flex-none w-full  shadow-lg bg-default-100 dark:bg-default-50 ",
           {
@@ -116,8 +123,9 @@ const taskBoard = ({
         )}
       >
         <CardHeader
-          {...listeners}
           className="flex-row items-center mb-0 justify-between border-b border-default-200 rounded-sm py-2.5 space-y-0 px-3"
+          {...attributes}
+          {...listeners}
         >
           <div className="flex items-center">
             <Button
@@ -160,7 +168,20 @@ const taskBoard = ({
           {/* all tasks */}
           <div className="h-[calc(100vh-300px)]">
             <ScrollArea className="h-full">
-              <div className="space-y-3 p-3">{children}</div>
+              <div className="space-y-3 p-3">
+                <SortableContext items={tasksIds}>
+                  {tasks.map((task) => (
+                    <TaskCard
+                      key={task.id}
+                      task={task}
+                      onUpdateTask={onUpdateTask}
+                      boards={boards}
+                      pathname={pathname}
+                      session={session}
+                    />
+                  ))}
+                </SortableContext>
+              </div>
             </ScrollArea>
           </div>
         </CardContent>

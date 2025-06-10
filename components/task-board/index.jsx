@@ -9,13 +9,14 @@ import Task from "./task";
 import CreateBoard from "./create-borad";
 import AddTask from "./add-task-new";
 import Blank from "@/components/blank";
+import { createPortal } from "react-dom";
 import { Button } from "@/components/ui/button";
 import LayoutLoader from "@/components/layout-loader";
 import TaskSheet from "./task-sheet";
 import TaskTable from "./task-list/task-table";
 import TaskList from "./task-list";
 import { toast } from "react-hot-toast";
-import { useQuery } from '@tanstack/react-query';
+import { useQuery } from "@tanstack/react-query";
 import {
   DndContext,
   DragEndEvent,
@@ -32,6 +33,7 @@ import {
   revalidateCurrentPath,
   swapBoard,
   getBoards,
+  swapTask,
   getDepartmentEmployees,
 } from "@/action/superadmin/controller";
 import { getProjects } from "@/action/task/controller";
@@ -52,8 +54,8 @@ const TaskBoard = ({
   const [taskView, setTaskView] = useState("kanban");
   const [incomingOutgoingView, setIncomingOutgoingView] = useState("all");
   const [filter, setFilter] = useState({
-    ioFilter:"all",
-    boardFilter:"all"
+    ioFilter: "all",
+    boardFilter: "all",
   });
   const [open, setOpen] = useState(false);
   const [open2, setOpen2] = useState(false);
@@ -64,9 +66,14 @@ const TaskBoard = ({
   const [selectedTask, setSelectedTask] = React.useState(null);
   const [selectedBoardForTask, setSelectedBoardForTask] = React.useState(null);
 
-  const { data: boardsData, isLoading: boardsLoading, error: boardsError,refetch: boardsRefetch } = useQuery({
+  const {
+    data: boardsData,
+    isLoading: boardsLoading,
+    error: boardsError,
+    refetch: boardsRefetch,
+  } = useQuery({
     queryKey: ["boards-Query", session],
-    queryFn: () => getBoards(filter,session),
+    queryFn: () => getBoards(filter, session),
     enabled: !!session,
   });
 
@@ -78,24 +85,18 @@ const TaskBoard = ({
     }
   }, [boardsData]);
 
-
-  
   useEffect(() => {
     boardsRefetch();
-    
   }, [filter]);
 
-  const boardsId = useMemo(
-    () => boards.map((board) => board.id),
-    [boards]
-  );
+  const boardsId = useMemo(() => boards.map((board) => board.id), [boards]);
 
   const tasksIds = useMemo(() => tasks.map((task) => task.id), [tasks]);
   const [activeBoard, setActiveBoard] = React.useState(null);
   const [activeTask, setActiveTask] = React.useState(null);
 
   const handleDragStart = (event) => {
-    console.log("in handledragstart",event.active.data.current)
+   
     if (event.active.data.current?.type === "Column") {
       setActiveBoard(event.active.data.current.board);
     }
@@ -103,45 +104,76 @@ const TaskBoard = ({
     if (event.active.data.current?.type === "Task") {
       setActiveTask(event.active.data.current.task);
       return;
-  }
+    }
   };
 
   const handleDragEnd = (event) => {
-    const { active, over } = event;
-    if (!over) return;
+    if (event.active.data.current?.type === "Column") {
+      const { active, over } = event;
+      if (!over) return;
 
-    const activeBoardId = active.id;
-    const overBoardId = over.id;
+      const activeBoardId = active.id;
+      const overBoardId = over.id;
 
-    if (activeBoardId === overBoardId) return;
+      if (activeBoardId === overBoardId) return;
 
+      const oldIndex = boardsId.indexOf(activeBoardId);
+      const newIndex = boardsId.indexOf(overBoardId);
 
-    const isActiveAColumn = active.data.current?.type === "Column";
-    if (!isActiveAColumn) return;
+      if (oldIndex !== newIndex) {
+        startTransition(async () => {
+          try {
+            const payload = { activeBoardId, overBoardId };
+            const response = await swapBoard(payload, session);
 
-    console.log("DRAG END");
-
-    const oldIndex = boardsId.indexOf(activeBoardId);
-    const newIndex = boardsId.indexOf(overBoardId);
-
-    if (oldIndex !== newIndex) {
-      startTransition(async () => {
-        try {
-          const payload = { activeBoardId, overBoardId };
-          const response = await swapBoard(payload, session);
-
-          if (response.status === "success") {
-            toast.success("Board updated successfully", { autoClose: 1000 });
-            await boardsRefetch();
+            if (response.status === "success") {
+              toast.success("Board updated successfully", { autoClose: 1000 });
+              await boardsRefetch();
+            }
+            if (response.status === "fail" || response.status === "error") {
+              toast.error(response.message, { autoClose: 1000 });
+            }
+          } catch (error) {
+            console.log(error);
+            toast.error(error.message, { autoClose: 1000 });
           }
-          if (response.status === "fail" || response.status === "error") {
-            toast.error(response.message, { autoClose: 1000 });
+        });
+      }
+    }
+    if (event.active.data.current?.type === "Task") {
+      const { active, over } = event;
+      if (!over) return;
+
+      
+      const activeTaskId = active.id;
+      const activeBoardId = event.active.data.current.task.boardId;
+      const overBoardId = over.id;
+
+      if (activeBoardId === overBoardId) return;
+
+      const oldIndex = boardsId.indexOf(activeBoardId);
+      const newIndex = boardsId.indexOf(overBoardId);
+
+
+      if (oldIndex !== newIndex) {
+        startTransition(async () => {
+          try {
+            const payload = { activeTaskId, activeBoardId, overBoardId };
+            const response = await swapTask(payload, session);
+
+            if (response.status === "success") {
+              toast.success("Task updated successfully", { autoClose: 1000 });
+              await boardsRefetch();
+            }
+            if (response.status === "fail" || response.status === "error") {
+              toast.error(response.message, { autoClose: 1000 });
+            }
+          } catch (error) {
+            console.log(error);
+            toast.error(error.message, { autoClose: 1000 });
           }
-        } catch (error) {
-          console.log(error);
-          toast.error(error.message, { autoClose: 1000 });
-        }
-      });
+        });
+      }
     }
   };
 
@@ -158,7 +190,6 @@ const TaskBoard = ({
   const taskViewHandler = (value) => {
     setTaskView(value);
   };
-
 
   const openCreateBoard = () => {
     setSelectedBoardId(null);
@@ -209,17 +240,19 @@ const TaskBoard = ({
 
   // Render loading or error states after all hooks
   if (boardsLoading) {
-    return (
-      <LayoutLoader />
-    );
+    return <LayoutLoader />;
   }
 
   if (boardsError instanceof Error) {
     toast.error(`Failed to load boards: ${boardsError.message}`);
     return (
       <Blank className="max-w-[353px] mx-auto space-y-4">
-        <div className="text-xl font-semibold text-default-900">Error Loading Boards</div>
-        <div className="text-default-600 text-sm">An error occurred while loading boards. Please try again.</div>
+        <div className="text-xl font-semibold text-default-900">
+          Error Loading Boards
+        </div>
+        <div className="text-default-600 text-sm">
+          An error occurred while loading boards. Please try again.
+        </div>
       </Blank>
     );
   }
@@ -230,7 +263,6 @@ const TaskBoard = ({
         <Card className="overflow-y-auto">
           <CardHeader className="border-none pt-6 mb-6">
             <TaskHeader
-            
               taskViewHandler={taskViewHandler}
               openCreateBoard={openCreateBoard}
               session={session}
@@ -241,50 +273,63 @@ const TaskBoard = ({
             />
           </CardHeader>
           <CardContent>
-         
-              <DndContext
-                sensors={sensors}
-                onDragStart={handleDragStart}
-                onDragEnd={handleDragEnd}
-                collisionDetection={closestCorners}
-                onDragOver={onDragOver}
-              >
-                <div className="overflow-x-auto">
-                  <div className="flex flex-nowrap gap-6">
-                    <SortableContext items={boardsId}>
-                      {boards?.map((board, i) => (
-                        <Board
-                          key={`board-id-${board?.id}`}
-                          board={board}
-                          onEdit={openEdit}
-                          taskHandler={handleTaskOpener}
-                          isTaskOpen={open2}
-                          showButton={board.name === "To-do"}
-                          pathname={pathname}
-                          session={session}
-                     
-                        >
-                          <SortableContext items={tasksIds}>
-                            {board?.tasks?.map((task, j) => (
-                              <Task
-                                key={`task-key-${j}`}
-                                task={task}
-                                onUpdateTask={updateTaskHandler}
-                                boards={boards}
-                                pathname={pathname}
-                                session={session}
-                              />
-                            ))}
-                          </SortableContext>
-                        </Board>
-                      ))}
-                    </SortableContext>
-                  </div>
+            <DndContext
+              sensors={sensors}
+              onDragStart={handleDragStart}
+              onDragEnd={handleDragEnd}
+              collisionDetection={closestCorners}
+              onDragOver={onDragOver}
+            >
+              <div className="overflow-x-auto">
+                <div className="flex flex-nowrap gap-6">
+                  <SortableContext items={boardsId}>
+                    {boards?.map((board) => (
+                      <Board
+                        key={board?.id}
+                        board={board}
+                        tasks={board?.tasks}
+                        onEdit={openEdit}
+                        taskHandler={handleTaskOpener}
+                        isTaskOpen={open2}
+                        showButton={board.name === "To-do"}
+                        pathname={pathname}
+                        session={session}
+                        onUpdateTask={updateTaskHandler}
+                        boards={boards}
+                      />
+                    ))}
+                  </SortableContext>
                 </div>
-              </DndContext>
-            
-
- 
+              </div>
+              {createPortal(
+                <DragOverlay>
+                  {activeBoard && (
+                    <Board
+                      board={activeBoard}
+                      tasks={activeBoard?.tasks}
+                      onEdit={openEdit}
+                      taskHandler={handleTaskOpener}
+                      isTaskOpen={open2}
+                      showButton={activeBoard?.name === "To-do"}
+                      pathname={pathname}
+                      session={session}
+                      onUpdateTask={updateTaskHandler}
+                      boards={boards}
+                    />
+                  )}
+                  {activeTask && (
+                    <Task
+                      task={activeTask}
+                      onUpdateTask={updateTaskHandler}
+                      boards={boards}
+                      pathname={pathname}
+                      session={session}
+                    />
+                  )}
+                </DragOverlay>,
+                document.body
+              )}
+            </DndContext>
           </CardContent>
         </Card>
       ) : (
