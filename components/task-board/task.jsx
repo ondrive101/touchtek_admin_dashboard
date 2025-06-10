@@ -1124,6 +1124,7 @@ const Task = ({ task, onUpdateTask, boards, pathname, session }) => {
         ref={setNodeRef}
         style={style}
         {...attributes}
+        {...listeners}
         className={cn(
           "shadow  border-default-200  p-3 cursor-pointer group relative",
           {

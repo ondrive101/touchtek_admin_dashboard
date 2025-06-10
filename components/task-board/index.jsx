@@ -92,11 +92,18 @@ const TaskBoard = ({
 
   const tasksIds = useMemo(() => tasks.map((task) => task.id), [tasks]);
   const [activeBoard, setActiveBoard] = React.useState(null);
+  const [activeTask, setActiveTask] = React.useState(null);
 
   const handleDragStart = (event) => {
+    console.log("in handledragstart",event.active.data.current)
     if (event.active.data.current?.type === "Column") {
       setActiveBoard(event.active.data.current.board);
     }
+
+    if (event.active.data.current?.type === "Task") {
+      setActiveTask(event.active.data.current.task);
+      return;
+  }
   };
 
   const handleDragEnd = (event) => {
@@ -107,6 +114,12 @@ const TaskBoard = ({
     const overBoardId = over.id;
 
     if (activeBoardId === overBoardId) return;
+
+
+    const isActiveAColumn = active.data.current?.type === "Column";
+    if (!isActiveAColumn) return;
+
+    console.log("DRAG END");
 
     const oldIndex = boardsId.indexOf(activeBoardId);
     const newIndex = boardsId.indexOf(overBoardId);
@@ -119,7 +132,7 @@ const TaskBoard = ({
 
           if (response.status === "success") {
             toast.success("Board updated successfully", { autoClose: 1000 });
-            await revalidateCurrentPath(pathname);
+            await boardsRefetch();
           }
           if (response.status === "fail" || response.status === "error") {
             toast.error(response.message, { autoClose: 1000 });
@@ -228,7 +241,7 @@ const TaskBoard = ({
             />
           </CardHeader>
           <CardContent>
-            {taskView === "kanban" && (
+         
               <DndContext
                 sensors={sensors}
                 onDragStart={handleDragStart}
@@ -269,9 +282,9 @@ const TaskBoard = ({
                   </div>
                 </div>
               </DndContext>
-            )}
+            
 
-            {taskView === "list" && boards.map((board, i) => <></>)}
+ 
           </CardContent>
         </Card>
       ) : (
