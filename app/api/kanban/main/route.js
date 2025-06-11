@@ -9,7 +9,6 @@ import Employee from "@/lib/models/Employee";
 import ToDo from "@/lib/models/ToDo";
 import { nanoid } from "nanoid";
 
-
 // Session validation function
 const validateSession = async (session) => {
   console.log("Validating session...");
@@ -151,18 +150,15 @@ export async function POST(request) {
     try {
       const { filter } = reqBody.data;
 
-      console.log("filter",filter)
-
+      console.log("filter", filter);
 
       //get employee list
       const employees = await Employee.find({});
 
-
-
       //apply board filter
       let query = {};
-      if(filter.boardFilter !== "all"){
-        query = {name:{$regex:filter.boardFilter}}
+      if (filter.boardFilter !== "all") {
+        query = { name: { $regex: filter.boardFilter } };
       }
 
       const boards = await Kanban.find(query).sort({ series: 1 });
@@ -174,69 +170,60 @@ export async function POST(request) {
       }
 
       const list = boards.map((board) => {
-
-
         //get task related to only related to user either assigned to user or created by user
-          let tasks = board.tasks.filter((task) => {
-            const assignToUser = task.assignedEmployees.some((emp) => {
-              return emp.employeeCode === user.employeeCode;
-            });
-            const createdByUser = task.createdByDepartment.employeeId === user.employeeCode;
-            return assignToUser || createdByUser;
+        let tasks = board.tasks.filter((task) => {
+          const assignToUser = task.assignedEmployees.some((emp) => {
+            return emp.employeeCode === user.employeeCode;
+          });
+          const createdByUser =
+            task.createdByDepartment.employeeId === user.employeeCode;
+          return assignToUser || createdByUser;
+        });
+
+        // add one more property in task like incoming and outgoing type
+        tasks.forEach((task) => {
+          //add employee names
+          const employee = employees.find((emp) => {
+            return emp.employeeCode === task.createdByDepartment.employeeId;
           });
 
-          // add one more property in task like incoming and outgoing type
-          tasks.forEach((task) => {
+          if (employee) {
+            task.createdByDepartment.employeeName = employee.name;
+          } else {
+            task.createdByDepartment.employeeName = "Developer";
+          }
 
-
-
-            //add employee names
-            const employee = employees.find((emp) => {
-              return emp.employeeCode === task.createdByDepartment.employeeId;
-            });
-
-
-
-            if(employee){
-              task.createdByDepartment.employeeName = employee.name;
-            } else {
-              task.createdByDepartment.employeeName = "Developer";
-            }
-
-
-            //add incoming and outgoing title
-            if (task.assignedEmployees.some((emp) => {
+          //add incoming and outgoing title
+          if (
+            task.assignedEmployees.some((emp) => {
               return emp.employeeCode === user.employeeCode;
-            })) {
-              task.type = "incoming";
-            } else {
-              task.type = "outgoing";
-            }
-          });
-
-
-          //apply io filter
-          if(filter.ioFilter === "incoming"){
-            tasks = tasks.filter((task) => task.type === "incoming");
+            })
+          ) {
+            task.type = "incoming";
+          } else {
+            task.type = "outgoing";
           }
-          if(filter.ioFilter === "outgoing"){
-            tasks = tasks.filter((task) => task.type === "outgoing");
-          }
+        });
 
+        //apply io filter
+        if (filter.ioFilter === "incoming") {
+          tasks = tasks.filter((task) => task.type === "incoming");
+        }
+        if (filter.ioFilter === "outgoing") {
+          tasks = tasks.filter((task) => task.type === "outgoing");
+        }
 
-          return {
-            id: board._id,
-            series: board.series,
-            name: board.name,
-            code: board.code,
-            color: board.color,
-            status: board.status,
-            tasks: tasks,
-            data: board.data,
-          };
-
+        return {
+          id: board._id,
+          series: board.series,
+          name: board.name,
+          code: board.code,
+          color: board.color,
+          status: board.status,
+          tasks: tasks,
+          data: board.data,
+        };
       });
-
 
       return NextResponse.json({
         status: "success",
@@ -372,58 +359,154 @@ export async function POST(request) {
     }
   }
 
-    // --swap task
-    if (reqBody.route === "swapTask") {
-      try {
-        const { activeTaskId, activeBoardId, overBoardId } = reqBody.data;
+  // --swap task
+  if (reqBody.route === "swapTask") {
+    try {
+      const { activeTaskId, activeBoardId, overBoardId, overBoardName } =
+        reqBody.data;
 
-  
-        const activeBoard = await Kanban.findById(activeBoardId);
-        const overBoard = await Kanban.findById(overBoardId);
-  
-        if (!activeBoard || !overBoard ) {
-          return NextResponse.json(
-            { status: "fail", message: "Board not found" },
-            { status: StatusCodes.BAD_REQUEST }
-          );
-        }
+      const activeBoard = await Kanban.findById(activeBoardId);
+      const overBoard = await Kanban.findById(overBoardId);
 
-        const task = activeBoard.tasks.find((task) => task.taskId === activeTaskId);
-        if (!task) {
-          return NextResponse.json(
-            { status: "fail", message: "Task not found" },
-            { status: StatusCodes.BAD_REQUEST }
-          );
-        }
-
-
-        if (overBoard) {
-          overBoard.tasks.push(task);
-          //update task board id
-          task.boardId = overBoard._id.toString();
-          overBoard.markModified("tasks");
-          await overBoard.save();
-        }
-
-        // Remove task from current board
-        activeBoard.tasks = activeBoard.tasks.filter((t) => t.taskId !== task.taskId);
-        activeBoard.markModified("tasks");
-        await activeBoard.save();
-
-        return NextResponse.json({
-          status: "success",
-          message: "return successfully",
-        });
-      } catch (e) {
+      if (!activeBoard || !overBoard) {
         return NextResponse.json(
-          {
-            status: "fail",
-            message: e.message || "An error occurred...",
-          },
+          { status: "fail", message: "Board not found" },
           { status: StatusCodes.BAD_REQUEST }
         );
       }
+
+      const task = activeBoard.tasks.find(
+        (task) => task.taskId === activeTaskId
+      );
+      if (!task) {
+        return NextResponse.json(
+          { status: "fail", message: "Task not found" },
+          { status: StatusCodes.BAD_REQUEST }
+        );
+      }
+
+      if (overBoard) {
+        //update task board id
+        task.boardId = overBoard._id.toString();
+        if (overBoardName === "In-Progress") {
+          // Update task status
+          task.status = "in-progress";
+
+          // Build accepted timeline entry
+          const acceptedEntry = {
+            action: "accepted",
+            time: new Date().toISOString(),
+            by: {
+              name: sessionValidation.user.name,
+              employeeCode: sessionValidation.user.employeeCode,
+              connectionID: sessionValidation.user.connectionID,
+              departmentId: sessionValidation.user.department.code,
+              departmentName: sessionValidation.user.department.name,
+            },
+          };
+
+          // Check if accepted timeline exists
+          const acceptedIndex = task.data.timeline.findIndex(
+            (t) => t.action === "accepted"
+          );
+          if (acceptedIndex === -1) {
+            task.data.timeline.push(acceptedEntry);
+          } else {
+            task.data.timeline[acceptedIndex] = {
+              ...task.data.timeline[acceptedIndex],
+              time: acceptedEntry.time, // update only the time
+            };
+          }
+        }
+
+        if (overBoardName === "Completed") {
+          // Update task status
+          task.status = "completed";
+
+          // Build completed timeline entry
+          const completedEntry = {
+            action: "completed",
+            time: new Date().toISOString(),
+            by: {
+              name: sessionValidation.user.name,
+              employeeCode: sessionValidation.user.employeeCode,
+              connectionID: sessionValidation.user.connectionID,
+              departmentId: sessionValidation.user.department.code,
+              departmentName: sessionValidation.user.department.name,
+            },
+          };
+
+          // Check if accepted timeline exists
+          const completedIndex = task.data.timeline.findIndex(
+            (t) => t.action === "completed"
+          );
+          if (completedIndex === -1) {
+            task.data.timeline.push(completedEntry);
+          } else {
+            task.data.timeline[completedIndex] = {
+              ...task.data.timeline[completedIndex],
+              time: completedEntry.time, // update only the time
+            };
+          }
+        }
+
+        if (overBoardName === "To-do") {
+          // Update task status
+          task.status = "pending";
+
+          // Build completed timeline entry
+          const completedEntry = {
+            action: "pending",
+            time: new Date().toISOString(),
+            by: {
+              name: sessionValidation.user.name,
+              employeeCode: sessionValidation.user.employeeCode,
+              connectionID: sessionValidation.user.connectionID,
+              departmentId: sessionValidation.user.department.code,
+              departmentName: sessionValidation.user.department.name,
+            },
+          };
+
+          // Check if accepted timeline exists
+          const completedIndex = task.data.timeline.findIndex(
+            (t) => t.action === "pending"
+          );
+          if (completedIndex === -1) {
+            task.data.timeline.push(completedEntry);
+          } else {
+            task.data.timeline[completedIndex] = {
+              ...task.data.timeline[completedIndex],
+              time: completedEntry.time, // update only the time
+            };
+          }
+        }
+
+        overBoard.tasks.push(task);
+        overBoard.markModified("tasks");
+        await overBoard.save();
+      }
+
+      // Remove task from current board
+      activeBoard.tasks = activeBoard.tasks.filter(
+        (t) => t.taskId !== task.taskId
+      );
+      activeBoard.markModified("tasks");
+      await activeBoard.save();
+
+      return NextResponse.json({
+        status: "success",
+        message: "return successfully",
+      });
+    } catch (e) {
+      return NextResponse.json(
+        {
+          status: "fail",
+          message: e.message || "An error occurred...",
+        },
+        { status: StatusCodes.BAD_REQUEST }
+      );
     }
+  }
 
   // --get department employees
   if (reqBody.route === "getDepartmentEmployees") {
@@ -475,7 +558,7 @@ export async function POST(request) {
   if (reqBody.route === "createTask") {
     try {
       const { data } = reqBody;
-      console.log("data",data)
+      console.log("data", data);
 
       // find board by id
       const board = await Kanban.findById(data.boardId);
@@ -564,8 +647,10 @@ export async function POST(request) {
       }
 
       if (data.type === "delete") {
-        console.log("delete",data)
-        board.tasks = board.tasks.filter((task) => task.taskId !== data.task.taskId);
+        console.log("delete", data);
+        board.tasks = board.tasks.filter(
+          (task) => task.taskId !== data.task.taskId
+        );
         await board.save();
       }
 
@@ -905,16 +990,34 @@ export async function POST(request) {
     }
   }
 
-
-   // --create project or update project todo
-   if (reqBody.route === "createUpdateTodo") {
-
+  // --create project or update project todo
+  if (reqBody.route === "createUpdateTodo") {
     try {
       if (reqBody.data.type === "create") {
-        const { title, description,tags,dueDate,isStarred,priority,projectId,sharedWith,status  } = reqBody.data;
+        const {
+          title,
+          description,
+          tags,
+          dueDate,
+          isStarred,
+          priority,
+          projectId,
+          sharedWith,
+          status,
+        } = reqBody.data;
 
         // Validate required fields
-        if (!title || !description || !tags || !dueDate || !isStarred || !priority || !projectId || !sharedWith || !status) {
+        if (
+          !title ||
+          !description ||
+          !tags ||
+          !dueDate ||
+          !isStarred ||
+          !priority ||
+          !projectId ||
+          !sharedWith ||
+          !status
+        ) {
           return NextResponse.json(
             { status: "fail", message: "Missing required fields" },
             { status: StatusCodes.BAD_REQUEST }
@@ -925,7 +1028,7 @@ export async function POST(request) {
         const project = await ToDo.findById(projectId);
 
         const obj = {
-          id:code,
+          id: code,
           title,
           description,
           priority,
@@ -936,7 +1039,7 @@ export async function POST(request) {
           tags,
           sharedWith,
           projectId,
-          createdByEmployee:sessionValidation.user.employeeCode,
+          createdByEmployee: sessionValidation.user.employeeCode,
           updatedAt: new Date(),
         };
 
@@ -962,16 +1065,15 @@ export async function POST(request) {
           );
         }
 
-        if(reqBody.data.data.type === "status"){
+        if (reqBody.data.data.type === "status") {
           todo.status = reqBody.data.data.status;
           todo.updatedAt = new Date();
         }
 
-        if(reqBody.data.data.type === "starred"){
+        if (reqBody.data.data.type === "starred") {
           todo.isStarred = reqBody.data.data.isStarred;
           todo.updatedAt = new Date();
         }
-
 
         project.updatedAt = new Date();
         project.markModified("tasks");
@@ -995,7 +1097,7 @@ export async function POST(request) {
   // --delete todo
   if (reqBody.route === "deleteTodo") {
     try {
-      const {id,projectId} = reqBody.data;
+      const { id, projectId } = reqBody.data;
 
       // Step 1: Validate required fields
       if (!id || !projectId) {
@@ -1016,7 +1118,7 @@ export async function POST(request) {
 
       // Step 3: delete project
       project.tasks = project.tasks.filter((task) => task.id !== id);
-     
+
       project.markModified("tasks");
       await project.save();
 

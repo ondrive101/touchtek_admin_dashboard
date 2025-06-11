@@ -1,5 +1,6 @@
 "use client";
 import { SortableContext, useSortable } from "@dnd-kit/sortable";
+import { useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import {
@@ -45,12 +46,18 @@ const taskBoard = ({
   session,
   onUpdateTask,
   boards,
+  handleRefetchBoards,
 }) => {
   const [open, setOpen] = useState(false);
 
   const tasksIds = useMemo(() => {
     return tasks?.map((task) => task.taskId);
   }, [tasks]);
+
+
+  useEffect(() => {
+    handleRefetchBoards();
+  }, [handleRefetchBoards]);
 
   //called when click on delete board button in dropdown
   async function onAction(id) {
@@ -113,7 +120,7 @@ const taskBoard = ({
         ref={setNodeRef}
         style={style}
         className={cn(
-          "max-w-[277px] border-t-4 rounded-md  flex-none w-full  shadow-lg bg-default-100 dark:bg-default-50 ",
+          "max-w-[320px] border-t-4 rounded-md  flex-none w-full  shadow-lg bg-default-100 dark:bg-default-50 ",
           {
             "border-primary": status === "primary",
             "border-warning": status === "warning",
@@ -178,6 +185,7 @@ const taskBoard = ({
                       boards={boards}
                       pathname={pathname}
                       session={session}
+                      handleRefetchBoards={handleRefetchBoards}
                     />
                   ))}
                 </SortableContext>

@@ -144,10 +144,32 @@ const TaskBoard = ({
       const { active, over } = event;
       if (!over) return;
 
-      
+      const task = event.active.data.current.task;
       const activeTaskId = active.id;
-      const activeBoardId = event.active.data.current.task.boardId;
+      const activeBoardId = task.boardId;
       const overBoardId = over.id;
+
+
+      //get boards
+      const activeBoard = boards.find((board) => board.id === activeBoardId);
+      const overBoard = boards.find((board) => board.id === overBoardId);
+
+      console.log("activeBoard", activeBoard);
+      console.log("overBoard", overBoard);
+
+
+
+      // if moving from To-do to In-Progress board apply this condition
+      if (activeBoard?.name === "To-do" && overBoard?.name === "In-Progress" || activeBoard?.name === "To-do" && overBoard?.name === "Completed") {
+        if (task?.dueDate === null) {
+          toast.error("Task cannot be moved! Please add due date", {
+            autoClose: 1000,
+          });
+          return;
+        }
+      }
+
+
 
       if (activeBoardId === overBoardId) return;
 
@@ -158,7 +180,7 @@ const TaskBoard = ({
       if (oldIndex !== newIndex) {
         startTransition(async () => {
           try {
-            const payload = { activeTaskId, activeBoardId, overBoardId };
+            const payload = { activeTaskId, activeBoardId, overBoardId, overBoardName: overBoard?.name };
             const response = await swapTask(payload, session);
 
             if (response.status === "success") {
@@ -238,6 +260,14 @@ const TaskBoard = ({
     setOpen3(false);
   };
 
+  const handleRefetchBoards = async()=> {
+
+    console.log('calling refetch')
+
+
+    await boardsRefetch();
+  }
+
   // Render loading or error states after all hooks
   if (boardsLoading) {
     return <LayoutLoader />;
@@ -296,6 +326,8 @@ const TaskBoard = ({
                         session={session}
                         onUpdateTask={updateTaskHandler}
                         boards={boards}
+                        handleRefetchBoards={handleRefetchBoards}
+                        
                       />
                     ))}
                   </SortableContext>
@@ -315,6 +347,7 @@ const TaskBoard = ({
                       session={session}
                       onUpdateTask={updateTaskHandler}
                       boards={boards}
+                      handleRefetchBoards={handleRefetchBoards}
                     />
                   )}
                   {activeTask && (
@@ -324,6 +357,7 @@ const TaskBoard = ({
                       boards={boards}
                       pathname={pathname}
                       session={session}
+                      handleRefetchBoards={handleRefetchBoards}
                     />
                   )}
                 </DragOverlay>,
