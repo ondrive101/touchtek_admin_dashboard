@@ -93,6 +93,33 @@ const AddItem = ({ session }) => {
           subCategory: selectedValue,
         });
       }
+
+      if (name === "type") {
+        setFormData({
+          ...formData,
+          type: selectedValue,
+        });
+      }
+      if (name === "chargerType") {
+        setFormData({
+          ...formData,
+          chargerType: selectedValue,
+        });
+      }
+      if (name === "cableType") {
+        setFormData({
+          ...formData,
+          cableType: selectedValue,
+        });
+      }
+      if (name === "lithiumType") {
+        setFormData({
+          ...formData,
+          lithiumType: selectedValue,
+        });
+      }
+
+      
     }
 
     if (type === "file") {
@@ -285,49 +312,75 @@ const AddItem = ({ session }) => {
                               </SelectTrigger>
                               <SelectContent className="z-[1000]">
                                 <SelectItem value="Main">Main</SelectItem>
-                                <SelectItem value="Processed">
+                                {/* <SelectItem value="Processed">
                                   Processed
-                                </SelectItem>
+                                </SelectItem> */}
                               </SelectContent>
                             </Select>
                           </div>
                           <div>
                             <Label className="mb-2">Product Sub Category</Label>
 
-                            <Select
-                              onValueChange={(data) =>
-                                handleInputChange(
-                                  "subCategory",
-                                  data,
-                                  "select-one"
-                                )
-                              }
-                              id="subCategory"
-                              name="subCategory"
-                            >
-                              <SelectTrigger variant="flat">
-                                <SelectValue placeholder="Select Sub Category" />
-                              </SelectTrigger>
-                              <SelectContent className="z-[1000]">
-                                <SelectItem value="TWS">TWS</SelectItem>
-                                <SelectItem value="Chargers">
-                                  Chargers
-                                </SelectItem>
-                                <SelectItem value="Data Cables">
-                                  Data Cables
-                                </SelectItem>
-                                <SelectItem value="Earphones">
-                                  Earphones
-                                </SelectItem>
-                                <SelectItem value="OTG">OTG</SelectItem>
-                                <SelectItem value="Power Banks">
-                                  Power Banks
-                                </SelectItem>
-                                <SelectItem value="Speakers">
-                                  Speakers
-                                </SelectItem>
-                              </SelectContent>
-                            </Select>
+                            {formData?.category === "Accessories" ? (
+                              <Select
+                                onValueChange={(data) =>
+                                  handleInputChange(
+                                    "subCategory",
+                                    data,
+                                    "select-one"
+                                  )
+                                }
+                                id="subCategory"
+                                name="subCategory"
+                              >
+                                <SelectTrigger variant="flat">
+                                  <SelectValue placeholder="Select Sub Category" />
+                                </SelectTrigger>
+                                <SelectContent className="z-[1000]">
+                                  <SelectItem value="TWS">TWS</SelectItem>
+                                  <SelectItem value="Chargers">
+                                    Chargers
+                                  </SelectItem>
+                                  <SelectItem value="Data Cables">
+                                    Data Cables
+                                  </SelectItem>
+                                  <SelectItem value="Earphones">
+                                    Earphones
+                                  </SelectItem>
+                                  <SelectItem value="OTG">OTG</SelectItem>
+                                  <SelectItem value="Power Banks">
+                                    Power Banks
+                                  </SelectItem>
+                                  <SelectItem value="Speakers">
+                                    Speakers
+                                  </SelectItem>
+                                </SelectContent>
+                              </Select>
+                            ) : (
+                              <Select
+                                onValueChange={(data) =>
+                                  handleInputChange(
+                                    "subCategory",
+                                    data,
+                                    "select-one"
+                                  )
+                                }
+                                id="subCategory"
+                                name="subCategory"
+                              >
+                                <SelectTrigger variant="flat">
+                                  <SelectValue placeholder="Select Sub Category" />
+                                </SelectTrigger>
+                                <SelectContent className="z-[1000]">
+                                  <SelectItem value="Polymer">
+                                    POLYMER
+                                  </SelectItem>
+                                  <SelectItem value="Lithium">
+                                    LITHIUM
+                                  </SelectItem>
+                                </SelectContent>
+                              </Select>
+                            )}
                           </div>
 
                           {formData?.subCategory === "Chargers" && (
@@ -362,39 +415,70 @@ const AddItem = ({ session }) => {
                             </div>
                           )}
 
+                          {formData?.subCategory === "Lithium" && (
+                            <div>
+                              <Label className="mb-2">Lithium Type</Label>
+                              <Select
+                                onValueChange={(data) =>
+                                  handleInputChange(
+                                    "lithiumType",
+                                    data,
+                                    "select-one"
+                                  )
+                                }
+                                id="lithiumType"
+                                name="lithiumType"
+                              >
+                                <SelectTrigger
+                                  variant="flat"
+                                  className="rounded-lg"
+                                >
+                                  <SelectValue placeholder="Select Category" />
+                                </SelectTrigger>
+                                <SelectContent className="z-[1000]">
+                                  <SelectItem value="diamond">
+                                    DIAMOND
+                                  </SelectItem>
+                                  <SelectItem value="premium">
+                                    PREMIUM
+                                  </SelectItem>
+                                </SelectContent>
+                              </Select>
+                            </div>
+                          )}
+
                           {formData?.subCategory === "Chargers" &&
-                            formData?.chargerType ===
-                              "with-cable" && (
-                                <div>
-                                  <Label className="mb-2">Cable Type</Label>
-                                  <Select
-                                    onValueChange={(data) =>
-                                      handleInputChange(
-                                        "cableType",
-                                        data,
-                                        "select-one"
-                                      )
-                                    }
-                                    id="cableType"
-                                    name="cableType"
+                            formData?.chargerType === "with-cable" && (
+                              <div>
+                                <Label className="mb-2">Cable Type</Label>
+                                <Select
+                                  onValueChange={(data) =>
+                                    handleInputChange(
+                                      "cableType",
+                                      data,
+                                      "select-one"
+                                    )
+                                  }
+                                  id="cableType"
+                                  name="cableType"
+                                >
+                                  <SelectTrigger
+                                    variant="flat"
+                                    className="rounded-lg"
                                   >
-                                    <SelectTrigger
-                                      variant="flat"
-                                      className="rounded-lg"
-                                    >
-                                      <SelectValue placeholder="Select Category" />
-                                    </SelectTrigger>
-                                    <SelectContent className="z-[1000]">
-                                      <SelectItem value="C">C</SelectItem>
-                                      <SelectItem value="V8">V8</SelectItem>
-                                      <SelectItem value="Lightning">
-                                        Lightning
-                                      </SelectItem>
-                                      <SelectItem value="3in1">3in1</SelectItem>
-                                    </SelectContent>
-                                  </Select>
-                                </div>
-                              )}
+                                    <SelectValue placeholder="Select Category" />
+                                  </SelectTrigger>
+                                  <SelectContent className="z-[1000]">
+                                    <SelectItem value="C">C</SelectItem>
+                                    <SelectItem value="V8">V8</SelectItem>
+                                    <SelectItem value="Lightning">
+                                      Lightning
+                                    </SelectItem>
+                                    <SelectItem value="3in1">3in1</SelectItem>
+                                  </SelectContent>
+                                </Select>
+                              </div>
+                            )}
 
                           <div>
                             <Label className="mb-2">

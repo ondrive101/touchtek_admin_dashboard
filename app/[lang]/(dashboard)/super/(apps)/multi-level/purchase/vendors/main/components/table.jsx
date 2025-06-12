@@ -260,8 +260,7 @@ export function BasicDataTable({ list, session }) {
           }
           className="max-w-sm min-w-[200px] h-10"
         />
-        <AddSupplier session={session} />
-        <AddSupplierBulk session={session} />
+
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button variant="outline">

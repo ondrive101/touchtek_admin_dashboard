@@ -33,7 +33,7 @@ import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Icon } from "@iconify/react";
 
-export function BasicDataTable({ list, session }) {
+export function BasicDataTable({ list=[], session }) {
   const [sorting, setSorting] = React.useState([]);
   const [columnFilters, setColumnFilters] = React.useState([]);
   const [columnVisibility, setColumnVisibility] = React.useState({});
@@ -275,8 +275,6 @@ export function BasicDataTable({ list, session }) {
           }
           className="max-w-sm min-w-[200px] h-10"
         />
-        <AddEmployee session={session} />
-        <AddEmployeeBulk session={session} />
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button variant="outline">

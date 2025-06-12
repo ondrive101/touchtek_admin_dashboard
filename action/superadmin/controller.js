@@ -10,27 +10,35 @@ export async function revalidateCurrentPath(path) {
 //ROUTE: /superadmin/controller/image
 //FROM: /multi-level/inventory/stock/add-item
 export async function createNewSku_Inventory(formData, session) {
-    try {
-        const payload = new FormData();
-        for (const [key, value] of formData.entries()) {
-          payload.append(key, value);
-        }
-        payload.append("route", "createNewSku");
-        payload.append("folder", "inventory");
-        payload.append("session", JSON.stringify(session));
-      
-        console.log("Test response:", payload);
-        const response = await api.post("/superadmin/controller/image", payload, {
-          headers: { "Content-Type": "multipart/form-data" },
-        });
-    
-    //   const response = await createNewSku_Inventory(formData,session);
-      revalidatePath("/multi-level/inventory/stock/main");
-      return response.data;
-    } catch (error) {
-      console.error("Error creating new SKU:", error);
-      return { status: "fail", success: false, message: error.message || error.response.data.message || error.response.data.error || "Something went wrong! CODE:100" };
+  try {
+    const payload = new FormData();
+    for (const [key, value] of formData.entries()) {
+      payload.append(key, value);
     }
+    payload.append("route", "createNewSku");
+    payload.append("folder", "inventory");
+    payload.append("session", JSON.stringify(session));
+
+    console.log("Test response:", payload);
+    const response = await api.post("/superadmin/controller/image", payload, {
+      headers: { "Content-Type": "multipart/form-data" },
+    });
+
+    //   const response = await createNewSku_Inventory(formData,session);
+    revalidatePath("/multi-level/inventory/stock/main");
+    return response.data;
+  } catch (error) {
+    console.error("Error creating new SKU:", error);
+    return {
+      status: "fail",
+      success: false,
+      message:
+        error.response?.data?.message ||
+        error.message ||
+        error.response?.data?.error ||
+        "Something went wrong! CODE:100",
+    };
+  }
 }
 
 //ERROR CODE:101
@@ -40,54 +48,70 @@ export async function getProductList_Inventory(session) {
   try {
     //remove image field from session
     const sessionNew = {
-      user: (({ image, ...rest }) => rest)(session.user)
+      user: (({ image, ...rest }) => rest)(session.user),
     };
-    
+
     const payload = {
       route: "getProductList",
-      session: sessionNew
+      session: sessionNew,
     };
-    
-      console.log("Payload action:", payload);
-      const response = await api.post("/superadmin/controller/main", payload);
-      revalidatePath("/multi-level/inventory/stock");
+
+    console.log("Payload action:", payload);
+    const response = await api.post("/superadmin/controller/main", payload);
+    revalidatePath("/multi-level/inventory/stock");
     return response.data;
   } catch (error) {
     console.error("Error creating new SKU:", error);
-    return { status: "fail", success: false, message: error.message || error.response.data.message || error.response.data.error || "Something went wrong! CODE:101" };
+    return {
+      status: "fail",
+      success: false,
+      message:
+        error.response?.data?.message ||
+        error.message ||
+        error.response?.data?.error ||
+        "Something went wrong! CODE:101",
+    };
   }
 }
 
 //ERROR CODE:102
 //ROUTE: /superadmin/controller/main
 //FROM: /multi-level/inventory/stock
-export async function deleteProduct_Inventory(id,session) {
+export async function deleteProduct_Inventory(id, session) {
   try {
     //remove image field from session
     const sessionNew = {
-      user: (({ image, ...rest }) => rest)(session.user)
+      user: (({ image, ...rest }) => rest)(session.user),
     };
-    
+
     const payload = {
       route: "deleteProduct",
       id,
-      session: sessionNew
+      session: sessionNew,
     };
-    
-      console.log("Payload action:", payload);
-      const response = await api.post("/superadmin/controller/main", payload);
-      revalidatePath("/inventory/stock");
+
+    console.log("Payload action:", payload);
+    const response = await api.post("/superadmin/controller/main", payload);
+    revalidatePath("/inventory/stock");
     return response.data;
   } catch (error) {
     console.error("Error deleting product:", error);
-    return { status: "fail", success: false, message: error.message || error.response.data.message || error.response.data.error || "Something went wrong! CODE:102" };
+    return {
+      status: "fail",
+      success: false,
+      message:
+        error.response?.data?.message ||
+        error.message ||
+        error.response?.data?.error ||
+        "Something went wrong! CODE:102",
+    };
   }
 }
 
 //ERROR CODE:103
 //ROUTE: /superadmin/controller/main
 //FROM: /employee
-export async function createEmployee(formData,session) {
+export async function createEmployee(formData, session) {
   try {
     const payload = new FormData();
     for (const [key, value] of formData.entries()) {
@@ -96,19 +120,26 @@ export async function createEmployee(formData,session) {
     payload.append("route", "createEmployee");
     payload.append("folder", "employee");
     payload.append("session", JSON.stringify(session));
-  
+
     console.log("Payload action", payload);
     const response = await api.post("/superadmin/controller/image", payload, {
       headers: { "Content-Type": "multipart/form-data" },
     });
-    
+
     return response.data;
   } catch (error) {
     console.error("Error creating employee:", error);
-    return { status: "fail", success: false, message: error.response.data.message || error.message || error.response.data.error || "Something went wrong! CODE:103" };
+    return {
+      status: "fail",
+      success: false,
+      message:
+        error.response?.data?.message ||
+        error.message ||
+        error.response?.data?.error ||
+        "Something went wrong! CODE:103",
+    };
   }
 }
-
 
 //ERROR CODE:104
 //ROUTE: /superadmin/controller/main
@@ -117,78 +148,100 @@ export async function getEmployeeList(session) {
   try {
     //remove image field from session
     const sessionNew = {
-      user: (({ image, ...rest }) => rest)(session.user)
+      user: (({ image, ...rest }) => rest)(session.user),
     };
-    
+
     const payload = {
       route: "getEmployeeList",
-      session: sessionNew
+      session: sessionNew,
     };
-    
-      // console.log("Payload action:", payload);
-      const response = await api.post("/superadmin/controller/main", payload);
-      revalidatePath("/employee");
+
+    // console.log("Payload action:", payload);
+    const response = await api.post("/superadmin/controller/main", payload);
+    revalidatePath("/employee");
     return response.data;
   } catch (error) {
     console.error("Error getting employee list:", error);
-    return { status: "fail", success: false, message: error.response.data.message || error.message || error.response.data.error || "Something went wrong! CODE:104" };
+    return {
+      status: "fail",
+      success: false,
+      message:
+        error.response?.data?.message ||
+        error.message ||
+        error.response?.data?.error ||
+        "Something went wrong! CODE:104",
+    };
   }
 }
-
 
 //ERROR CODE:102
 //ROUTE: /superadmin/controller/main
 //FROM: /multi-level/inventory/stock
-export async function deleteEmployee(id,session) {
+export async function deleteEmployee(id, session) {
   try {
     //remove image field from session
     const sessionNew = {
-      user: (({ image, ...rest }) => rest)(session.user)
+      user: (({ image, ...rest }) => rest)(session.user),
     };
-    
+
     const payload = {
       route: "deleteEmployee",
       id,
-      session: sessionNew
+      session: sessionNew,
     };
-    
-      console.log("Payload action:", payload);
-      const response = await api.post("/superadmin/controller/main", payload);
-      revalidatePath("/employee");
+
+    console.log("Payload action:", payload);
+    const response = await api.post("/superadmin/controller/main", payload);
+    revalidatePath("/employee");
     return response.data;
   } catch (error) {
     console.error("Error deleting employee:", error);
-    return { status: "fail", success: false, message: error.message || error.response.data.message || error.response.data.error || "Something went wrong! CODE:102" };
+    return {
+      status: "fail",
+      success: false,
+      message:
+        error.response?.data?.message ||
+        error.message ||
+        error.response?.data?.error ||
+        "Something went wrong! CODE:102",
+    };
   }
 }
 
 //ERROR CODE:105
 //ROUTE: /superadmin/controller/main
 //FROM: /employee
-export async function addBulkEmployee(data,session) {
+export async function addBulkEmployee(data, session) {
   try {
     //remove image field from session
     const sessionNew = {
-      user: (({ image, ...rest }) => rest)(session.user)
+      user: (({ image, ...rest }) => rest)(session.user),
     };
-    
+
     const payload = {
       route: "addBulkEmployee",
       data,
       deletePrevious: true,
-      session: sessionNew
+      session: sessionNew,
     };
-    
-      console.log("Payload action:", payload);
-      const response = await api.post("/superadmin/controller/main", payload);
-      revalidatePath("/employee");
+
+    console.log("Payload action:", payload);
+    const response = await api.post("/superadmin/controller/main", payload);
+    revalidatePath("/employee");
     return response.data;
   } catch (error) {
     console.error("Error adding bulk employee:", error);
-    return { status: "fail", success: false, message: error.response.data.message || error.message || error.response.data.error || "Something went wrong! CODE:105" };
+    return {
+      status: "fail",
+      success: false,
+      message:
+        error.response?.data?.message ||
+        error.message ||
+        error.response?.data?.error ||
+        "Something went wrong! CODE:105",
+    };
   }
 }
-
 
 //ERROR CODE:106
 //ROUTE: /superadmin/controller/image
@@ -202,19 +255,26 @@ export async function createNewCustomer_Sales(formData, session) {
     payload.append("route", "createNewCustomer");
     payload.append("folder", "sales/customers");
     payload.append("session", JSON.stringify(session));
-  
+
     console.log("Payload action:", payload);
     const response = await api.post("/superadmin/controller/image", payload, {
       headers: { "Content-Type": "multipart/form-data" },
     });
-    
+
     return response.data;
   } catch (error) {
     console.error("Error creating new customer:", error);
-    return { status: "fail", success: false, message: error.response.data.message || error.message || error.response.data.error || "Something went wrong! CODE:106" };
+    return {
+      status: "fail",
+      success: false,
+      message:
+        error.response?.data?.message ||
+        error.message ||
+        error.response?.data?.error ||
+        "Something went wrong! CODE:106",
+    };
   }
 }
-
 
 //ERROR CODE:107
 //ROUTE: /superadmin/controller/main
@@ -223,106 +283,134 @@ export async function getCustomerList_Sales(session) {
   try {
     //remove image field from session
     const sessionNew = {
-      user: (({ image, ...rest }) => rest)(session.user)
+      user: (({ image, ...rest }) => rest)(session.user),
     };
-    
+
     const payload = {
       route: "getCustomerList",
-      session: sessionNew
+      session: sessionNew,
     };
-    
-      console.log("Payload action:", payload);
-      const response = await api.post("/superadmin/controller/main", payload);
-      revalidatePath("/multi-level/sales/customers/main");
+
+    console.log("Payload action:", payload);
+    const response = await api.post("/superadmin/controller/main", payload);
+    revalidatePath("/multi-level/sales/customers/main");
     return response.data;
   } catch (error) {
     console.error("Error fetching list:", error);
-    return { status: "fail", success: false, message: error.response.data.message || error.message || error.response.data.error || "Something went wrong! CODE:107" };
+    return {
+      status: "fail",
+      success: false,
+      message:
+        error.response?.data?.message ||
+        error.message ||
+        error.response?.data?.error ||
+        "Something went wrong! CODE:107",
+    };
   }
 }
-
 
 //ERROR CODE:108
 //ROUTE: /superadmin/controller/main
 //FROM: /multi-level/sales/customers
-export async function deleteCustomer(id,session) {
+export async function deleteCustomer(id, session) {
   try {
     //remove image field from session
     const sessionNew = {
-      user: (({ image, ...rest }) => rest)(session.user)
+      user: (({ image, ...rest }) => rest)(session.user),
     };
-    
+
     const payload = {
       route: "deleteCustomer",
       id,
-      session: sessionNew
+      session: sessionNew,
     };
-    
-      console.log("Payload action:", payload);
-      const response = await api.post("/superadmin/controller/main", payload);
-      revalidatePath("/multi-level/sales/customers/main");
+
+    console.log("Payload action:", payload);
+    const response = await api.post("/superadmin/controller/main", payload);
+    revalidatePath("/multi-level/sales/customers/main");
     return response.data;
   } catch (error) {
     console.error("Error deleting customer:", error);
-    return { status: "fail", success: false, message: error.response.data.message || error.message || error.response.data.error || "Something went wrong! CODE:108" };
+    return {
+      status: "fail",
+      success: false,
+      message:
+        error.response?.data?.message ||
+        error.message ||
+        error.response?.data?.error ||
+        "Something went wrong! CODE:108",
+    };
   }
 }
-
 
 //ERROR CODE:109
 //ROUTE: /superadmin/controller/main
 //FROM: /multi-level/sales/customers
-export async function addBulkCustomers(data,session) {
+export async function addBulkCustomers(data, session) {
   try {
     //remove image field from session
     const sessionNew = {
-      user: (({ image, ...rest }) => rest)(session.user)
+      user: (({ image, ...rest }) => rest)(session.user),
     };
-    
+
     const payload = {
       route: "addBulkCustomers",
       data,
       deletePrevious: true,
-      session: sessionNew
+      session: sessionNew,
     };
-    
-      console.log("Payload action:", payload);
-      const response = await api.post("/superadmin/controller/main", payload);
-      revalidatePath("/multi-level/sales/customers");
+
+    console.log("Payload action:", payload);
+    const response = await api.post("/superadmin/controller/main", payload);
+    revalidatePath("/multi-level/sales/customers");
     return response.data;
   } catch (error) {
     console.error("Error adding bulk customers:", error);
-    return { status: "fail", success: false, message: error.response.data.message || error.message || error.response.data.error || "Something went wrong! CODE:105" };
+    return {
+      status: "fail",
+      success: false,
+      message:
+        error.response?.data?.message ||
+        error.message ||
+        error.response?.data?.error ||
+        "Something went wrong! CODE:105",
+    };
   }
 }
-
 
 //ERROR CODE:110
 //ROUTE: /superadmin/controller/main
 //FROM: /users
-export async function createDepartment(data,session) {
+export async function createDepartment(data, session) {
   try {
     //remove image field from session
     const sessionNew = {
-      user: (({ image, ...rest }) => rest)(session.user)
+      user: (({ image, ...rest }) => rest)(session.user),
     };
-    
+
     const payload = {
       route: "createDepartment",
       data,
-      session: sessionNew
+      session: sessionNew,
     };
-    
-      console.log("Payload action:", payload);
-      const response = await api.post("/superadmin/controller/main", payload);
-      revalidatePath("/users");
+
+    console.log("Payload action:", payload);
+    const response = await api.post("/superadmin/controller/main", payload);
+    revalidatePath("/users");
     return response.data;
   } catch (error) {
     console.error("Error creating department:", error);
-    return { status: "fail", success: false, message: error.response.data.message || error.message || error.response.data.error || "Something went wrong! CODE:110" };
+    return {
+      status: "fail",
+      success: false,
+      message:
+        error.response?.data?.message ||
+        error.message ||
+        error.response?.data?.error ||
+        "Something went wrong! CODE:110",
+    };
   }
 }
-
 
 //ERROR CODE:111
 //ROUTE: /superadmin/controller/main
@@ -331,21 +419,29 @@ export async function getDepartmentList(session) {
   try {
     //remove image field from session
     const sessionNew = {
-      user: (({ image, ...rest }) => rest)(session.user)
+      user: (({ image, ...rest }) => rest)(session.user),
     };
-    
+
     const payload = {
       route: "getDepartmentList",
-      session: sessionNew
+      session: sessionNew,
     };
-    
-      // console.log("Payload action:", payload);
-      const response = await api.post("/superadmin/controller/main", payload);
-      revalidatePath("/users");
+
+    // console.log("Payload action:", payload);
+    const response = await api.post("/superadmin/controller/main", payload);
+    revalidatePath("/users");
     return response.data;
   } catch (error) {
     console.error("Error fetching list:", error);
-    return { status: "fail", success: false, message: error.response.data.message || error.message || error.response.data.error || "Something went wrong! CODE:111" };
+    return {
+      status: "fail",
+      success: false,
+      message:
+        error.response.data.message ||
+        error.message ||
+        error.response.data.error ||
+        "Something went wrong! CODE:111",
+    };
   }
 }
 
@@ -356,25 +452,32 @@ export async function getDepartmentById(id, session) {
   try {
     //remove image field from session
     const sessionNew = {
-      user: (({ image, ...rest }) => rest)(session.user)
+      user: (({ image, ...rest }) => rest)(session.user),
     };
-    
+
     const payload = {
       route: "getDepartmentById",
       id,
-      session: sessionNew
+      session: sessionNew,
     };
-    
-      // console.log("Payload action:", payload);
-      const response = await api.post("/superadmin/controller/main", payload);
-      revalidatePath("/users");
+
+    // console.log("Payload action:", payload);
+    const response = await api.post("/superadmin/controller/main", payload);
+    revalidatePath("/users");
     return response.data;
   } catch (error) {
     console.error("Error fetching list:", error);
-    return { status: "fail", success: false, message: error.response.data.message || error.message || error.response.data.error || "Something went wrong! CODE:112" };
+    return {
+      status: "fail",
+      success: false,
+      message:
+        error.response?.data?.message ||
+        error.message ||
+        error.response?.data?.error ||
+        "Something went wrong! CODE:112",
+    };
   }
 }
-
 
 //ERROR CODE:113
 //ROUTE: /superadmin/controller/main
@@ -402,15 +505,13 @@ export async function attachEmployee(data, session) {
       status: "fail",
       success: false,
       message:
-        error.response.data.message ||
+        error.response?.data?.message ||
         error.message ||
-        error.response.data.error ||
+        error.response?.data?.error ||
         "Something went wrong! CODE:113",
     };
   }
 }
-
-
 
 //ERROR CODE:114
 //ROUTE: /superadmin/controller/main
@@ -438,14 +539,13 @@ export async function detachEmployee(data, session) {
       status: "fail",
       success: false,
       message:
-        error.response.data.message ||
+        error.response?.data?.message ||
         error.message ||
-        error.response.data.error ||
+        error.response?.data?.error ||
         "Something went wrong! CODE:113",
     };
   }
 }
-
 
 //ERROR CODE:115
 //ROUTE: /superadmin/controller/main
@@ -473,14 +573,13 @@ export async function createTeam(data, session) {
       status: "fail",
       success: false,
       message:
-        error.response.data.message ||
+        error.response?.data?.message ||
         error.message ||
-        error.response.data.error ||
+        error.response?.data?.error ||
         "Something went wrong! CODE:115",
     };
   }
 }
-
 
 //ERROR CODE:116
 //ROUTE: /superadmin/controller/main
@@ -508,14 +607,13 @@ export async function deleteTeam(data, session) {
       status: "fail",
       success: false,
       message:
-        error.response.data.message ||
+        error.response?.data?.message ||
         error.message ||
-        error.response.data.error ||
+        error.response?.data?.error ||
         "Something went wrong! CODE:116",
     };
   }
 }
-
 
 //ERROR CODE:117
 //ROUTE: /superadmin/controller/main
@@ -543,9 +641,9 @@ export async function editTeam(data, session) {
       status: "fail",
       success: false,
       message:
-        error.response.data.message ||
+        error.response?.data?.message ||
         error.message ||
-        error.response.data.error ||
+        error.response?.data?.error ||
         "Something went wrong! CODE:117",
     };
   }
@@ -577,14 +675,13 @@ export async function editTeamMember(data, session) {
       status: "fail",
       success: false,
       message:
-        error.response.data.message ||
+        error.response?.data?.message ||
         error.message ||
-        error.response.data.error ||
+        error.response?.data?.error ||
         "Something went wrong! CODE:118",
     };
   }
 }
-
 
 //ERROR CODE:117
 //ROUTE: /superadmin/controller/main
@@ -612,39 +709,46 @@ export async function deleteDepartment(data, session) {
       status: "fail",
       success: false,
       message:
-        error.response.data.message ||
+        error.response?.data?.message ||
         error.message ||
-        error.response.data.error ||
+        error.response?.data?.error ||
         "Something went wrong! CODE:117",
     };
   }
 }
 
-
 //ERROR CODE:118
 //ROUTE: /superadmin/controller/main
 //FROM: /inventory/:add-bulk-sku
-export async function addBulkSkus(data,session) {
+export async function addBulkSkus(data, session) {
   try {
     //remove image field from session
     const sessionNew = {
-      user: (({ image, ...rest }) => rest)(session.user)
+      user: (({ image, ...rest }) => rest)(session.user),
     };
-    
+
     const payload = {
       route: "addBulkSkus",
       data,
       deletePrevious: true,
-      session: sessionNew
+      session: sessionNew,
     };
-    
-      console.log("Payload action:", payload);
-      const response = await api.post("/superadmin/controller/main", payload);
-      revalidatePath("/multi-level/inventory/stock/main");
+
+    console.log("Payload action:", payload);
+    const response = await api.post("/superadmin/controller/main", payload);
+    revalidatePath("/multi-level/inventory/stock/main");
     return response.data;
   } catch (error) {
     console.error("Error adding bulk products:", error);
-    return { status: "fail", success: false, message: error.response.data.message || error.message || error.response.data.error || "Something went wrong! CODE:118" };
+    return {
+      status: "fail",
+      success: false,
+      message:
+        error.response?.data?.message ||
+        error.message ||
+        error.response?.data?.error ||
+        "Something went wrong! CODE:118",
+    };
   }
 }
 
@@ -653,53 +757,68 @@ export async function addBulkSkus(data,session) {
 //FROM: /multi-level/purchase/vendors/main
 export async function createSupplier(formData, session) {
   try {
-      const payload = new FormData();
-      for (const [key, value] of formData.entries()) {
-        payload.append(key, value);
-      }
-      payload.append("route", "createSupplier");
-      payload.append("folder", "supplier");
-      payload.append("session", JSON.stringify(session));
-    
-      console.log("Test response:", payload);
-      const response = await api.post("/superadmin/controller/image", payload, {
-        headers: { "Content-Type": "multipart/form-data" },
-      });
-  
-  //   const response = await createNewSku_Inventory(formData,session);
+    const payload = new FormData();
+    for (const [key, value] of formData.entries()) {
+      payload.append(key, value);
+    }
+    payload.append("route", "createSupplier");
+    payload.append("folder", "supplier");
+    payload.append("session", JSON.stringify(session));
+
+    console.log("Test response:", payload);
+    const response = await api.post("/superadmin/controller/image", payload, {
+      headers: { "Content-Type": "multipart/form-data" },
+    });
+
+    //   const response = await createNewSku_Inventory(formData,session);
     revalidatePath("/multi-level/purchase/vendors/main");
     return response.data;
   } catch (error) {
     console.error("Error creating new Supplier:", error);
-    return { status: "fail", success: false, message: error.response.data.message || error.message || error.response.data.error || "Something went wrong! CODE:119" };
+    return {
+      status: "fail",
+      success: false,
+      message:
+        error.response?.data?.message ||
+        error.message ||
+        error.response?.data?.error ||
+        "Something went wrong! CODE:119",
+    };
   }
 }
-
 
 //ERROR CODE:120
 //ROUTE: /superadmin/controller/main
 //FROM: /inventory/:add-bulk-sku
-export async function addBulkSuppliers(data,session) {
+export async function addBulkSuppliers(data, session) {
   try {
     //remove image field from session
     const sessionNew = {
-      user: (({ image, ...rest }) => rest)(session.user)
+      user: (({ image, ...rest }) => rest)(session.user),
     };
-    
+
     const payload = {
       route: "addBulkSuppliers",
       data,
       deletePrevious: true,
-      session: sessionNew
+      session: sessionNew,
     };
-    
-      console.log("Payload action:", payload);
-      const response = await api.post("/superadmin/controller/main", payload);
-      revalidatePath("/multi-level/purchase/vendors/main");
+
+    console.log("Payload action:", payload);
+    const response = await api.post("/superadmin/controller/main", payload);
+    revalidatePath("/multi-level/purchase/vendors/main");
     return response.data;
   } catch (error) {
     console.error("Error adding bulk suppliers:", error);
-    return { status: "fail", success: false, message: error.response.data.message || error.message || error.response.data.error || "Something went wrong! CODE:120" };
+    return {
+      status: "fail",
+      success: false,
+      message:
+        error.response?.data?.message ||
+        error.message ||
+        error.response?.data?.error ||
+        "Something went wrong! CODE:120",
+    };
   }
 }
 
@@ -710,33 +829,31 @@ export async function getSupplierList(session) {
   try {
     //remove image field from session
     const sessionNew = {
-      user: (({ image, ...rest }) => rest)(session.user)
+      user: (({ image, ...rest }) => rest)(session.user),
     };
-    
+
     const payload = {
       route: "getSupplierList",
-      session: sessionNew
+      session: sessionNew,
     };
-    
-      console.log("Payload action:", payload);
-      const response = await api.post("/superadmin/controller/main", payload);
-      revalidatePath("/multi-level/purchase/vendors/main");
-      return response.data;
-    } catch (error) {
-      console.error("Error fetching list:", error);
-      return { status: "fail", success: false, message: error.response.data.message || error.message || error.response.data.error || "Something went wrong! CODE:121" };
-    }
+
+    console.log("Payload action:", payload);
+    const response = await api.post("/superadmin/controller/main", payload);
+    revalidatePath("/multi-level/purchase/vendors/main");
+    return response.data;
+  } catch (error) {
+    console.error("Error fetching list:", error);
+    return {
+      status: "fail",
+      success: false,
+      message:
+        error.response?.data?.message ||
+        error.message ||
+        error.response?.data?.error ||
+        "Something went wrong! CODE:121",
+    };
+  }
 }
-
-
-
-
-
-
-
-
-
-
 
 //ERROR CODE:122
 //ROUTE: /kanban/main
@@ -764,9 +881,9 @@ export async function createBoard(data, session) {
       status: "fail",
       success: false,
       message:
-        error.response.data.message ||
+        error.response?.data?.message ||
         error.message ||
-        error.response.data.error ||
+        error.response?.data?.error ||
         "Something went wrong! CODE:122",
     };
   }
@@ -775,7 +892,7 @@ export async function createBoard(data, session) {
 //ERROR CODE:123
 //ROUTE: /kanban/main
 //FROM: /kanban
-export async function getBoards(filter,session) {
+export async function getBoards(filter, session) {
   try {
     //remove image field from session
     const sessionNew = {
@@ -784,7 +901,7 @@ export async function getBoards(filter,session) {
 
     const payload = {
       route: "getBoards",
-      data:{filter},
+      data: { filter },
       session: sessionNew,
     };
 
@@ -797,9 +914,9 @@ export async function getBoards(filter,session) {
       status: "fail",
       success: false,
       message:
-        error.response.data.message ||
+        error.response?.data?.message ||
         error.message ||
-        error.response.data.error ||
+        error.response?.data?.error ||
         "Something went wrong! CODE:123",
     };
   }
@@ -830,14 +947,13 @@ export async function deleteBoard(data, session) {
       status: "fail",
       success: false,
       message:
-        error.response.data.message ||
+        error.response?.data?.message ||
         error.message ||
-        error.response.data.error ||
+        error.response?.data?.error ||
         "Something went wrong! CODE:124",
     };
   }
 }
-
 
 //ERROR CODE:125
 //ROUTE: /kanban/main
@@ -865,14 +981,13 @@ export async function editBoard(data, session) {
       status: "fail",
       success: false,
       message:
-        error.response.data.message ||
+        error.response?.data?.message ||
         error.message ||
-        error.response.data.error ||
+        error.response?.data?.error ||
         "Something went wrong! CODE:125",
     };
   }
 }
-
 
 //ERROR CODE:126
 //ROUTE: /kanban/main
@@ -900,14 +1015,13 @@ export async function swapBoard(data, session) {
       status: "fail",
       success: false,
       message:
-        error.response.data.message ||
+        error.response?.data?.message ||
         error.message ||
-        error.response.data.error ||
+        error.response?.data?.error ||
         "Something went wrong! CODE:126",
     };
   }
 }
-
 
 export async function swapTask(data, session) {
   try {
@@ -932,14 +1046,13 @@ export async function swapTask(data, session) {
       status: "fail",
       success: false,
       message:
-        error.response.data.message ||
+        error.response?.data?.message ||
         error.message ||
-        error.response.data.error ||
+        error.response?.data?.error ||
         "Something went wrong!",
     };
   }
 }
-
 
 //ERROR CODE:127
 //ROUTE: /kanban/main
@@ -965,9 +1078,9 @@ export async function getDepartmentEmployees(session) {
       status: "fail",
       success: false,
       message:
-        error.response.data.message ||
+        error.response?.data?.message ||
         error.message ||
-        error.response.data.error ||
+        error.response?.data?.error ||
         "Something went wrong! CODE:127",
     };
   }
@@ -1038,14 +1151,3 @@ export async function updateTask(data, session) {
     };
   }
 }
-
-
-
-
-  
-
-
-
-
-
-

@@ -22,6 +22,7 @@ import ComposeMail from "./compose-mail";
 import Labels from "./labels";
 import { Icon } from "@iconify/react";
 import { useMediaQuery } from "@/hooks/use-media-query";
+import { useState } from "react";
 
 const Mail = ({
   pathname,
@@ -30,19 +31,18 @@ const Mail = ({
   defaultLayout = [265, 440, 655],
   defaultCollapsed = false,
   navCollapsedSize,
-  mailSetup
+  mailSetup,
 }) => {
   const [isCollapsed, setIsCollapsed] = React.useState(defaultCollapsed);
   const [isPending, startTransition] = React.useTransition();
-  const filteredPrimaryMails = mails.filter(
-    (mail) => mail.folder === "INBOX"
-  );
-  const filteredSendMails = mails.filter(
-    (mail) => mail.folder === "Sent"
-  );
-  const filteredPromotionsMails = mails.filter(
-    (mail) => mail.folder === "Spam"
-  );
+  const [activeTab, setActiveTab] = useState("primary");
+
+  const handleTabClick = (tabValue) => {
+    setActiveTab(tabValue);
+  };
+  const filteredPrimaryMails = mails.filter((mail) => mail.folder === "INBOX");
+  const filteredSendMails = mails.filter((mail) => mail.folder === "Sent");
+  const filteredSpamMails = mails.filter((mail) => mail.folder === "Spam");
 
   // mail state
   const [selectedMail, setSelectedMail] = React.useState(null);
@@ -60,14 +60,17 @@ const Mail = ({
   const closeSelectedMail = () => setSelectedMail(null);
   const isDesktop = useMediaQuery("(max-width: 1280px)");
 
-  if(mailSetup?.isMailSetup === false){
-    return <MailSetup pathname={pathname} session={session} />
+  if (mailSetup?.isMailSetup === false) {
+    return <MailSetup pathname={pathname} session={session} />;
   }
 
   return (
     <>
       {openComposeMail && (
-        <ComposeMail onClose={() => setOpenComposeMail(false)} session={session} />
+        <ComposeMail
+          onClose={() => setOpenComposeMail(false)}
+          session={session}
+        />
       )}
       <div className="app-height overflow-hidden  relative z-10">
         {isDesktop && showSidebar && (
@@ -102,53 +105,56 @@ const Mail = ({
                 </Button>
               </CardHeader>
               <CardContent>
-                <Nav
-                  isCollapsed={false}
-                  handleSidebar={() => setShowSidebar(false)}
-                  links={[
-                    {
-                      title: "all mail",
-                      icon: "heroicons:envelope-open",
-                      label: "",
-                    },
-                    {
-                      title: "inbox",
-                      icon: "heroicons:envelope",
-                      label: filteredPrimaryMails.length,
-                      active: true,
-                    },
-                    {
-                      title: "Starred",
-                      icon: "heroicons:star",
-                      label: "",
-                    },
-                    {
-                      title: "sent",
-                      icon: "heroicons:paper-airplane",
-                      label: filteredSendMails.length,
-                    },
-                    {
-                      title: "drafts",
-                      icon: "heroicons:pencil-square",
-                      label: "",
-                    },
-                    {
-                      title: "importants",
-                      icon: "heroicons:tag",
-                      label: "",
-                    },
-                    {
-                      title: "spam",
-                      icon: "heroicons:exclamation-circle",
-                      label: "",
-                    },
-                    {
-                      title: "trash",
-                      icon: "heroicons:trash",
-                      label: "",
-                    },
-                  ]}
-                />
+              <Nav
+                      isCollapsed={isCollapsed}
+                      onNavClick={(value) => handleTabClick(value)}
+                      links={[
+                    
+                        {
+                          title: "inbox",
+                          icon: "heroicons:envelope",
+                          label: filteredPrimaryMails.length,
+                          value: "primary",
+                          active: true,
+                        },
+                        {
+                          title: "Starred",
+                          icon: "heroicons:star",
+                          label: "",
+                          value: "starred",
+                        },
+                        {
+                          title: "sent",
+                          icon: "heroicons:paper-airplane",
+                          label: filteredSendMails.length,
+                          value: "sent",
+                        },
+                        {
+                          title: "drafts",
+                          icon: "heroicons:pencil-square",
+                          label: "",
+                          value: "draft",
+                        },
+                        {
+                          title: "importants",
+                          icon: "heroicons:tag",
+                          label: "",
+                          value: "important",
+                        },
+                        {
+                          title: "spam",
+                          icon: "heroicons:exclamation-circle",
+                          label: "",
+                          value: "spam",
+                        },
+                        {
+                          title: "trash",
+                          icon: "heroicons:trash",
+                          label: "",
+                          value: "trash",
+                        },
+                      ]}
+                    />
                 <div
                   className={cn(
                     "mt-4 mb-2 text-xs font-medium text-default-800 uppercase mx-4",
@@ -246,47 +252,51 @@ const Mail = ({
                   >
                     <Nav
                       isCollapsed={isCollapsed}
+                      onNavClick={(value) => handleTabClick(value)}
                       links={[
-                        {
-                          title: "all mail",
-                          icon: "heroicons:envelope-open",
-                          label: "",
-                        },
+              
                         {
                           title: "inbox",
                           icon: "heroicons:envelope",
                           label: filteredPrimaryMails.length,
+                          value: "primary",
                           active: true,
                         },
                         {
                           title: "Starred",
                           icon: "heroicons:star",
                           label: "",
+                          value: "starred",
                         },
                         {
                           title: "sent",
                           icon: "heroicons:paper-airplane",
                           label: filteredSendMails.length,
+                          value: "sent",
                         },
                         {
                           title: "drafts",
                           icon: "heroicons:pencil-square",
                           label: "",
+                          value: "draft",
                         },
                         {
                           title: "importants",
                           icon: "heroicons:tag",
                           label: "",
+                          value: "important",
                         },
                         {
                           title: "spam",
                           icon: "heroicons:exclamation-circle",
                           label: "",
+                          value: "spam",
                         },
                         {
                           title: "trash",
                           icon: "heroicons:trash",
                           label: "",
+                          value: "trash",
                         },
                       ]}
                     />
@@ -354,11 +364,13 @@ const Mail = ({
                     <>
                       {isPending && <div>Loading...</div>}
                       {!isPending && (
-                        <Tabs defaultValue="private">
+                        <Tabs value={activeTab} defaultValue="primary" onValueChange={(value) => handleTabClick(value)}>
                           <div className="flex items-center py-2">
                             <TabsList className="bg-transparent gap-2 lg:gap-6 w-full justify-start pl-6 lg:pl-0">
+
+                              {activeTab === "primary" && (
                               <TabsTrigger
-                                value="private"
+                                value="primary"
                                 className="capitalize  data-[state=active]:shadow-none pl-0   data-[state=active]:bg-transparent data-[state=active]:text-primary transition duration-150 before:transition-all before:duration-150 relative before:absolute
                               before:left-1/2 before:-bottom-[5px] before:h-[2px] w-fit md:min-w-[126px]
                                 before:-translate-x-1/2 before:w-0 data-[state=active]:before:bg-primary data-[state=active]:before:w-full"
@@ -369,8 +381,10 @@ const Mail = ({
                                 />
                                 Primary
                               </TabsTrigger>
+                              )}
+                              {activeTab === "sent" && (
                               <TabsTrigger
-                                value="social"
+                                value="sent"
                                 className="capitalize  data-[state=active]:shadow-none pl-0 data-[state=active]:bg-transparent data-[state=active]:text-primary transition duration-150 before:transition-all before:duration-150 relative before:absolute
                               before:left-1/2 before:-bottom-[5px] before:h-[2px]  w-fit md:min-w-[126px]
                                 before:-translate-x-1/2 before:w-0 data-[state=active]:before:bg-primary data-[state=active]:before:w-full"
@@ -381,8 +395,10 @@ const Mail = ({
                                 />
                                 Sent
                               </TabsTrigger>
+                              )}
+                              {activeTab === "spam" && (
                               <TabsTrigger
-                                value="promotions"
+                                value="spam"
                                 className="capitalize  data-[state=active]:shadow-none pl-0  data-[state=active]:bg-transparent data-[state=active]:text-primary transition duration-150 before:transition-all before:duration-150 relative before:absolute
                               before:left-1/2 before:-bottom-[5px] before:h-[2px]  w-fit md:min-w-[126px]
                                 before:-translate-x-1/2 before:w-0 data-[state=active]:before:bg-primary data-[state=active]:before:w-full"
@@ -393,49 +409,68 @@ const Mail = ({
                                 />
                                 Spam
                               </TabsTrigger>
+                              )}
                             </TabsList>
                           </div>
                           <TabsContent
-                            value="private"
+                            value="primary"
                             className="m-0 overflow-hidden"
                           >
-                            {filteredPrimaryMails?.map((mail, index) => (
-                              <MailList
-                                key={`mail-key1${index}`}
-                                mail={mail}
-                                handleSelectedMail={handleSelectedMail}
-                                session={session}
-                                pathname={pathname}
-                              />
-                            ))}
+                            {filteredPrimaryMails?.length ? (
+                              filteredPrimaryMails.map((mail, index) => (
+                                <MailList
+                                  key={`mail-key1${index}`}
+                                  mail={mail}
+                                  handleSelectedMail={handleSelectedMail}
+                                  session={session}
+                                  pathname={pathname}
+                                />
+                              ))
+                            ) : (
+                              <div className="text-center py-4 text-muted-foreground">
+                                No mails found.
+                              </div>
+                            )}
                           </TabsContent>
                           <TabsContent
-                            value="social"
+                            value="sent"
                             className="m-0 overflow-hidden"
                           >
-                            {filteredSendMails?.map((mail, index) => (
-                              <MailList
-                                key={`mail-key2${index}`}
-                                mail={mail}
-                                handleSelectedMail={handleSelectedMail}
-                                session={session}
-                                pathname={pathname}
-                              />
-                            ))}
+                            {filteredSendMails?.length ? (
+                              filteredSendMails.map((mail, index) => (
+                                <MailList
+                                  key={`mail-key2${index}`}
+                                  mail={mail}
+                                  handleSelectedMail={handleSelectedMail}
+                                  session={session}
+                                  pathname={pathname}
+                                />
+                              ))
+                            ) : (
+                              <div className="text-center py-4 text-muted-foreground">
+                                No mails found.
+                              </div>
+                            )}
                           </TabsContent>
                           <TabsContent
-                            value="promotions"
+                            value="spam"
                             className="m-0 overflow-hidden"
                           >
-                            {filteredPromotionsMails?.map((mail, index) => (
-                              <MailList
-                                key={`mail-key3${index}`}
-                                mail={mail}
-                                handleSelectedMail={handleSelectedMail}
-                                session={session}
-                                pathname={pathname}
-                              />
-                            ))}
+                              {filteredSpamMails?.length ? (
+                              filteredSpamMails.map((mail, index) => (
+                                <MailList
+                                  key={`mail-key3${index}`}
+                                  mail={mail}
+                                  handleSelectedMail={handleSelectedMail}
+                                  session={session}
+                                  pathname={pathname}
+                                />
+                              ))
+                            ) : (
+                              <div className="text-center py-4 text-muted-foreground">
+                                No mails found.
+                              </div>
+                            )}
                           </TabsContent>
                         </Tabs>
                       )}

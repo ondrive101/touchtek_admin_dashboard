@@ -9,7 +9,7 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 
-export function Nav({ links, isCollapsed, handleSidebar }) {
+export function Nav({ links, isCollapsed, handleSidebar, onNavClick }) {
   return (
     <div
       data-collapsed={isCollapsed}
@@ -42,7 +42,7 @@ export function Nav({ links, isCollapsed, handleSidebar }) {
             </Tooltip>
           ) : (
             <button
-              onClick={handleSidebar}
+              onClick={() => onNavClick(link.value)}
               key={`link-${index}`}
               className={cn(
                 "flex items-center gap-1.5 py-2.5 px-3 cursor-pointer group/item capitalize hover:bg-primary/10 rounded ease-in-out duration-200",

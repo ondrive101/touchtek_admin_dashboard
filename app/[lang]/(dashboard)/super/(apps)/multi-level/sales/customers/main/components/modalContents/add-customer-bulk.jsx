@@ -151,10 +151,7 @@ const AddCustomers = ({ session }) => {
     <Dialog>
       <DialogTrigger asChild>
         <Button
-        //   size="md"
-        //   color="secondary"
-          variant="outline"
-          className="rounded-lg"
+       size="md" className="rounded-lg text-default-200 font-medium"
           onClick={() => setShowModal(true)}
         >
           <Plus className="w-5 h-5 ltr:mr-2 rtl:ml-2" />

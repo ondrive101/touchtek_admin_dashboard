@@ -221,6 +221,9 @@ export async function POST(request) {
           type,
           image,
           imagePublicId,
+          chargerType,
+          cableType,
+          lithiumType,
         } = data;
 
         // Validate required fields
@@ -263,6 +266,7 @@ export async function POST(request) {
           subCategory,
           shortDescription,
           longDescription,
+          data: [],
           type,
           image,
           imagePublicId,
@@ -282,6 +286,28 @@ export async function POST(request) {
             employeeId: sessionValidation.user.employeeCode,
           },
         };
+
+        
+        if (subCategory === "Chargers") {
+          obj.data.push({
+            type: "Chargers",
+            data: {
+              isCharger: true,
+              isCable: chargerType === "with-cable",
+              chargerType: chargerType,
+              cableType: cableType || "",
+            },
+          });
+        }
+
+        if (subCategory === "Lithium") {
+          obj.data.push({
+            type: "Lithium",
+            data: {
+             lithiumType: lithiumType,
+            },
+          });
+        }
 
         // create product series or update
         await Series.updateOne({}, { $set: { productCode: obj.productCode } });

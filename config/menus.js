@@ -2088,7 +2088,7 @@ export const menusConfig = {
             multi_menu: [
               {
                 title: "Orders",
-                href: "#",
+                href: "/super/dummy4",
               },
             ],
           },
@@ -2107,7 +2107,7 @@ export const menusConfig = {
               },
               {
                 title: "Outwards",
-                href: "/super/multi-level/purchase/orders/outward/main",
+                href: "/super/dummy3",
               },
             ],
           },
@@ -2116,11 +2116,11 @@ export const menusConfig = {
             multi_menu: [
               {
                 title: "Inwards",
-                href: "/super/multi-level/sales/orders/inward/main",
+                href: "/super/dummy1",
               },
               {
                 title: "Outwards",
-                href: "/super/multi-level/sales/orders/outward/main",
+                href: "/super/dummy2",
               },
             ],
           },
@@ -2382,16 +2382,10 @@ export const menusConfig = {
         icon: Messages,
         href: "/crm/dashboard",
       },
-      // {
-      //   title: "Dashboard",
-      //   icon: Messages,
-      //   href: "/crm/dummy1",
-      // },
-
       {
         title: "Customers",
         icon: Messages,
-        href: "/sales/customers",
+        href: "/crm/customers",
       },
       {
         title: "Orders",
