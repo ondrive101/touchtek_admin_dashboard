@@ -119,7 +119,7 @@ export function BasicDataTable({ productList, session }) {
       cell: ({ row }) => {
         return (
           <div className="text-center font-medium">
-            {row?.original?.main?.quantity}
+            {row?.original?.main?.quantity||0}
           </div>
         );
       },
@@ -130,7 +130,7 @@ export function BasicDataTable({ productList, session }) {
       cell: ({ row }) => {
         return (
           <div className="text-center font-medium">
-            {row?.original?.main?.amount}
+            {row?.original?.main?.amount||0}
           </div>
         );
       },
@@ -169,7 +169,7 @@ export function BasicDataTable({ productList, session }) {
        
         return (
           <div className="flex gap-3  justify-end">
-            <Link href={`./view-product/${row?.original?._id}`}>
+            <Link href={`./${row?.original?._id}`}>
               <Button
                 size="icon"
                 variant="soft"

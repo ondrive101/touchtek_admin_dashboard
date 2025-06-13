@@ -437,9 +437,9 @@ export async function getDepartmentList(session) {
       status: "fail",
       success: false,
       message:
-        error.response.data.message ||
-        error.message ||
-        error.response.data.error ||
+      error.response?.data?.message ||
+      error.message ||
+      error.response?.data?.error ||
         "Something went wrong! CODE:111",
     };
   }
@@ -1148,6 +1148,38 @@ export async function updateTask(data, session) {
         error.message ||
         error.response?.data?.error ||
         "Something went wrong! CODE:129",
+    };
+  }
+}
+
+
+export async function getProductBy_Id(id, session) {
+  try {
+    console.log('called')
+    //remove image field from session
+    const sessionNew = {
+      user: (({ image, ...rest }) => rest)(session.user),
+    };
+
+    const payload = {
+      route: "getProductBy_Id",
+      id,
+      session: sessionNew,
+    };
+
+    console.log("Payload action:", payload);
+    const response = await api.post("/superadmin/controller/main", payload);
+    return response.data;
+  } catch (error) {
+    console.error("Error fetching list:", error);
+    return {
+      status: "fail",
+      success: false,
+      message:
+        error.response?.data?.message ||
+        error.message ||
+        error.response?.data?.error ||
+        "Something went wrong!",
     };
   }
 }

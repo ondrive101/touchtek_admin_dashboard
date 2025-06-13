@@ -373,10 +373,10 @@ const AddItem = ({ session }) => {
                                 </SelectTrigger>
                                 <SelectContent className="z-[1000]">
                                   <SelectItem value="Polymer">
-                                    POLYMER
+                                    Polymer
                                   </SelectItem>
                                   <SelectItem value="Lithium">
-                                    LITHIUM
+                                    Lithium
                                   </SelectItem>
                                 </SelectContent>
                               </Select>
@@ -437,10 +437,10 @@ const AddItem = ({ session }) => {
                                 </SelectTrigger>
                                 <SelectContent className="z-[1000]">
                                   <SelectItem value="diamond">
-                                    DIAMOND
+                                    Diamond
                                   </SelectItem>
                                   <SelectItem value="premium">
-                                    PREMIUM
+                                    Premium
                                   </SelectItem>
                                 </SelectContent>
                               </Select>

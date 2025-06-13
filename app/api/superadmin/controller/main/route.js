@@ -8,7 +8,7 @@ import { hashPassword } from "@/lib/utils/password";
 import { generatCode } from "@/lib/utils/required";
 import Department from "@/lib/models/Department";
 import Series from "@/lib/models/Series";
-import PurchaseOrders from "@/lib/models/PurchaseOrders";
+import Purchase from "@/lib/models/Purchase";
 import multer from "multer";
 import { v2 as cloudinary } from "cloudinary";
 import { nanoid } from "nanoid";
@@ -109,65 +109,25 @@ export async function POST(request) {
   }
   const user = sessionValidation.user;
 
-  // --multi-level--inventory--stock
   if (reqBody.route === "getProductList") {
     console.log("Fetching product list...");
     try {
-      const List = await Product.find({}).sort({
+      const list = await Product.find({}).sort({
         createdAt: -1,
       });
 
-      console.log("Product list fetched successfully:", List.length);
-
-      // Use Promise.all to await all asynchronous operations inside map
-      const list = await Promise.all(
-        List.map(async (product) => {
-          // Initialize main and returns objects to track stock and return data
-          const main = {
-            quantity: 0,
-            amount: 0,
-            rate: 0,
-            orders: [],
-          };
-
-          const returns = {
-            quantity: 0,
-            amount: 0,
-            rate: 0,
-            orders: [],
-          };
-
-          // Query Purchase Orders
-          const purchaseOrders = await PurchaseOrders.find({
-            "items.itemCode": product.productCode,
-            status: "received",
-          });
-
-          // Query Sales Orders
-          const salesOrders = await Sales.find({
-            "initial.data.items.productCode": product.productCode,
-          });
-
-          // Use utils to process orders
-          processPurchaseOrders(purchaseOrders, product, main);
-          processSalesOrders(salesOrders, product, main);
-          processReturnOrders(salesOrders, product, main, returns);
-
-          // Return the final structured object for the product
-          return {
-            ...product._doc,
-            main, // Include main stock details
-            returns, // Include return details
-          };
-        })
-      );
-
-      console.log("Product list processed successfully:", list.length);
+      // Map over the list to create a new array with the main property
+      const processedList = list.map((item) => ({
+        ...item._doc,
+        main: Array.isArray(item.data)
+          ? item.data.find((data) => data.type === "base") || null
+          : null,
+      }));
 
       return NextResponse.json({
         status: "success",
         message: "return successfully",
-        data: list,
+        data: processedList,
       });
     } catch (e) {
       return NextResponse.json(
@@ -181,7 +141,7 @@ export async function POST(request) {
   }
   if (reqBody.route === "getProductBy_Id") {
     try {
-      const product = await Product.findOne({ _id: reqBody.id });
+      const product = await Product.findOne({ _id: reqBody.id }).lean();
 
       if (!product) {
         return NextResponse.json(
@@ -192,45 +152,30 @@ export async function POST(request) {
           { status: StatusCodes.NOT_FOUND }
         );
       }
+      // Add main property
+      const processedProduct = {
+        ...product,
+        main: Array.isArray(product.data)
+          ? product.data.find((data) => data.type === "base") || null
+          : null,
+      };
 
-      // Query Purchase Orders
-      const purchaseOrders = await PurchaseOrders.find({
-        "items.itemCode": product.productCode,
-        status: "received",
-      });
+      // Query Purchase Orders (use .lean() for performance)
+      const purchaseOrders = await Purchase.find({
+        "data.previousReceipts.items.productCode": product.productCode || null,
+      }).lean();
 
-      // Query Sales Orders
+      // Query Sales Orders (use .lean() for performance)
       const salesOrders = await Sales.find({
-        "initial.data.items.productCode": product.productCode,
-      });
+        "data.items.productCode": product.productCode || null,
+      }).lean();
 
-      // Initialize main and returns objects to track stock and return data
-      const main = {
-        quantity: 0,
-        amount: 0,
-        rate: 0,
-        orders: [],
-      };
-
-      const returns = {
-        quantity: 0,
-        amount: 0,
-        rate: 0,
-        orders: [],
-      };
-
-      // Use utils to process orders
-      processPurchaseOrders(purchaseOrders, product, main);
-      processSalesOrders(salesOrders, product, main);
-      processReturnOrders(salesOrders, product, main, returns);
 
       return NextResponse.json({
         status: "success",
         message: "return successfully",
         data: {
-          product,
-          main,
-          returns,
+          product:processedProduct,
           purchaseOrders,
           salesOrders,
         },
@@ -245,7 +190,7 @@ export async function POST(request) {
       );
     }
   }
-  // --multi-level--inventory--stock
+
   if (reqBody.route === "deleteProduct") {
     try {
       const remove = await Product.findByIdAndDelete(reqBody.id);
@@ -273,7 +218,7 @@ export async function POST(request) {
       );
     }
   }
-  // --employee
+
   if (reqBody.route === "getEmployeeList") {
     console.log("Fetching employee list...");
     try {
@@ -298,7 +243,7 @@ export async function POST(request) {
       );
     }
   }
-  // --employee
+
   if (reqBody.route === "deleteEmployee") {
     try {
       const remove = await Employee.findByIdAndDelete(reqBody.id);
@@ -417,7 +362,7 @@ export async function POST(request) {
       );
     }
   }
-  // --multi-level--customer
+
   if (reqBody.route === "getCustomerList") {
     console.log("Fetching customers list...");
     try {
@@ -454,7 +399,7 @@ export async function POST(request) {
       );
     }
   }
-  // --employee
+
   if (reqBody.route === "deleteCustomer") {
     try {
       const remove = await Customer.findByIdAndDelete(reqBody.id);
@@ -575,7 +520,7 @@ export async function POST(request) {
       );
     }
   }
-  // --user-add-department
+
   if (reqBody.route === "createDepartment") {
     try {
       console.log("Creating department...");
@@ -664,7 +609,6 @@ export async function POST(request) {
     }
   }
 
-  // --user-get department list
   if (reqBody.route === "getDepartmentList") {
     console.log("Fetching department list...");
     try {
@@ -702,7 +646,6 @@ export async function POST(request) {
     }
   }
 
-  // --user-get department list
   if (reqBody.route === "getDepartmentById") {
     console.log("Fetching department list...");
     try {
@@ -726,7 +669,6 @@ export async function POST(request) {
     }
   }
 
-  // --user-attach-employee
   if (reqBody.route === "attachEmployees") {
     try {
       const { departmentId, team, employeeId, email, password } = reqBody.data;
@@ -804,7 +746,6 @@ export async function POST(request) {
     }
   }
 
-  // --user-detach-employee
   if (reqBody.route === "detachEmployee") {
     try {
       const { departmentId, team, employeeCode } = reqBody.data;
@@ -862,7 +803,6 @@ export async function POST(request) {
     }
   }
 
-  // --user-create-team
   if (reqBody.route === "createTeam") {
     try {
       const { departmentId, title } = reqBody.data;
@@ -912,7 +852,6 @@ export async function POST(request) {
     }
   }
 
-  // --user-delete-team
   if (reqBody.route === "deleteTeam") {
     try {
       const { departmentId, team } = reqBody.data;
@@ -955,7 +894,6 @@ export async function POST(request) {
     }
   }
 
-  // --user-edit-team
   if (reqBody.route === "editTeam") {
     try {
       const { departmentId, team, title, status } = reqBody.data;
@@ -1014,7 +952,6 @@ export async function POST(request) {
     }
   }
 
-  // --user-edit-team
   if (reqBody.route === "editTeamMember") {
     try {
       const { departmentId, team, employeeCode, email, status, rights } =
@@ -1104,7 +1041,6 @@ export async function POST(request) {
     }
   }
 
-  // --user-delete-department
   if (reqBody.route === "deleteDepartment") {
     try {
       const { departmentId } = reqBody.data;
@@ -1314,6 +1250,15 @@ export async function POST(request) {
               isCable: item.chargerType === "with-cable",
               chargerType: item.chargerType,
               cableType: item.cableType || "",
+            },
+          });
+        }
+
+        if (item.subCategory === "Lithium") {
+          obj.data.push({
+            type: "Lithium",
+            data: {
+              lithiumType: item.lithiumType,
             },
           });
         }

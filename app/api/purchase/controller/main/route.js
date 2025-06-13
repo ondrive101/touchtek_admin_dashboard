@@ -534,8 +534,8 @@ export async function POST(request) {
             baseData.rate = baseData.amount / baseData.quantity;
             baseData.history.push({
               type: order.type,
-              orderId: order._id.toString(),
               data: {
+                orderId: order._id.toString(),
                 receiptID: receiptObj.receiptID,
               },
               effect: "+", // Purchase increases stock
@@ -552,8 +552,8 @@ export async function POST(request) {
               history: [
                 {
                   type: order.type,
-                  orderId: order._id.toString(),
                   data: {
+                    orderId: order._id.toString(),
                     receiptID: receiptObj.receiptID,
                   },
                   effect: "+", // Purchase increases stock
