@@ -8,7 +8,7 @@ const SidebarLogo = ({ hovered }) => {
     <div className="px-4 py-4 ">
       <div className=" flex items-center">
         <div className="flex flex-1 items-center gap-x-3  ">
-          <SiteLogo className="text-primary h-6 w-12 " />
+          {/* <SiteLogo className="text-primary h-6 w-12 " /> */}
           {(!collapsed || hovered) && (
             <div className="flex-1  text-xl text-dark  font-semibold">
               {/* Touchtek */}

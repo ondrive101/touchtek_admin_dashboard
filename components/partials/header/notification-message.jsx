@@ -21,7 +21,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { cn } from "@/lib/utils";
 import Image from "next/image";
 import shortImage from "@/public/images/all-img/short-image-2.png";
-import { getEmployeeList } from "@/action/superadmin/controller";
+import { getEmployeeList } from "@/action/reqQ/controller";
 import { useSession } from "next-auth/react";
 import { notifications } from "./notification-data";
 

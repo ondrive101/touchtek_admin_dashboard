@@ -92,44 +92,17 @@ const LogInForm = () => {
           toast.success("Login Successful");
           window.location.assign("/purchase/dashboard");
           reset();
+        } else if (
+          (session !== null || session !== undefined) &&
+          session?.user.department === "account"
+        ) {
+          toast.success("Login Successful");
+          window.location.assign("/accounts/dashboard");
+          reset();
         } else {
           toast.error("You are not authorized to login");
         }
-        // if (
-        //   (session !== null || session !== undefined) &&
-        //   session?.user.role === "admin"
-        // ) {
-        //   window.location.assign("/admin/dashboard");
-        //   reset();
-        // }
-        // if (
-        //   (session !== null || session !== undefined) &&
-        //   session?.user.role === "inventory"
-        // ) {
-        //   window.location.assign("/inventory/dashboard");
-        //   reset();
-        // }
-        // if (
-        //   (session !== null || session !== undefined) &&
-        //   session?.user.role === "purchase"
-        // ) {
-        //   window.location.assign("/purchase/dashboard");
-        //   reset();
-        // }
-        // if (
-        //   (session !== null || session !== undefined) &&
-        //   session?.user.role === "sales"
-        // ) {
-        //   window.location.assign("/sales/dashboard");
-        //   reset();
-        // }
-        // if (
-        //   (session !== null || session !== undefined) &&
-        //   session?.user.role === "crm"
-        // ) {
-        //   window.location.assign("/crm/dashboard");
-        //   reset();
-        // }
+       
       }
     });
   };

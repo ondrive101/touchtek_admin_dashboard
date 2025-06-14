@@ -158,7 +158,7 @@ export async function getEmployeeList(session) {
 
     // console.log("Payload action:", payload);
     const response = await api.post("/superadmin/controller/main", payload);
-    revalidatePath("/employee");
+    // revalidatePath("/employee");
     return response.data;
   } catch (error) {
     console.error("Error getting employee list:", error);
@@ -325,7 +325,7 @@ export async function deleteCustomer(id, session) {
       session: sessionNew,
     };
 
-    console.log("Payload action:", payload);
+    // console.log("Payload action:", payload);
     const response = await api.post("/superadmin/controller/main", payload);
     revalidatePath("/multi-level/sales/customers/main");
     return response.data;
@@ -360,7 +360,8 @@ export async function addBulkCustomers(data, session) {
       session: sessionNew,
     };
 
-    console.log("Payload action:", payload);
+    // console.log("Payload action:", payload);
+
     const response = await api.post("/superadmin/controller/main", payload);
     revalidatePath("/multi-level/sales/customers");
     return response.data;

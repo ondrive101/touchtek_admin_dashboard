@@ -220,7 +220,6 @@ export async function POST(request) {
   }
 
   if (reqBody.route === "getEmployeeList") {
-    console.log("Fetching employee list...");
     try {
       const List = await Employee.find({}).sort({
         // createdAt: -1,

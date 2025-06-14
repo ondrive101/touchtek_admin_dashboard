@@ -1,0 +1,35 @@
+"use server";
+import { revalidatePath } from "next/cache";
+import { api } from "@/config/axios.config";
+
+export async function revalidateCurrentPath(path) {
+  revalidatePath(path);
+}
+
+export async function getEmployeeList(session) {
+  try {
+    const sessionNew = {
+      user: (({ image, ...rest }) => rest)(session.user),
+    };
+
+    const payload = {
+      route: "getEmployeeList",
+      session: sessionNew,
+    };
+
+
+    const response = await api.post("/reqQ/controller/main", payload);
+    return response.data;
+  } catch (error) {
+    console.error("Error getting employee list:", error);
+    return {
+      status: "fail",
+      success: false,
+      message:
+        error.response?.data?.message ||
+        error.message ||
+        error.response?.data?.error ||
+        "Something went wrong!",
+    };
+  }
+}

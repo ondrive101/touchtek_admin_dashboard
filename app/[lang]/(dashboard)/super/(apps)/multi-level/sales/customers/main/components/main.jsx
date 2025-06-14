@@ -1,7 +1,7 @@
 "use client";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import AddEmployee from "./modalContents/add-customer";
-import AddEmployeeBulk from "./modalContents/add-customer-bulk";
+import AddCustomer from "./modalContents/add-customer";
+import AddBulkCustomer from "./modalContents/add-customer-bulk";
 import Stats from "./statsheader";
 import { Button } from "@/components/ui/button";
 import { Plus, Send } from "lucide-react";
@@ -17,8 +17,8 @@ const Main = ({ list, session }) => {
                 Customers Summary
               </div>
               <div className="flex items-center space-x-4">
-                <AddEmployee/>
-                <AddEmployeeBulk/>
+                <AddCustomer session={session}/>
+                <AddBulkCustomer session={session}/>
               </div>
             </div>
       <div>
