@@ -4,6 +4,7 @@ import { ArrowUpDown, ChevronDown } from "lucide-react";
 import toast from "react-hot-toast";
 import TableBodyPagination from "@/components/ui/custom/tableBodyPagination";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import Link from "next/link";
 import {
   flexRender,
   getCoreRowModel,
@@ -157,6 +158,11 @@ export function BasicDataTable({ list=[], session }) {
       cell: ({ row }) => {
         return (
           <div className="flex gap-3  justify-end">
+         
+          <Link
+            href={`./customers/${row?.original?._id}`}
+            className="flex items-center gap-2"
+          >
             <Button
               size="icon"
               variant="soft"
@@ -168,8 +174,10 @@ export function BasicDataTable({ list=[], session }) {
                 setSelectedRow(row?.original);
               }}
             >
-              <Icon icon="heroicons:pencil" className="h-4 w-4" />
+              <Icon icon="heroicons:eye" className="h-4 w-4" />
             </Button>
+            </Link>
+
 
             <Button
               size="icon"

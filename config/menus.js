@@ -2433,6 +2433,11 @@ export const menusConfig = {
         icon: Messages,
         href: "/accounts/customers",
       },
+      {
+        title: "Suppliers",
+        icon: Messages,
+        href: "/accounts/suppliers",
+      },
       // {
       //   title: "Orders",
       //   icon: Messages,

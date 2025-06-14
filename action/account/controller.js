@@ -34,6 +34,91 @@ export async function getCustomerList(session) {
   }
 }
 
+export async function getSupplierList(session) {
+  try {
+    //remove image field from session
+    const sessionNew = {
+      user: (({ image, ...rest }) => rest)(session.user)
+    };
+    
+    const payload = {
+      route: "getSupplierList",
+      session: sessionNew
+    };
+    
+      // console.log("Payload action:", payload);
+      const response = await api.post("/account/controller/main", payload);
+    return response.data;
+  } catch (error) {
+    console.error("Error fetching list:", error);
+    return { status: "fail", success: false, message: error?.response?.data?.message || error?.message || error?.response?.data?.error || "Something went wrong!" };
+  }
+}
+
+
+
+export async function getCustomerBy_Id(id, session) {
+  try {
+    console.log('called')
+    //remove image field from session
+    const sessionNew = {
+      user: (({ image, ...rest }) => rest)(session.user),
+    };
+
+    const payload = {
+      route: "getCustomerBy_Id",
+      id,
+      session: sessionNew,
+    };
+
+    console.log("Payload action:", payload);
+    const response = await api.post("/account/controller/main", payload);
+    return response.data;
+  } catch (error) {
+    console.error("Error fetching list:", error);
+    return {
+      status: "fail",
+      success: false,
+      message:
+        error.response?.data?.message ||
+        error.message ||
+        error.response?.data?.error ||
+        "Something went wrong!",
+    };
+  }
+}
+export async function getSupplierBy_Id(id, session) {
+  try {
+    console.log('called')
+    //remove image field from session
+    const sessionNew = {
+      user: (({ image, ...rest }) => rest)(session.user),
+    };
+
+    const payload = {
+      route: "getSupplierBy_Id",
+      id,
+      session: sessionNew,
+    };
+
+    console.log("Payload action:", payload);
+    const response = await api.post("/account/controller/main", payload);
+    return response.data;
+  } catch (error) {
+    console.error("Error fetching list:", error);
+    return {
+      status: "fail",
+      success: false,
+      message:
+        error.response?.data?.message ||
+        error.message ||
+        error.response?.data?.error ||
+        "Something went wrong!",
+    };
+  }
+}
+
+
 
 //ERROR CODE:103
 //ROUTE: /crm/controller/main
