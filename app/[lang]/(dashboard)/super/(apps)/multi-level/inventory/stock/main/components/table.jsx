@@ -70,17 +70,6 @@ export function BasicDataTable({ productList, session }) {
 
   const columns = [
     {
-      accessorKey: "product name",
-      header: () => <div className="text-center">Product Name</div>,
-      cell: ({ row }) => {
-        return (
-          <div className="text-center font-medium">
-            {row?.original?.productName}
-          </div>
-        );
-      },
-    },
-    {
       accessorKey: "category",
       header: <div className="text-center">Category</div>,
       cell: ({ row }) => {
@@ -98,6 +87,17 @@ export function BasicDataTable({ productList, session }) {
         return (
           <div className="text-center font-medium">
             {row?.original?.subCategory}
+          </div>
+        );
+      },
+    },
+    {
+      accessorKey: "product name",
+      header: () => <div className="text-center">Product Name</div>,
+      cell: ({ row }) => {
+        return (
+          <div className="text-center font-medium">
+            {row?.original?.productName}
           </div>
         );
       },
@@ -135,15 +135,15 @@ export function BasicDataTable({ productList, session }) {
         );
       },
     },
-    {
-      accessorKey: "createdAt",
-      header: "Created Date",
-      cell: ({ row }) => (
-        <div className="lowercase whitespace-nowrap">
-          {day(row.getValue("createdAt")).format("DD-MM-YYYY hh:mm A")}
-        </div>
-      ),
-    },
+    // {
+    //   accessorKey: "createdAt",
+    //   header: "Created Date",
+    //   cell: ({ row }) => (
+    //     <div className="lowercase whitespace-nowrap">
+    //       {day(row.getValue("createdAt")).format("DD-MM-YYYY hh:mm A")}
+    //     </div>
+    //   ),
+    // },
     {
       accessorKey: "status",
       header: "Status",

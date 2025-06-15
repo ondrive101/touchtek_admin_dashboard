@@ -3,8 +3,8 @@ import React, { useState } from "react";
 import { ArrowUpDown, ChevronDown } from "lucide-react";
 import toast from "react-hot-toast";
 import TableBodyPagination from "@/components/ui/custom/tableBodyPagination";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import Link from "next/link";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import {
   flexRender,
   getCoreRowModel,
@@ -31,7 +31,7 @@ import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Icon } from "@iconify/react";
 
-export function BasicDataTable({ list=[], session }) {
+export function BasicDataTable({ list, session }) {
   const [sorting, setSorting] = React.useState([]);
   const [columnFilters, setColumnFilters] = React.useState([]);
   const [columnVisibility, setColumnVisibility] = React.useState({});
@@ -45,23 +45,23 @@ export function BasicDataTable({ list=[], session }) {
 
   const columns = [
     {
-      accessorKey: "customerSeries",
+      accessorKey: "supplierSeries",
       header: () => <div className="text-center">#</div>,
       cell: ({ row }) => {
         return (
           <div className="text-center font-medium">
-            {row?.original?.customerSeries}
+            {row?.original?.supplierSeries}
           </div>
         );
       },
     },
-   
+
     {
       accessorKey: "name",
       header: "Name",
       cell: ({ row }) => (
         <div className="  font-medium  text-card-foreground/80">
-         <div className="flex gap-3 items-center">
+          <div className="flex gap-3 items-center">
             <Avatar>
               <AvatarImage src={row?.original?.image} />
               <AvatarFallback>AB</AvatarFallback>
@@ -74,12 +74,12 @@ export function BasicDataTable({ list=[], session }) {
       ),
     },
     {
-      accessorKey: "customerId",
-      header: () => <div className="text-center">Customer ID</div>,
+      accessorKey: "supplierId",
+      header: () => <div className="text-center">Supplier ID</div>,
       cell: ({ row }) => {
         return (
           <div className="text-center font-medium">
-            {row?.original?.customerId}
+            {row?.original?.supplierId}
           </div>
         );
       },
@@ -102,25 +102,12 @@ export function BasicDataTable({ list=[], session }) {
       ),
     },
     {
-      accessorKey: "customerType",
-      header: () => <div className="text-center">Customer Type</div>,
+      accessorKey: "type",
+      header: () => <div className="text-center">Type</div>,
       cell: ({ row }) => {
         return (
           <div className="text-center font-medium capitalize">
-            {row?.original?.customerType}
-          </div>
-        );
-      },
-    },
-    {
-      accessorKey: "referBy",
-      header: () => <div className="text-center">Refer By</div>,
-      cell: ({ row }) => {
-        return (
-          <div className="text-center font-medium capitalize">
-            {row?.original?.employeeInformed?.referBy === ""
-              ? "None"
-              : row?.original?.employeeInformed?.referBy}
+            {row?.original?.type}
           </div>
         );
       },
@@ -158,26 +145,19 @@ export function BasicDataTable({ list=[], session }) {
       cell: ({ row }) => {
         return (
           <div className="flex gap-3  justify-end">
-         
-          <Link
-            href={`./customers/${row?.original?._id}`}
-            className="flex items-center gap-2"
-          >
-            <Button
-              size="icon"
-              variant="soft"
-              className=" h-7 w-7"
-              color="info"
-              onClick={() => {
-                setClickedButton("edit");
-                // setShowModal(true);
-                setSelectedRow(row?.original);
-              }}
+            <Link
+              href={`./suppliers/${row?.original?._id}`}
+              className="flex items-center gap-2"
             >
-              <Icon icon="heroicons:eye" className="h-4 w-4" />
-            </Button>
+              <Button
+                size="icon"
+                variant="soft"
+                className=" h-7 w-7"
+                color="info"
+              >
+                <Icon icon="heroicons:eye" className="h-4 w-4" />
+              </Button>
             </Link>
-
 
             <Button
               size="icon"
@@ -280,6 +260,7 @@ export function BasicDataTable({ list=[], session }) {
           }
           className="max-w-sm min-w-[200px] h-10"
         />
+
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button variant="outline">

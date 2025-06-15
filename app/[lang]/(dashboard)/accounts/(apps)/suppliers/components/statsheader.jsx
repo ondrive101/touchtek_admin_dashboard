@@ -10,7 +10,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 
-const Stats = ({customerList}) => {
+const Stats = ({list}) => {
   return (
     <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-8">
       <Card className="rounded-xl shadow-none">
@@ -34,8 +34,8 @@ const Stats = ({customerList}) => {
           </div>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             <StatCard
-              title="All Customers"
-              value={customerList?.length}
+              title="All Suppliers"
+              value={list?.length}
               // change="+16.80%"
               color="blue"
               icon={Users}
@@ -43,7 +43,7 @@ const Stats = ({customerList}) => {
             />
             <StatCard
               title="Active"
-              value={customerList?.filter((customer) => customer.status === "active").length}
+              value={list?.filter((customer) => customer.status === "active").length}
               // change="+85%"
               color="green"
               icon={CheckCircle}
@@ -51,7 +51,7 @@ const Stats = ({customerList}) => {
             />
             <StatCard
               title="In-Active"
-              value={customerList?.filter((customer) => customer.status === "inactive").length}
+              value={list?.filter((customer) => customer.status === "inactive").length}
               // change="-10%"
               color="red"
               icon={XCircle}
@@ -80,7 +80,7 @@ const Stats = ({customerList}) => {
           </div>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             <StatCard
-              title="New Customers"
+              title="New Suppliers"
               value="0"
               // change="+16.80%"
               color="blue"

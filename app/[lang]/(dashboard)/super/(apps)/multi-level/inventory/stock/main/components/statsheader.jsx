@@ -21,14 +21,10 @@ const Stats = ({list}) => {
         </div>
             <Select>
               <SelectTrigger className="w-[140px]">
-                <SelectValue placeholder="This week" />
+                <SelectValue placeholder="Today" />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="english">English</SelectItem>
-                <SelectItem value="mathmatics">Mathmatics</SelectItem>
-                <SelectItem value="physics">Physics</SelectItem>
-                <SelectItem value="chemistry">Chemistry</SelectItem>
-                <SelectItem value="biology">Biology</SelectItem>
+                <SelectItem value="english">This week</SelectItem>
               </SelectContent>
             </Select>
           </div>
@@ -67,14 +63,10 @@ const Stats = ({list}) => {
         </div>
             <Select>
               <SelectTrigger className="w-[140px]">
-                <SelectValue placeholder="This week" />
+                <SelectValue placeholder="Today" />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="english">English</SelectItem>
-                <SelectItem value="mathmatics">Mathmatics</SelectItem>
-                <SelectItem value="physics">Physics</SelectItem>
-                <SelectItem value="chemistry">Chemistry</SelectItem>
-                <SelectItem value="biology">Biology</SelectItem>
+                <SelectItem value="english">This week</SelectItem>
               </SelectContent>
             </Select>
           </div>

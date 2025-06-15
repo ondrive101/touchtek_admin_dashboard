@@ -146,8 +146,6 @@ export async function POST(request) {
       );
     }
   }
-
-  
   if (reqBody.route === "getSupplierList") {
     // console.log("Fetching customers list...");
     try {
@@ -181,6 +179,52 @@ export async function POST(request) {
       );
     }
   }
+
+  if (reqBody.route === "getCustomerBy_Id") {
+    // console.log("Fetching customers list...");
+    try {
+      const { id } = reqBody;
+      const customer = await Customer.findById(id);
+  
+
+      // step1: get all sales order related to that customer
+      const salesOrders = await Sales.find({ "data.customer.id": id }).sort({
+        createdAt: -1,
+      });
+
+
+      // Calculate total order amount
+    const totalOrdersAmount = salesOrders.reduce((sum, order) => {
+      const grandTotal = order?.data?.financialSummary?.grandTotal || 0;
+      return sum + Number(grandTotal);
+    }, 0);
+
+
+    const totalOrdersAverage = totalOrdersAmount / salesOrders.length;
+
+      const payload = {
+        customer,
+        salesOrders,
+        totalOrdersAmount,
+        totalOrdersAverage
+      };
+     
+      return NextResponse.json({
+        status: "success",
+        message: "return successfully",
+        data: payload,
+      });
+    } catch (e) {
+      return NextResponse.json(
+        {
+          status: "fail",
+          message: e.message || "An error occurred...",
+        },
+        { status: StatusCodes.BAD_REQUEST }
+      );
+    }
+  }
+
 
   // If no route is matched
   return NextResponse.json(

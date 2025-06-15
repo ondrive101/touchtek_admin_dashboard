@@ -11,7 +11,7 @@ const SidebarLogo = ({ hovered }) => {
           {/* <SiteLogo className="text-primary h-6 w-12 " /> */}
           {(!collapsed || hovered) && (
             <div className="flex-1  text-xl text-dark  font-semibold">
-              {/* Touchtek */}
+              Touchtek
             </div>
           )}
         </div>

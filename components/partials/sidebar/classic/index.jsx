@@ -93,7 +93,7 @@ const ClassicSidebar = ({ trans }) => {
         ></div>
       )}
 
-      {/* <SidebarLogo hovered={hovered} /> */}
+      <SidebarLogo hovered={hovered} />
 
       <ScrollArea
         className={cn("sidebar-menu  h-[calc(100%-80px)] ", {

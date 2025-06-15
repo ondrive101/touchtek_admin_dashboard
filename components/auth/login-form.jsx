@@ -108,12 +108,11 @@ const LogInForm = () => {
   };
   return (
     <div className="w-full ">
-      {/* <Link href="/dashboard" className="inline-block">
-        <TouchtekLogo className="h-16 w-32 2xl:w-40 2xl:h-16 text-primary" />
-      </Link> */}
-      <div className="2xl:mt-8 mt-6 2xl:text-3xl text-2xl font-bold text-default-900">
-        {/* Hey, Hello Touchtek Team 👋 */}
-        Hey, Hello Team 👋
+      <Link href="/dashboard" className="inline-block">
+        {/* <TouchtekLogo className="h-20 w-40 2xl:w-40 2xl:h-16 text-primary" /> */}
+      </Link>
+      <div className="2xl:mt-1 mt-6 2xl:text-3xl text-2xl font-bold text-default-900">
+        Hello Touchtek
       </div>
       <div className="2xl:text-lg text-base text-default-600 mt-2 leading-6">
         Enter the information you entered while registering.

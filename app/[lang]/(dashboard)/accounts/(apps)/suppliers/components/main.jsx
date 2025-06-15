@@ -9,17 +9,17 @@ const Main = ({ list, session }) => {
     <div className=" space-y-5">
             <div className="flex items-center justify-between">
               <div className="text-xl font-medium text-default-800">
-                Customers Summary
+                Suppliers Summary
               </div>
               <div className="flex items-center space-x-4">
               </div>
             </div>
       <div>
-        <Stats customerList={list} session={session} />
+        <Stats list={list} session={session} />
       </div>
       <Card>
         <CardHeader>
-          <CardTitle>Customers List</CardTitle>
+          <CardTitle>Suppliers List</CardTitle>
         </CardHeader>
 
         <CardContent className="p-0">

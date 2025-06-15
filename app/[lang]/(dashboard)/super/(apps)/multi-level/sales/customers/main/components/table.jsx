@@ -3,6 +3,7 @@ import React, { useState } from "react";
 import { ArrowUpDown, ChevronDown } from "lucide-react";
 import toast from "react-hot-toast";
 import TableBodyPagination from "@/components/ui/custom/tableBodyPagination";
+import Link from "next/link";
 
 import AddEmployee from "./modalContents/add-customer";
 import AddEmployeeBulk from "./modalContents/add-customer-bulk";
@@ -33,7 +34,7 @@ import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Icon } from "@iconify/react";
 
-export function BasicDataTable({ list=[], session }) {
+export function BasicDataTable({ list = [], session }) {
   const [sorting, setSorting] = React.useState([]);
   const [columnFilters, setColumnFilters] = React.useState([]);
   const [columnVisibility, setColumnVisibility] = React.useState({});
@@ -57,13 +58,13 @@ export function BasicDataTable({ list=[], session }) {
         );
       },
     },
-   
+
     {
       accessorKey: "name",
       header: "Name",
       cell: ({ row }) => (
         <div className="  font-medium  text-card-foreground/80">
-         <div className="flex gap-3 items-center">
+          <div className="flex gap-3 items-center">
             <Avatar>
               <AvatarImage src={row?.original?.image} />
               <AvatarFallback>AB</AvatarFallback>
@@ -160,19 +161,19 @@ export function BasicDataTable({ list=[], session }) {
       cell: ({ row }) => {
         return (
           <div className="flex gap-3  justify-end">
-            <Button
-              size="icon"
-              variant="soft"
-              className=" h-7 w-7"
-              color="info"
-              onClick={() => {
-                setClickedButton("edit");
-                // setShowModal(true);
-                setSelectedRow(row?.original);
-              }}
+            <Link
+              href={`./main/${row?.original?._id}`}
+              className="flex items-center gap-2"
             >
-              <Icon icon="heroicons:pencil" className="h-4 w-4" />
-            </Button>
+              <Button
+                size="icon"
+                variant="soft"
+                className=" h-7 w-7"
+                color="info"
+              >
+                <Icon icon="heroicons:eye" className="h-4 w-4" />
+              </Button>
+            </Link>
 
             <Button
               size="icon"

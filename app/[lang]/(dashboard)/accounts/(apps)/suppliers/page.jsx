@@ -6,13 +6,9 @@ import { authOptions } from "@/lib/auth";
 export default async function UserPage({ params }) {
   const session = await getServerSession(authOptions);
   const suppliersList = await getSupplierList(session);
-  console.log(suppliersList)
-
-
-
   return (
     <div>
-      <Main list={[]} session={session}/>
+      <Main list={suppliersList?.data} session={session}/>
     </div>
   );
 }

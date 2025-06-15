@@ -19,18 +19,14 @@ const Stats = ({list}) => {
           <div className={`bg-gray-100 p-2 rounded-full`}>
           <Users className={`h-5 w-5 text-gray-600`} />
         </div>
-            <Select>
-              <SelectTrigger className="w-[140px]">
-                <SelectValue placeholder="This week" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="english">English</SelectItem>
-                <SelectItem value="mathmatics">Mathmatics</SelectItem>
-                <SelectItem value="physics">Physics</SelectItem>
-                <SelectItem value="chemistry">Chemistry</SelectItem>
-                <SelectItem value="biology">Biology</SelectItem>
-              </SelectContent>
-            </Select>
+          <Select>
+                      <SelectTrigger className="w-[140px]">
+                        <SelectValue placeholder="Today" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="english">This week</SelectItem>
+                      </SelectContent>
+                    </Select>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             <StatCard
@@ -65,18 +61,14 @@ const Stats = ({list}) => {
           <div className={`bg-gray-100 p-2 rounded-full`}>
           <Settings className={`h-5 w-5 text-gray-600`} />
         </div>
-            <Select>
-              <SelectTrigger className="w-[140px]">
-                <SelectValue placeholder="This week" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="english">English</SelectItem>
-                <SelectItem value="mathmatics">Mathmatics</SelectItem>
-                <SelectItem value="physics">Physics</SelectItem>
-                <SelectItem value="chemistry">Chemistry</SelectItem>
-                <SelectItem value="biology">Biology</SelectItem>
-              </SelectContent>
-            </Select>
+           <Select>
+                       <SelectTrigger className="w-[140px]">
+                         <SelectValue placeholder="Today" />
+                       </SelectTrigger>
+                       <SelectContent>
+                         <SelectItem value="english">This week</SelectItem>
+                       </SelectContent>
+                     </Select>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             <StatCard
