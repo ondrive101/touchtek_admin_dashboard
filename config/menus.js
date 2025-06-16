@@ -2473,7 +2473,6 @@ export const menusConfig = {
 };
 
 export const getMenu = (session) => {
-  console.log(session);
   const menus =
     session?.user?.department === "admin" && session?.user?.team === "admin"
       ? menusConfig?.sidebarNav?.superAdmin

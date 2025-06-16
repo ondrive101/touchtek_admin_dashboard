@@ -6,7 +6,7 @@ import { useSidebar, useThemeStore } from "@/store";
 import ProfileInfo from "./profile-info";
 import VerticalHeader from "./vertical-header";
 import HorizontalHeader from "./horizontal-header";
-import Inbox from "./inbox";
+import Clock from "./clock";
 import HorizontalMenu from "./horizontal-menu";
 import NotificationMessage from "./notification-message";
 
@@ -21,9 +21,10 @@ const NavTools = ({ isDesktop, isMobile, sidebarType }) => {
     <div className="nav-tools flex items-center  gap-2">
       {/* {isDesktop && <Language />} */}
       {isDesktop && <FullScreen />}
+      <Clock />
 
       <ThemeButton />
-      {/* <Inbox /> */}
+
       <NotificationMessage />
 
       <div className="ltr:pl-2 rtl:pr-2">

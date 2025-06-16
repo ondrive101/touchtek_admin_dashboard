@@ -8,13 +8,6 @@ import { Label } from "@/components/ui/label";
 import { Loader2, Heart } from "lucide-react";
 import TableBodyPagination from "@/components/ui/custom/tableBodyPagination";
 import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import {
   flexRender,
   getCoreRowModel,
   getFilteredRowModel,
@@ -22,6 +15,7 @@ import {
   getSortedRowModel,
   useReactTable,
 } from "@tanstack/react-table";
+import { DataTableFacetedFilter } from "@/components/ui/faceted-filter";
 
 import { Plus } from "lucide-react";
 import { ModalComponent } from "@/components/ui/modalBox";
@@ -42,14 +36,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import day from "dayjs";
 import { Input } from "@/components/ui/input";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
+import { paymentType,subCategory } from "@/lib/utils/constants";
 
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
@@ -68,10 +55,19 @@ export function BasicDataTable({ productList, session }) {
   const [loading, setLoading] = useState(false);
   const [selectedRow, setSelectedRow] = useState(null);
 
+
   const columns = [
     {
       accessorKey: "category",
-      header: <div className="text-center">Category</div>,
+      header: ({ column }) => (
+        <div className="text-center">
+          <DataTableFacetedFilter
+            column={column}
+            title="Category"
+            options={paymentType}
+          />
+        </div>
+      ),
       cell: ({ row }) => {
         return (
           <div className="text-center font-medium">
@@ -81,8 +77,16 @@ export function BasicDataTable({ productList, session }) {
       },
     },
     {
-      accessorKey: "sub-category",
-      header: <div className="text-center">Sub-Category</div>,
+      accessorKey: "subCategory",
+      header: ({ column }) => (
+        <div className="text-center">
+          <DataTableFacetedFilter
+            column={column}
+            title="Sub-Category"
+            options={subCategory}
+          />
+        </div>
+      ),
       cell: ({ row }) => {
         return (
           <div className="text-center font-medium">
