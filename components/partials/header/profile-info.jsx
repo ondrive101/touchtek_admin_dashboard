@@ -22,7 +22,7 @@ const ProfileInfo = () => {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild className=" cursor-pointer">
-        <div className=" flex items-center  ">
+        <div className=" flex items-center gap-x-3 ">
           {session?.user?.image && (
             <Image
               src={session?.user?.image}
@@ -32,6 +32,14 @@ const ProfileInfo = () => {
               className="rounded-full"
             />
           )}
+              <div className="flex flex-col">
+                      <span className="text-sm font-semibold text-foreground capitalize">
+                        {session?.user?.name}
+                      </span>
+                      <span className="text-xs text-muted-foreground">
+                        {session?.user?.department}
+                      </span>
+                    </div>
         </div>
       </DropdownMenuTrigger>
       <DropdownMenuContent className="w-56 p-0" align="end">

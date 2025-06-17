@@ -12,6 +12,7 @@ const SubMenuHandler = ({
   index,
   activeSubmenu,
   collapsed,
+  setCollapsed,
   menuTitle,
   trans,
 }) => {
@@ -57,12 +58,13 @@ const SubMenuHandler = ({
               "bg-primary  text-primary-foreground": activeSubmenu === index,
             }
           )}
+          
         >
-          <div className="flex-1  gap-3 flex items-start">
+          <div className="flex-1  gap-3 flex items-start" >
             <span className="inline-flex items-center  text-lg ">
               <item.icon className="w-5 h-5" />
             </span>
-            <div className=" ">{translate(title, trans)}</div>
+            <div className=" " >{translate(title, trans)}</div>
           </div>
           <div className="flex-0">
             <div
@@ -73,6 +75,7 @@ const SubMenuHandler = ({
                   " text-default-500  ": activeSubmenu !== index,
                 }
               )}
+             
             >
               <Icon
                 icon="heroicons:chevron-right-20-solid"

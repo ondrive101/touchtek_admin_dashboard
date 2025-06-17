@@ -9,7 +9,7 @@ import { cn, isLocationMatch, translate, getDynamicPath } from "@/lib/utils";
 import * as Tooltip from "@radix-ui/react-tooltip";
 import { usePathname } from "next/navigation";
 import Link from "next/link";
-const SingleMenuItem = ({ item, collapsed, trans }) => {
+const SingleMenuItem = ({ item, collapsed,setCollapsed, trans }) => {
   const { badge, href, title } = item;
 
   const pathname = usePathname();
@@ -60,6 +60,7 @@ const SingleMenuItem = ({ item, collapsed, trans }) => {
                 ),
               }
             )}
+            onClick={() => setCollapsed(true)}
           >
             <span className="flex-grow-0">
               <item.icon className="w-5 h-5" />

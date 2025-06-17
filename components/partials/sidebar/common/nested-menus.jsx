@@ -17,6 +17,7 @@ const NestedSubMenu = ({
   index,
   activeMultiMenu,
   toggleMultiMenu,
+  setCollapsed,
   title,
   trans,
 }) => {

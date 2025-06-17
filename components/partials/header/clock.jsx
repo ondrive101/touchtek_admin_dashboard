@@ -36,14 +36,10 @@ const HeaderClock = () => {
   if (!mounted) return null;
 
   return (
-    <div className="flex items-center justify-center p-4 bg-gray-50">
-      {/* Demo header to show context */}
-      <div className="w-full max-w-6xl bg-white rounded-xl shadow-lg p-4">
-        <div className="flex items-center justify-between">
-  
-          
-          {/* Beautiful Header Clock */}
-          <div className="relative group">
+    <div className="flex items-center justify-center p-2 bg-gray-50">
+
+      {/* Beautiful Header Clock */}
+      <div className="relative group">
             {/* Subtle glow effect */}
             <div className={`absolute -inset-1 bg-gradient-to-r ${getTimeGradient()} rounded-lg blur opacity-20 group-hover:opacity-40 transition-all duration-500`}></div>
             
@@ -85,8 +81,6 @@ const HeaderClock = () => {
             </div>
           </div>
          
-        </div>
-      </div>
  
     </div>
   );

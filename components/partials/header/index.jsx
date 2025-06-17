@@ -9,19 +9,22 @@ import HorizontalHeader from "./horizontal-header";
 import Clock from "./clock";
 import HorizontalMenu from "./horizontal-menu";
 import NotificationMessage from "./notification-message";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { User } from "@/components/svg";
 
 import Language from "./language";
 import { useMediaQuery } from "@/hooks/use-media-query";
 import MobileMenuHandler from "./mobile-menu-handler";
 import ClassicHeader from "./layout/classic-header";
 import FullScreen from "./full-screen";
-
+import { useSession } from "next-auth/react";
 const NavTools = ({ isDesktop, isMobile, sidebarType }) => {
+  const { data: session } = useSession();
   return (
     <div className="nav-tools flex items-center  gap-2">
       {/* {isDesktop && <Language />} */}
       {isDesktop && <FullScreen />}
-      <Clock />
+      {/* <Clock /> */}
 
       <ThemeButton />
 

@@ -19,7 +19,7 @@ import { Settings } from "@/components/svg";
 import { User } from "@/components/svg";
 
 const PopoverSidebar = ({ trans }) => {
-  const { collapsed, sidebarBg } = useSidebar();
+  const { collapsed, sidebarBg,setCollapsed } = useSidebar();
   const { layout, isRtl } = useThemeStore();
   const { data: session } = useSession();
   const menus = getMenu(session);
@@ -88,43 +88,7 @@ const PopoverSidebar = ({ trans }) => {
       )}
       <SidebarLogo collapsed={collapsed} />
       <Separator />
-      {/* create a profile icon and name options */}
-      <div
-        className={cn(
-          "flex items-center p-4",
-          collapsed ? "justify-center" : "justify-between"
-        )}
-      >
-        {!collapsed && (
-          <div className="flex items-center gap-x-3">
-            <div className="relative">
-              <Avatar className="h-10 w-10 ring-2 ring-primary/10">
-                <AvatarImage src="https://github.com/shadcn.png" />
-                <AvatarFallback className="bg-muted font-medium">
-                  JD
-                </AvatarFallback>
-              </Avatar>
-              <span className="absolute bottom-0 right-0 h-3 w-3 rounded-full bg-green-500 border-2 border-background" />
-            </div>
-            <div className="flex flex-col">
-              <span className="text-sm font-semibold text-foreground capitalize">
-                {session?.user?.name}
-              </span>
-              <span className="text-xs text-muted-foreground">
-                {session?.user?.department}
-              </span>
-            </div>
-          </div>
-        )}
-        <div
-          className={cn(
-            "flex items-center gap-x-2",
-            collapsed && "justify-center"
-          )}
-        >
-       <User className="h-5 w-5 text-muted-foreground" />
-        </div>
-      </div>
+
 
       <ScrollArea
         className={cn("sidebar-menu  h-[calc(100%-80px)] ", {
@@ -145,6 +109,7 @@ const PopoverSidebar = ({ trans }) => {
                 <SingleMenuItem
                   item={item}
                   collapsed={collapsed}
+                  setCollapsed={setCollapsed}
                   trans={trans}
                 />
               )}
@@ -163,6 +128,7 @@ const PopoverSidebar = ({ trans }) => {
                     index={i}
                     activeSubmenu={activeSubmenu}
                     collapsed={collapsed}
+                    setCollapsed={setCollapsed}
                     menuTitle={item.title}
                     trans={trans}
                   />
@@ -174,6 +140,7 @@ const PopoverSidebar = ({ trans }) => {
                       item={item}
                       index={i}
                       collapsed={collapsed}
+                      setCollapsed={setCollapsed}
                       trans={trans}
                     />
                   )}
