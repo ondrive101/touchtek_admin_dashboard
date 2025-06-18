@@ -3,10 +3,12 @@ import React from "react";
 import { useEffect, useState, useMemo } from "react";
 import { Plus } from "lucide-react";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
+import { Loader2, Heart } from "lucide-react";
 import TaskHeader from "./task-header";
 import Board from "./board";
 import Task from "./task";
 import CreateBoard from "./create-borad";
+import ProjectsView from "./projects/projects-view";
 import AddTask from "./add-task-new";
 import Blank from "@/components/blank";
 import { createPortal } from "react-dom";
@@ -36,7 +38,7 @@ import {
   swapTask,
   getDepartmentEmployees,
 } from "@/action/superadmin/controller";
-import { getProjects } from "@/action/task/controller";
+import { getProjects, getTaskProjects, createTaskProject } from "@/action/task/controller";
 
 const wait = () => new Promise((resolve) => setTimeout(resolve, 1000));
 
@@ -60,11 +62,13 @@ const TaskBoard = ({
   const [open, setOpen] = useState(false);
   const [open2, setOpen2] = useState(false);
   const [open3, setOpen3] = useState(false);
+  const [taskProjects, setTaskProjects] = useState([]);
   const [selectedBoardId, setSelectedBoardId] = React.useState(null);
   const [selectedBoard, setSelectedBoard] = React.useState(null);
   const [selectedTaskId, setSelectedTaskId] = React.useState(null);
   const [selectedTask, setSelectedTask] = React.useState(null);
   const [selectedBoardForTask, setSelectedBoardForTask] = React.useState(null);
+  const [loading, setLoading] = useState(false);
 
   const {
     data: boardsData,
@@ -77,13 +81,63 @@ const TaskBoard = ({
     enabled: !!session,
   });
 
+  
+  const {
+    data: taskProjectsData,
+    isLoading: taskProjectsLoading,
+    error: taskProjectsError,
+    refetch: taskProjectsRefetch,
+  } = useQuery({
+    queryKey: ["task-projects-Query", session],
+    queryFn: () => getTaskProjects(session),
+    enabled: !!session,
+  });
+
+  console.log('taskProjects', taskProjectsData)
+
   useEffect(() => {
     if (Array.isArray(boardsData?.data)) {
       setBoards(boardsData.data);
     } else {
       setBoards([]);
     }
-  }, [boardsData]);
+    if (Array.isArray(taskProjectsData?.data)) {
+      setTaskProjects(taskProjectsData.data);
+    } else {
+      setTaskProjects([]);
+    }
+  }, [boardsData, taskProjectsData]);
+  const handleCreateProject = async (data) => {
+    try {
+      setLoading(true);
+      const payload = {
+        type: data.type,
+        data: data.data,
+      }
+     
+      const response = await createTaskProject(payload, session);
+      if (response.status === "success") {
+        toast.success("Project created successfully", {
+          autoClose: 1000,
+        });
+        await taskProjectsRefetch();
+        setLoading(false);
+      }
+      if (response.status === "fail" || response.status === "error") {
+        toast.error(response.message, {
+          autoClose: 1000,
+        });
+        setLoading(false);
+      }
+    } catch (error) {
+      console.log(error);
+      setLoading(false);
+      toast.error(error.message, {
+        autoClose: 1000,
+      });
+    }
+  };
+
 
   useEffect(() => {
     boardsRefetch();
@@ -153,9 +207,6 @@ const TaskBoard = ({
       //get boards
       const activeBoard = boards.find((board) => board.id === activeBoardId);
       const overBoard = boards.find((board) => board.id === overBoardId);
-
-      console.log("activeBoard", activeBoard);
-      console.log("overBoard", overBoard);
 
 
 
@@ -261,10 +312,6 @@ const TaskBoard = ({
   };
 
   const handleRefetchBoards = async()=> {
-
-    console.log('calling refetch')
-
-
     await boardsRefetch();
   }
 
@@ -289,95 +336,104 @@ const TaskBoard = ({
 
   return (
     <>
-      {boards?.length > 0 ? (
-        <Card className="overflow-y-auto">
-          <CardHeader className="border-none pt-6 mb-6">
-            <TaskHeader
-              taskViewHandler={taskViewHandler}
-              openCreateBoard={openCreateBoard}
-              session={session}
-              projects={projects}
-              pathname={pathname}
-              filter={filter}
-              setFilter={setFilter}
-            />
-          </CardHeader>
-          <CardContent>
-            <DndContext
-              sensors={sensors}
-              onDragStart={handleDragStart}
-              onDragEnd={handleDragEnd}
-              collisionDetection={closestCorners}
-              onDragOver={onDragOver}
-            >
-              <div className="overflow-x-auto">
-                <div className="flex flex-nowrap gap-6">
-                  <SortableContext items={boardsId}>
-                    {boards?.map((board) => (
-                      <Board
-                        key={board?.id}
-                        board={board}
-                        tasks={board?.tasks}
-                        onEdit={openEdit}
-                        taskHandler={handleTaskOpener}
-                        isTaskOpen={open2}
-                        showButton={board.name === "To-do"}
-                        pathname={pathname}
-                        session={session}
-                        onUpdateTask={updateTaskHandler}
-                        boards={boards}
-                        handleRefetchBoards={handleRefetchBoards}
+      {taskProjects?.length > 0 ? (
+        <ProjectsView projects={taskProjects} />
+        // <Card className="overflow-y-auto">
+        //   <CardHeader className="border-none pt-6 mb-6">
+        //     <TaskHeader
+        //       taskViewHandler={taskViewHandler}
+        //       openCreateBoard={openCreateBoard}
+        //       session={session}
+        //       projects={projects}
+        //       pathname={pathname}
+        //       filter={filter}
+        //       setFilter={setFilter}
+        //     />
+        //   </CardHeader>
+        //   <CardContent>
+        //     <DndContext
+        //       sensors={sensors}
+        //       onDragStart={handleDragStart}
+        //       onDragEnd={handleDragEnd}
+        //       collisionDetection={closestCorners}
+        //       onDragOver={onDragOver}
+        //     >
+        //       <div className="overflow-x-auto">
+        //         <div className="flex flex-nowrap gap-6">
+        //           <SortableContext items={boardsId}>
+        //             {boards?.map((board) => (
+        //               <Board
+        //                 key={board?.id}
+        //                 board={board}
+        //                 tasks={board?.tasks}
+        //                 onEdit={openEdit}
+        //                 taskHandler={handleTaskOpener}
+        //                 isTaskOpen={open2}
+        //                 showButton={board.name === "To-do"}
+        //                 pathname={pathname}
+        //                 session={session}
+        //                 onUpdateTask={updateTaskHandler}
+        //                 boards={boards}
+        //                 handleRefetchBoards={handleRefetchBoards}
                         
-                      />
-                    ))}
-                  </SortableContext>
-                </div>
-              </div>
-              {createPortal(
-                <DragOverlay>
-                  {activeBoard && (
-                    <Board
-                      board={activeBoard}
-                      tasks={activeBoard?.tasks}
-                      onEdit={openEdit}
-                      taskHandler={handleTaskOpener}
-                      isTaskOpen={open2}
-                      showButton={activeBoard?.name === "To-do"}
-                      pathname={pathname}
-                      session={session}
-                      onUpdateTask={updateTaskHandler}
-                      boards={boards}
-                      handleRefetchBoards={handleRefetchBoards}
-                    />
-                  )}
-                  {activeTask && (
-                    <Task
-                      task={activeTask}
-                      onUpdateTask={updateTaskHandler}
-                      boards={boards}
-                      pathname={pathname}
-                      session={session}
-                      handleRefetchBoards={handleRefetchBoards}
-                    />
-                  )}
-                </DragOverlay>,
-                document.body
-              )}
-            </DndContext>
-          </CardContent>
-        </Card>
+        //               />
+        //             ))}
+        //           </SortableContext>
+        //         </div>
+        //       </div>
+        //       {createPortal(
+        //         <DragOverlay>
+        //           {activeBoard && (
+        //             <Board
+        //               board={activeBoard}
+        //               tasks={activeBoard?.tasks}
+        //               onEdit={openEdit}
+        //               taskHandler={handleTaskOpener}
+        //               isTaskOpen={open2}
+        //               showButton={activeBoard?.name === "To-do"}
+        //               pathname={pathname}
+        //               session={session}
+        //               onUpdateTask={updateTaskHandler}
+        //               boards={boards}
+        //               handleRefetchBoards={handleRefetchBoards}
+        //             />
+        //           )}
+        //           {activeTask && (
+        //             <Task
+        //               task={activeTask}
+        //               onUpdateTask={updateTaskHandler}
+        //               boards={boards}
+        //               pathname={pathname}
+        //               session={session}
+        //               handleRefetchBoards={handleRefetchBoards}
+        //             />
+        //           )}
+        //         </DragOverlay>,
+        //         document.body
+        //       )}
+        //     </DndContext>
+        //   </CardContent>
+        // </Card>
       ) : (
         <Blank className="max-w-[353px] mx-auto space-y-4">
           <div className=" text-xl font-semibold text-default-900">
-            No Task Here
+            No Task Projects Here
           </div>
           <div className=" text-default-600 text-sm">
-            There is no task create. If you create a new task then click this
+            There is no task project create. If you create a new task project then click this
             button & create new board.
           </div>
-          <Button onClick={openCreateBoard}>
-            <Plus className="w-4 h-4 mr-1" /> Create Board
-          </Button>
+
+          {loading ? (
+               <Button>
+               <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+               Loading ...
+             </Button>
+          ) : (
+            <Button onClick={()=>handleCreateProject({type: 'main', data: {}})}>
+              <Plus className="w-4 h-4 mr-1" /> Create Project
+            </Button>
+          )}
         </Blank>
       )}
 

@@ -192,3 +192,95 @@ export async function deleteTodo(data,session) {
   }
 }
 
+// --------------------------------------------------------------------------
+export async function getTaskProjects(session) {
+  try {
+    console.log('calling task projects')
+    //remove image field from session
+    const sessionNew = {
+      user: (({ image, ...rest }) => rest)(session.user),
+    };
+
+    const payload = {
+      route: "getTaskProjects",
+      session: sessionNew,
+    };
+
+    const response = await api.post("/kanban/main", payload);
+
+    return response.data;
+  } catch (error) {
+    console.error("Error fetching task projects:", error);
+    return {
+      status: "fail",
+      success: false,
+      message:
+        error.response?.data?.message ||
+        error.message ||
+        error.response?.data?.error ||
+        "Something went wrong!",
+    };
+  }
+}
+
+export async function createTaskProject(data,session) {
+  try {
+    //remove image field from session
+    const sessionNew = {
+      user: (({ image, ...rest }) => rest)(session.user),
+    };
+
+    const payload = {
+      route: "createTaskProject",
+      data,
+      session: sessionNew,
+    };
+
+    // console.log("Payload action:", payload);
+    const response = await api.post("/kanban/main", payload);
+    return response.data;
+  } catch (error) {
+    return {
+      status: "fail",
+      success: false,
+      message:
+        error.response?.data?.message ||
+        error.message ||
+        error.response?.data?.error ||
+        "Something went wrong!",
+    };
+  }
+}
+
+// --------------------------------------------------------------------------
+export async function getTaskProject(id, session) {
+  try {
+    console.log('calling task projects')
+    //remove image field from session
+    const sessionNew = {
+      user: (({ image, ...rest }) => rest)(session.user),
+    };
+
+    const payload = {
+      route: "getTaskProject",
+      id,
+      session: sessionNew,
+    };
+
+    const response = await api.post("/kanban/main", payload);
+
+    return response.data;
+  } catch (error) {
+    console.error("Error fetching task project:", error);
+    return {
+      status: "fail",
+      success: false,
+      message:
+        error.response?.data?.message ||
+        error.message ||
+        error.response?.data?.error ||
+        "Something went wrong!",
+    };
+  }
+}
+

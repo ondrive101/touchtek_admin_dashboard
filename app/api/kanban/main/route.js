@@ -5,6 +5,7 @@ import { generatCode } from "@/lib/utils/required";
 import Department from "@/lib/models/Department";
 import Kanban from "@/lib/models/Kanban";
 import Series from "@/lib/models/Series";
+import TaskProject from "@/lib/models/TaskProject";
 import Employee from "@/lib/models/Employee";
 import ToDo from "@/lib/models/ToDo";
 import { nanoid } from "nanoid";
@@ -150,7 +151,7 @@ export async function POST(request) {
     try {
       const { filter } = reqBody.data;
 
-      console.log("filter", filter);
+
 
       //get employee list
       const employees = await Employee.find({});
@@ -244,7 +245,7 @@ export async function POST(request) {
   // --delete board
   if (reqBody.route === "deleteBoard") {
     try {
-      console.log("Payload action:", reqBody.data);
+
       const { boardId } = reqBody.data;
 
       // Step 1: Validate required fields
@@ -558,7 +559,7 @@ export async function POST(request) {
   if (reqBody.route === "createTask") {
     try {
       const { data } = reqBody;
-      console.log("data", data);
+
 
       // find board by id
       const board = await Kanban.findById(data.boardId);
@@ -647,7 +648,7 @@ export async function POST(request) {
       }
 
       if (data.type === "delete") {
-        console.log("delete", data);
+
         board.tasks = board.tasks.filter(
           (task) => task.taskId !== data.task.taskId
         );
@@ -869,7 +870,7 @@ export async function POST(request) {
   // --edit project
   if (reqBody.route === "editProject") {
     try {
-      console.log(reqBody.data);
+
       // const { title, description, color } = reqBody.data;
 
       // // Validate required fields
@@ -961,7 +962,7 @@ export async function POST(request) {
       }
 
       if (reqBody.data.type === "update") {
-        console.log(reqBody.data);
+
         const project = await ToDo.findById(reqBody.data._id);
         if (!project) {
           return NextResponse.json(
@@ -1048,7 +1049,7 @@ export async function POST(request) {
       }
 
       if (reqBody.data.type === "update") {
-        console.log(reqBody.data);
+
         const project = await ToDo.findById(reqBody.data.projectId);
         if (!project) {
           return NextResponse.json(
@@ -1125,6 +1126,270 @@ export async function POST(request) {
       return NextResponse.json({
         status: "success",
         message: "return successfully",
+      });
+    } catch (e) {
+      return NextResponse.json(
+        {
+          status: "fail",
+          message: e.message || "An error occurred...",
+        },
+        { status: StatusCodes.BAD_REQUEST }
+      );
+    }
+  }
+
+
+
+  if (reqBody.route === "getTaskProjects") {
+    try {
+
+      const projects = await TaskProject.find({}).sort({ createdAt: -1 });
+      if (!projects) {
+        return NextResponse.json(
+          { status: "fail", message: "unable to get projects" },
+          { status: StatusCodes.BAD_REQUEST }
+        );
+      }
+
+      //add employee full details
+      const employees = await Employee.find({});
+      const departments = await Department.find({});
+
+
+      projects.forEach((project) => {
+        project.members = project.members.map((member) => {
+          let employee = employees.find((emp) => emp.employeeCode === member.employeeCode);
+
+
+          if (!employee) {
+            console.log('calling dept')
+            const deptWithEmployees = departments.map((dept) => {
+              const allEmployees = dept.teams.flatMap(
+                (team) => team.attachedEmployees || []
+              );
+              return {
+                departmentId: dept._id,
+                departmentName: dept.name,
+                employees: allEmployees,
+              };
+            });
+            const employees = deptWithEmployees
+              .flatMap((dept) =>
+                dept.employees.filter((emp) => emp.status === "active").map((emp) => ({
+                  employeeCode: emp.employeeCode,
+                  name: emp.name,
+                  image: "",
+                }))
+              )
+              ;
+            employee = employees.find((emp) => emp.employeeCode === member.employeeCode);
+
+          }
+
+
+
+          return {
+            ...member,
+            name: employee.name,
+            image: employee.image,
+            employeeCode: employee.employeeCode,
+          }
+        })
+      })
+
+
+      const list = projects.filter((project) => {
+        return (
+          project.createdByDepartment.employeeId ===
+          sessionValidation.user.employeeCode
+        );
+      });
+
+
+
+      return NextResponse.json({
+        status: "success",
+        message: "return successfully",
+        data: list,
+      });
+    } catch (e) {
+      return NextResponse.json(
+        {
+          status: "fail",
+          message: e.message || "An error occurred...",
+        },
+        { status: StatusCodes.BAD_REQUEST }
+      );
+    }
+  }
+
+  // --create project or update project
+  if (reqBody.route === "createTaskProject") {
+    try {
+      if (reqBody.data.type === "main") {
+        //step 1: fetch all departments employees   
+        const departments = await Department.find({});
+
+        const deptWithEmployees = departments.map((dept) => {
+          const allEmployees = dept.teams.flatMap(
+            (team) => team.attachedEmployees || []
+          );
+          return {
+            departmentId: dept._id,
+            departmentName: dept.name,
+            employees: allEmployees,
+          };
+        });
+
+        const employees = deptWithEmployees
+          .flatMap((dept) =>
+            dept.employees.filter((emp) => emp.status === "active").map((emp) => ({
+              employeeCode: emp.employeeCode,
+            }))
+          )
+          ;
+        // steo 2: create payload
+        const payload = {
+          title: 'main',
+          description: 'create and perform daily tasks by the employees',
+          color: '#000000',
+          code: generatCode(4, 3),
+          boards: [{
+            name: 'To-do',
+            boardId: 1,
+            color: '#000000',
+            code: generatCode(4, 3),
+            data: {
+              base: "",
+            },
+          },
+          {
+            name: 'In-Progress',
+            boardId: 2,
+            color: '#000000',
+            code: generatCode(4, 3),
+            data: {
+              base: "",
+            },
+
+          },
+          {
+            name: 'Completed',
+            boardId: 3,
+            color: '#000000',
+            code: generatCode(4, 3),
+            data: {
+              base: "",
+            },
+          }],
+          createdByDepartment: {
+            departmentId: sessionValidation.user.department.code,
+            teamId: sessionValidation.user.team.teamID,
+            employeeId: sessionValidation.user.employeeCode,
+            connectionID: sessionValidation.user.connectionID,
+          },
+          members: employees,
+          data: {
+            base: "",
+          },
+
+
+
+        }
+        // step 3: create project
+        const project = await TaskProject.create(payload);
+        if (!project) {
+          return NextResponse.json(
+            { status: "fail", message: "unable to create new project" },
+            { status: StatusCodes.BAD_REQUEST }
+          );
+        }
+      }
+
+      if (reqBody.data.type === "main-after") {
+
+      }
+      return NextResponse.json({
+        status: "success",
+        message: "return successfully",
+      });
+    } catch (e) {
+      return NextResponse.json(
+        {
+          status: "fail",
+          message: e.message || "An error occurred...",
+        },
+        { status: StatusCodes.BAD_REQUEST }
+      );
+    }
+  }
+
+
+  if (reqBody.route === "getTaskProject") {
+    try {
+      const project = await TaskProject.findById(reqBody.id);
+      console.log('project', project)
+      if (!project) {
+        return NextResponse.json(
+          { status: "fail", message: "Project not found" },
+          { status: StatusCodes.BAD_REQUEST }
+        );
+      }
+
+      project.tasks = []
+
+      //add employee full details
+      const employees = await Employee.find({});
+      const departments = await Department.find({});
+      project.members = project.members.map((member) => {
+        let employee = employees.find((emp) => emp.employeeCode === member.employeeCode);
+
+
+        if (!employee) {
+  
+          const deptWithEmployees = departments.map((dept) => {
+            const allEmployees = dept.teams.flatMap(
+              (team) => team.attachedEmployees || []
+            );
+            return {
+              departmentId: dept._id,
+              departmentName: dept.name,
+              employees: allEmployees,
+
+            };
+          });
+          const employees = deptWithEmployees
+            .flatMap((dept) =>
+              dept.employees.filter((emp) => emp.status === "active").map((emp) => ({
+                employeeCode: emp.employeeCode,
+                name: emp.name,
+                image: "",
+                departmentName: dept.departmentName,
+              }))
+            )
+            ;
+          employee = employees.find((emp) => emp.employeeCode === member.employeeCode);
+
+        }
+
+
+
+        return {
+          ...member,
+          name: employee.name,
+          image: employee.image,
+          employeeCode: employee.employeeCode,
+          departmentName: employee.department || "admin",
+        }
+      })
+
+
+
+
+      return NextResponse.json({
+        status: "success",
+        message: "return successfully",
+        data: project,
       });
     } catch (e) {
       return NextResponse.json(

@@ -5,14 +5,10 @@ import ThemeButton from "./theme-button";
 import { useSidebar, useThemeStore } from "@/store";
 import ProfileInfo from "./profile-info";
 import VerticalHeader from "./vertical-header";
-import HorizontalHeader from "./horizontal-header";
-import Clock from "./clock";
+
 import HorizontalMenu from "./horizontal-menu";
 import NotificationMessage from "./notification-message";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { User } from "@/components/svg";
 
-import Language from "./language";
 import { useMediaQuery } from "@/hooks/use-media-query";
 import MobileMenuHandler from "./mobile-menu-handler";
 import ClassicHeader from "./layout/classic-header";

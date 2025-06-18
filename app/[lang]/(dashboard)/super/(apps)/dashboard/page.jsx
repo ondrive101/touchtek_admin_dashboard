@@ -1,20 +1,32 @@
-import BreadCrumbs from "./bread-crumbs";
+import BreadCrumbs from "@/components/bread-crumbs";
 import Dummy from "./components/dummy";
+import { HomeIcon } from "lucide-react";
 
 const DummyPage = async () => {
   return (
     <>
-      <div className="flex flex-wrap mb-7">
-        <div className="text-xl font-medium text-default-900 flex-1">
-          Super Admin Dashboard
-        </div>
-        <div className="flex-none">
-          <BreadCrumbs />
-        </div>
-      </div>
-      <Dummy/>
+  <BreadCrumbs
+      values={[
+        {
+          title: "Home",
+          href: "/super/dashboard",
+          isOnlyIcon: true,
+          icon: <HomeIcon className="w-4 h-4" />,
+        },
+        {
+          title: "Dashboard",
+          href: "/super/dashboard",
+          isOnlyIcon: false,
+          icon: <HomeIcon className="w-5 h-5" />,
+        },
+      ]}
+    />
+    
+      <Dummy />
     </>
   );
 };
 
 export default DummyPage;
+
+
