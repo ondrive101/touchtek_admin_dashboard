@@ -6,6 +6,7 @@ const TaskProjectSchema = new mongoose.Schema(
     description: String,
     color: String,
     code: String,
+    folderId: String,
     boards:{
         type: Array,
         default: [],

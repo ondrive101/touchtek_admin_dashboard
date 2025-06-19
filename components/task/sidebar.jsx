@@ -3,27 +3,7 @@
 import Link from "next/link";
 import { Icon } from "@iconify/react";
 import { cn } from "@/lib/utils";
-import {
-  ChevronRight,
-  Check,
-  Minus,
-  Search,
-  FolderPlus,
-  X,
-  Home,
-  BarChart3,
-  FolderOpen,
-  CheckSquare,
-  Users,
-  FileText,
-  Image,
-  Video,
-  Settings,
-  User,
-  Bell,
-  HelpCircle,
-  Folder,
-} from "lucide-react";
+
 import {
   Tooltip,
   TooltipContent,
@@ -33,83 +13,11 @@ import { useState, useEffect } from "react";
 import { Tree } from "@/components/ui/tree";
 import { Input } from "@/components/ui/input";
 
-// Navigation data for the sidebar
-const navigationData = [
-  {
-    id: "projects",
-    label: "Projects",
-    type: "folder",
-    icon: <Folder />,
-    children: [
-      { id: "touchtek-tcl", label: "Touchtek-TCL", icon: <FolderOpen />,type: "item", href: "/projects" },
-      { id: "web-design", label: "Web Design", icon: <CheckSquare />, type: "item", href: "/tasks", badge: "12" },
-      { id: "e-commerce", label: "E-commerce", icon: <Users />, type: "item", href: "/team" },
-    ],
-  },
-  {
-    id: "shared",
-    label: "Shared",
-    icon: <Folder />,
-    type: "folder",
-    children: [
-      { id: "touchtek-tcl", label: "Touchtek-TCL", icon: <FolderOpen />,type: "item", href: "/projects" },
-      { id: "web-design", label: "Web Design", icon: <CheckSquare />, type: "item", href: "/tasks", badge: "12" },
-      { id: "e-commerce", label: "E-commerce", icon: <Users />, type: "item", href: "/team" },
-    ],
-  },
-  {
-    id: "personal",
-    label: "Personal",
-    icon: <Folder />,
-    type: "folder",
-    children: [
-      { id: "projects", label: "Projects", icon: <FolderOpen />, type: "item", href: "/projects" },
-      { id: "tasks", label: "Tasks", icon: <CheckSquare />, type: "item", href: "/tasks", badge: "12" },
-      { id: "team", label: "Team", icon: <Users />, type: "item", href: "/team" },
-    ],
-  },
-  { id: "notifications", label: "Notifications", icon: <Bell />, href: "/notifications", badge: "3", type: "item" },
-];
 
-
-export function Nav({ isCollapsed = false,onSelect }) {
+export function Nav({ isCollapsed = false,onSelect,data }) {
   const [searchQuery, setSearchQuery] = useState("");
-  const [selectedItems, setSelectedItems] = useState(new Set());
-  const [filteredData, setFilteredData] = useState(navigationData);
+  const [filteredData, setFilteredData] = useState(data);
 
-  // Filter data based on search
-  useEffect(() => {
-    if (!searchQuery) {
-      setFilteredData(navigationData);
-      return;
-    }
-
-    const query = searchQuery.toLowerCase();
-    const filtered = navigationData
-      .map((item) => {
-        if (item.children) {
-          const filteredChildren = item.children.filter(
-            (child) =>
-              child.label.toLowerCase().includes(query) || child.id.toLowerCase().includes(query)
-          );
-          if (filteredChildren.length > 0 || item.label.toLowerCase().includes(query)) {
-            return {
-              ...item,
-              children: filteredChildren.length > 0 ? filteredChildren : item.children,
-            };
-          }
-          return null;
-        } else {
-          if (item.label.toLowerCase().includes(query) || item.id.toLowerCase().includes(query)) {
-            return item;
-          }
-          return null;
-        }
-      })
-      .filter(Boolean);
-
-    setFilteredData(filtered);
-  }, [searchQuery]);
 
   if (isCollapsed) {
     return (

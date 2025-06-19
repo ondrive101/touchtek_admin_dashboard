@@ -8,7 +8,6 @@ import { getServerSession } from "next-auth";
 
 const Kanban = async () => {
   const session = await getServerSession(authOptions);
-  const projects = await getProjects(session);
   const departmentEmployees = await getDepartmentEmployees(session);
 
 
@@ -16,12 +15,8 @@ const Kanban = async () => {
   return (
     <>
       <Main
-        tasks={[]}
-        subTasks={[]}
-        comments={[]}
         session={session}
         departmentEmployees={departmentEmployees?.data}
-        projects={projects?.data}
       />
     </>
   );

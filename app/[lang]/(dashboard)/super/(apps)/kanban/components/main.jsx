@@ -1,25 +1,13 @@
 "use client";
-// import TaskBoard from "@/components/task-board";
 import TaskBoard from "@/components/task";
 import { usePathname } from "next/navigation";
 
-
-const Main = ({
-  tasks,
-  subTasks,
-  comments,
-  session,
-  departmentEmployees,
-  projects,
-}) => {
+const Main = ({ session, departmentEmployees }) => {
   const pathname = usePathname();
-
 
   return (
     <>
-      <TaskBoard
-   
-      />
+      <TaskBoard session={session} departmentEmployees={departmentEmployees} />
     </>
   );
 };

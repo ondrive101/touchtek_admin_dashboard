@@ -193,16 +193,14 @@ export async function deleteTodo(data,session) {
 }
 
 // --------------------------------------------------------------------------
-export async function getTaskProjects(session) {
+export async function getTaskGroups(session) {
   try {
-    console.log('calling task projects')
-    //remove image field from session
     const sessionNew = {
       user: (({ image, ...rest }) => rest)(session.user),
     };
 
     const payload = {
-      route: "getTaskProjects",
+      route: "getTaskGroups",
       session: sessionNew,
     };
 
@@ -210,7 +208,7 @@ export async function getTaskProjects(session) {
 
     return response.data;
   } catch (error) {
-    console.error("Error fetching task projects:", error);
+    console.error("Error fetching task groups:", error);
     return {
       status: "fail",
       success: false,
