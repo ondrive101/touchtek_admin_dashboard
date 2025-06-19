@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { cn } from "@/lib/utils";
-import { ChevronRight, Check, Minus } from "lucide-react";
+import { ChevronRight, Check, Minus, Circle } from "lucide-react";
 
 const TreeNode = ({
   node,
@@ -12,8 +12,9 @@ const TreeNode = ({
   endContent,
   className,
   showLine,
+  selectedKeys,
 }) => {
-  const { id, label, children, checked, icon } = node;
+  const { id, label, children, checked, icon, type } = node;
   const [isChecked, setIsChecked] = useState(checked || false);
   const [isIndeterminate, setIsIndeterminate] = useState(false);
 
@@ -28,7 +29,8 @@ const TreeNode = ({
     setIsIndeterminate(someChecked && !allChecked);
   }, [children]);
 
-  const handleCheck = () => {
+  const handleCheck = (e) => {
+    e.stopPropagation();
     const updatedChecked = !isChecked;
     setIsChecked(updatedChecked);
     setIsIndeterminate(false);
@@ -36,17 +38,21 @@ const TreeNode = ({
   };
 
   const hasChildren = children && children.length > 0;
-  const handleExpand = () => {
+  const handleExpand = (e) => {
+    e.stopPropagation();
     if (hasChildren) {
       onExpand(id);
     }
   };
 
-  const handleSelect = () => {
+  const handleSelect = (e) => {
+    e.stopPropagation();
     if (onSelect) {
       onSelect(node);
     }
   };
+
+  const isSelected = selectedKeys?.includes(id);
 
   return (
     <div
@@ -57,13 +63,12 @@ const TreeNode = ({
     >
       <div className=" flex  gap-1.5   items-center   ">
         {checkable && (
-          <label className=" block flex-none relative top-1">
+          <label className=" block flex-none relative top-1" onClick={(e) => e.stopPropagation()}>
             <input
               type="checkbox"
               className=" hidden"
               checked={isChecked}
               onChange={handleCheck}
-              onClick={handleSelect}
               ref={(input) => {
                 if (input) {
                   input.indeterminate = isIndeterminate;
@@ -95,10 +100,14 @@ const TreeNode = ({
             "inline-flex py-3 px-3 gap-3  transition-all duration-200 items-center [&_.menu-arrow>svg]:h-4 [&_.menu-arrow>svg]:w-4 cursor-pointer text-base text font-medium data-[open=true]:bg-default-200/80 rounded",
             className
           )}
-          onClick={handleExpand}
+          onClick={handleSelect}
         >
-          {icon && <span className="[&>svg]:w-5 [&>svg]:h-4">{icon}</span>}
-          <span className=" inline-flex leading-none">{label}</span>
+          {(icon && type === "item") ? <span className="[&>svg]:w-2 [&>svg]:h-2 "> <Circle /></span> : <span className="[&>svg]:w-5 [&>svg]:h-4"> {icon}</span>}
+          {type === "item" ? (
+            <span className={cn("inline-flex leading-none text-sm", { "text-primary": isSelected })}>{label}</span>
+          ) : (
+            <span className="inline-flex leading-none">{label}</span>
+          )}
           {hasChildren && (
             <button
               onClick={handleExpand}
@@ -116,10 +125,10 @@ const TreeNode = ({
       </div>
 
       {hasChildren && (
-        <div  className=" relative ltr:ml-5 rtl:mr-5">
+        <div className=" relative ltr:ml-5 rtl:mr-5">
           {expandedKeys.includes(id) &&
             children.map((child) => (
-              <>
+              <React.Fragment key={child.id}>
                 {showLine && (
                   <span className="absolute  ltr:-left-3 rtl:right-3  mt-1.5  ">
                     <svg
@@ -136,7 +145,6 @@ const TreeNode = ({
                   </span>
                 )}
                 <TreeNode
-                  key={child.id}
                   node={child}
                   onCheck={onCheck}
                   onExpand={onExpand}
@@ -146,8 +154,9 @@ const TreeNode = ({
                   endContent={endContent}
                   className={className}
                   showLine={showLine}
+                  selectedKeys={selectedKeys}
                 />
-              </>
+              </React.Fragment>
             ))}
         </div>
       )}
@@ -169,6 +178,7 @@ const Tree = ({
 }) => {
   const [treeData, setTreeData] = useState(data);
   const [expandedKeys, setExpandedKeys] = useState(defaultExpandedKeys);
+  const [selectedKeys, setSelectedKeys] = useState(defaultSelectedKeys);
 
   useEffect(() => {
     setTreeData(data);
@@ -227,6 +237,7 @@ const Tree = ({
   };
 
   const handleSelect = (selectedNode) => {
+    setSelectedKeys([selectedNode.id]);
     if (onSelect) {
       onSelect(selectedNode);
     }
@@ -246,6 +257,7 @@ const Tree = ({
           endContent={endContent}
           className={className}
           showLine={showLine}
+          selectedKeys={selectedKeys}
         />
       ))}
     </div>

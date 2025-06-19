@@ -49,29 +49,29 @@ const ChatPage = ({ session }) => {
   const [contacts, setContacts] = useState([]);
   const [chatContacts, setChatContacts] = useState([]);
 
-  // useEffect(() => {
-  //   // connect socket
-  //   console.log("session", session);
-  //   const socket = connectSocket(session);
+  useEffect(() => {
+    // connect socket
+    console.log("session", session);
+    const socket = connectSocket(session);
 
-  //   // get contact list
-  //   subscribeToContactList((data) => {
-  //     console.log("Received contacts:", data);
-  //     setContacts(data?.contacts);
-  //     setChatContacts(data?.chatContacts);
-  //     setIsLoading(false);
-  //   });
+    // get contact list
+    subscribeToContactList((data) => {
+      console.log("Received contacts:", data);
+      setContacts(data?.contacts);
+      setChatContacts(data?.chatContacts);
+      setIsLoading(false);
+    });
 
-  //   subscribeToError((err) => {
-  //     toast.error(err?.message, {
-  //       autoClose: 1000,
-  //     });
-  //   });
+    subscribeToError((err) => {
+      toast.error(err?.message, {
+        autoClose: 1000,
+      });
+    });
 
-  //   return () => {
-  //     disconnectSocket();
-  //   };
-  // }, [session]);
+    return () => {
+      disconnectSocket();
+    };
+  }, [session]);
 
   const [showInfo, setShowInfo] = useState(false);
   const [showChatId, setShowChatId] = useState(true);
@@ -91,13 +91,6 @@ const ChatPage = ({ session }) => {
     const obj = { selectedChatId, messageId };
     deleteMessage(selectedChatId, messageId);
 
-
-    // Remove the deleted message from pinnedMessages if it exists
-    // const updatedPinnedMessages = pinnedMessages.filter(
-    //   (msg) => msg.selectedChatId !== selectedChatId && msg.index !== index
-    // );
-
-    // setPinnedMessages(updatedPinnedMessages);
   };
 
   const openChat = (chatId) => {
@@ -215,14 +208,12 @@ const ChatPage = ({ session }) => {
         <div
           className=" bg-background/60 backdrop-filter
          backdrop-blur-sm absolute w-full flex-1 inset-0 z-[99] rounded-md"
-          // onClick={() => setShowContactSidebar(false)}
         ></div>
       )}
       {isLg && showInfo && (
         <div
           className=" bg-background/60 backdrop-filter
          backdrop-blur-sm absolute w-full flex-1 inset-0 z-40 rounded-md"
-          // onClick={() => setShowInfo(false)}
         ></div>
       )}
       <div
