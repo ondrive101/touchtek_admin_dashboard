@@ -8,7 +8,7 @@ import Team from "./team";
 import Board from "./board";
 
 
-const ProjectLayout = ({ project }) => {
+const ProjectLayout = ({ project, session, refetchSprint}) => {
   const [activeTab, setActiveTab] = useState("overview");
   console.log('project', project)
   return (
@@ -19,8 +19,8 @@ const ProjectLayout = ({ project }) => {
           <PageLink activeTab={activeTab} setActiveTab={setActiveTab} />
         </CardFooter>
       </Card>
-      {activeTab === "team" && <Team project={project} />}
-      {activeTab === "board" && <Board project={project} />}
+      {activeTab === "team" && <Team project={project} session={session} />}
+      {activeTab === "board" && <Board project={project} session={session} refetchSprint={refetchSprint}/>}
     </div>
   );
 };

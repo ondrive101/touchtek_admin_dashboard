@@ -23,7 +23,7 @@ export function Nav({ isCollapsed = false,onSelect,data }) {
     return (
       <div data-collapsed={isCollapsed}
       className="group flex flex-col gap-4 py-2 data-[collapsed=true]:py-2">
-        {navigationData.map((link, index) => (
+        {filteredData.map((link, index) => (
           <Tooltip key={index} delayDuration={0}>
             <TooltipTrigger asChild>
               <Link

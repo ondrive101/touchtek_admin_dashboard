@@ -34,10 +34,11 @@ import {
 
 const Task = ({ session, departmentEmployees, navCollapsedSize }) => {
   const [isCollapsed, setIsCollapsed] = React.useState(false);
-  const [selectedSprint, setSelectedSprint] = useState();
+  const [selectedSprintID, setSelectedSprintID] = useState();
   const [showSidebar, setShowSidebar] = React.useState(false);
   const [loading, setLoading] = useState(false);
   const isDesktop = useMediaQuery("(max-width: 1280px)");
+
   const {
     data: taskGroups,
     isLoading: taskGroupsLoading,
@@ -49,7 +50,18 @@ const Task = ({ session, departmentEmployees, navCollapsedSize }) => {
     enabled: !!session,
   });
 
-  console.log("taskGroups", taskGroups);
+  const {
+    data: sprint,
+    isLoading: sprintLoading,
+    error: sprintError,
+    refetch: sprintRefetch,
+  } = useQuery({
+    queryKey: ["task-sprint-Query", session],
+    queryFn: () => getTaskProject(selectedSprintID,session),
+    enabled: !!selectedSprintID,
+  });
+
+
   if (taskGroupsLoading) {
     return <LayoutLoader />;
   }
@@ -57,7 +69,7 @@ const Task = ({ session, departmentEmployees, navCollapsedSize }) => {
   if (taskGroupsError) {
     return (
       <div className="text-red-500 text-center mt-4">
-        Failed to load projects
+        Failed to load projects 
       </div>
     );
   }
@@ -84,39 +96,11 @@ const Task = ({ session, departmentEmployees, navCollapsedSize }) => {
     }))
     .sort((a, b) => a.order - b.order);
 
-  const handleTabClick = (tabValue) => {
-    setActiveTab(tabValue);
-  };
+
 
   const handleSprintSelect = async (node) => {
-    try {
-      setLoading(true);
-
-      const response = await getTaskProject(node.id, session);
-      if (response.status === "success") {
-        setSelectedSprint(response.data);
-        console.log("response.data", response.data);
-        setLoading(false);
-      }
-      if (response.status === "fail" || response.status === "error") {
-        toast.error(response.message, {
-          autoClose: 1000,
-        });
-        setLoading(false);
-      }
-    } catch (error) {
-      console.log(error);
-      setLoading(false);
-      toast.error(error.message, {
-        autoClose: 1000,
-      });
-    }
+    setSelectedSprintID(node.id);
   };
-
-  const handleCheck = (checkedData) => {
-    console.log("Checked data:", checkedData);
-  };
-
   const handleCreateProject = async (data) => {
     try {
       setLoading(true);
@@ -222,10 +206,10 @@ const Task = ({ session, departmentEmployees, navCollapsedSize }) => {
               )}
               {!isDesktop && <ResizableHandle withHandle />}
               <ResizablePanel defaultSize={layoutInPercentages[1]} minSize={30}>
-                {selectedSprint ? (
+                {sprint?.data ? (
                   <Card className=" h-full">
                     <CardContent className=" overflow-y-auto no-scrollbar h-full px-0">
-                      <SprintView project={selectedSprint}/>
+                      <SprintView project={sprint?.data} session={session}  refetchSprint={sprintRefetch}/>
                     </CardContent>
                   </Card>
                 ) : (

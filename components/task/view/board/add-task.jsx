@@ -8,15 +8,12 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { cn } from "@/lib/utils";
 import { useForm, Controller } from "react-hook-form";
-import { format } from "date-fns";
+
 import { ScrollArea } from "@/components/ui/scroll-area";
 
 import {
-  createBoard,
-  editBoard,
   revalidateCurrentPath,
   createTask,
-  updateTask,
 } from "@/action/superadmin/controller";
 import {
   Dialog,
@@ -38,8 +35,7 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
-import { Calendar } from "@/components/ui/calendar";
-import { Switch } from "@/components/ui/switch";
+
 import {
   X,
   CalendarIcon,
@@ -76,18 +72,19 @@ const AddTask = ({
   open,
   onClose,
   boardId,
-  task,
   pathname,
   session,
   departmentEmployees,
-  boardsRefetch
+  boardsRefetch,
+  project,
+  refetchSprint,
 }) => {
   const [isPending, startTransition] = useTransition();
   const [selectedEmployees, setSelectedEmployees] = useState([]);
   const [multipleAssignees, setMultipleAssignees] = useState(false);
   const [employeePopoverOpen, setEmployeePopoverOpen] = useState(false);
- 
- const {
+
+  const {
     register,
     handleSubmit,
     control,
@@ -109,46 +106,27 @@ const AddTask = ({
   });
 
   const onSubmit = (data) => {
-    console.log("Form submitted", data);
     startTransition(async () => {
       try {
         // Prepare the task data
         const taskData = {
           ...data,
           boardId: boardId,
+          projectId: project._id,
           assignedTo: multipleAssignees
             ? selectedEmployees
             : selectedEmployees.slice(0, 1),
           dueDate: null,
-          assignedEmployees: selectedEmployees.map((id) => {
-            const emp = departmentEmployees?.find((e) => e.connectionID === id);
-            return {
-              name: emp?.name,
-              employeeCode: emp?.employeeCode,
-              connectionID: emp?.connectionID,
-              departmentId: emp?.departmentId,
-              departmentName: emp?.departmentName,
-            };
-          }),
         };
-
-
         // Call the API to create or update task
-        const response = task
-          ? await updateTask(task.id, taskData, session)
-          : await createTask(taskData, session);
+        const response = await createTask(taskData, session);
 
         if (response.status === "success") {
           // Show success message
-          toast.success(
-            task ? "Task updated successfully" : "Task created successfully",
-            {
-              duration: 1000,
-            }
-          );
-          boardsRefetch()
-          // Revalidate the path to refresh the data
-          await revalidateCurrentPath(pathname);
+          toast.success("Task created successfully", {
+            duration: 1000,
+          });
+          await refetchSprint();
 
           // Close modal and reset form
           onClose();
@@ -169,22 +147,6 @@ const AddTask = ({
       }
     });
   };
-  React.useEffect(() => {
-    if (task) {
-      setValue("name", task.name || "");
-      setValue("description", task.description || "");
-      setValue("dueDate", task.dueDate || "");
-      setValue("priority", task.priority || "medium");
-      setValue("status", task.status || "pending");
-
-      if (task.assignedTo && task.assignedTo.length > 0) {
-        setSelectedEmployees(task.assignedTo);
-        setMultipleAssignees(task.assignedTo.length > 1);
-        setValue("multipleAssignees", task.assignedTo.length > 1);
-        setValue("assignedTo", task.assignedTo);
-      }
-    }
-  }, [open, task, setValue]);
 
   // Handle multiple assignees toggle
   const handleMultipleAssigneesChange = (checked) => {
@@ -230,20 +192,14 @@ const AddTask = ({
               <div className="flex justify-between items-center">
                 <div className="flex items-center gap-3 mt-2">
                   <div className="bg-primary/10 p-2.5 rounded-md">
-                    {task ? (
-                      <PenSquare className="h-6 w-6 text-primary" />
-                    ) : (
-                      <PlusSquare className="h-6 w-6 text-primary" />
-                    )}
+                    <PlusSquare className="h-6 w-6 text-primary" />
                   </div>
                   <div>
                     <DialogTitle className="text-xl font-semibold text-gray-800">
-                      {task ? "Edit Task" : "Create New Task"}
+                      Create New Task
                     </DialogTitle>
                     <p className="text-gray-500 text-sm">
-                      {task
-                        ? "Update task details and assignments"
-                        : "Fill in the details to create a new task"}
+                      Fill in the details to create a new task
                     </p>
                   </div>
                 </div>
@@ -276,7 +232,7 @@ const AddTask = ({
                 {boardId && (
                   <div className="flex items-center">
                     <FileText className="h-3.5 w-3.5 mr-1 text-gray-400" />
-                    Board ID: {boardId.substring(0, 8)}
+                    Board ID: {boardId}
                   </div>
                 )}
               </div>
@@ -334,89 +290,49 @@ const AddTask = ({
                 />
               </div>
 
-              {/* Schedule Section */}
-              {/* <div className="pt-2">
-                <div className="flex items-center gap-2 mb-4 pb-2 border-b">
-                  <CalendarDays className="h-5 w-5 text-primary" />
-                  <h3 className="text-md font-medium text-gray-700">
-                    Schedule & Priority
-                  </h3>
-                </div>
-
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-             
-                  <div>
-                    <Label className="text-default-600 mb-1.5 font-medium">
-                      Due Date
-                    </Label>
-
-                    <Input
-                      type="date"
-                      {...register("dueDate")}
-                      id="dueDate"
-                      placeholder="Enter due date"
-                      className={cn(
-                        "rounded-md border-input/50 focus:border-primary",
-                        {
-                          "border-destructive focus:border-destructive":
-                            errors.dueDate,
-                        }
-                      )}
-                    />
-                  </div>
-
-             
-                  <div>
-                    <Label className="text-default-600 mb-1.5 font-medium">
-                      Priority
-                    </Label>
-                    <Controller
-                      control={control}
-                      name="priority"
-                      render={({ field }) => (
-                        <Select
-                          onValueChange={field.onChange}
-                          defaultValue={field.value}
+              <div>
+                <Label className="text-default-600 mb-1.5 font-medium">
+                  Priority
+                </Label>
+                <Controller
+                  control={control}
+                  name="priority"
+                  render={({ field }) => (
+                    <Select
+                      onValueChange={field.onChange}
+                      defaultValue={field.value}
+                    >
+                      <SelectTrigger className="border-input/50 rounded-md">
+                        <SelectValue placeholder="Select priority" />
+                      </SelectTrigger>
+                      <SelectContent className="z-[1000]">
+                        <SelectItem value="low" className="flex items-center">
+                          <span className="w-2 h-2 rounded-full bg-green-500 mr-2"></span>
+                          Low
+                        </SelectItem>
+                        <SelectItem
+                          value="medium"
+                          className="flex items-center"
                         >
-                          <SelectTrigger className="border-input/50 rounded-md">
-                            <SelectValue placeholder="Select priority" />
-                          </SelectTrigger>
-                          <SelectContent className="z-[1000]">
-                            <SelectItem
-                              value="low"
-                              className="flex items-center"
-                            >
-                              <span className="w-2 h-2 rounded-full bg-green-500 mr-2"></span>
-                              Low
-                            </SelectItem>
-                            <SelectItem
-                              value="medium"
-                              className="flex items-center"
-                            >
-                              <span className="w-2 h-2 rounded-full bg-blue-500 mr-2"></span>
-                              Medium
-                            </SelectItem>
-                            <SelectItem
-                              value="high"
-                              className="flex items-center"
-                            >
-                              <span className="w-2 h-2 rounded-full bg-orange-500 mr-2"></span>
-                              High
-                            </SelectItem>
-                            <SelectItem
-                              value="urgent"
-                              className="flex items-center"
-                            >
-                              <span className="w-2 h-2 rounded-full bg-red-500 mr-2"></span>
-                              Urgent
-                            </SelectItem>
-                          </SelectContent>
-                        </Select>
-                      )}
-                    />
-                  </div>
-                </div>
-              </div> */}
+                          <span className="w-2 h-2 rounded-full bg-blue-500 mr-2"></span>
+                          Medium
+                        </SelectItem>
+                        <SelectItem value="high" className="flex items-center">
+                          <span className="w-2 h-2 rounded-full bg-orange-500 mr-2"></span>
+                          High
+                        </SelectItem>
+                        <SelectItem
+                          value="urgent"
+                          className="flex items-center"
+                        >
+                          <span className="w-2 h-2 rounded-full bg-red-500 mr-2"></span>
+                          Urgent
+                        </SelectItem>
+                      </SelectContent>
+                    </Select>
+                  )}
+                />
+              </div>
 
               {/* Assignment Section */}
               <div className="pt-2">
@@ -466,7 +382,7 @@ const AddTask = ({
                               } selected`
                             : departmentEmployees?.find(
                                 (emp) =>
-                                  emp.connectionID === selectedEmployees[0]
+                                  emp.employeeCode === selectedEmployees[0]
                               )?.name || "Select employee"
                           : "Select employee"}
                         <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
@@ -482,10 +398,10 @@ const AddTask = ({
                         <CommandGroup className="max-h-[200px] overflow-auto">
                           {departmentEmployees?.map((employee) => (
                             <CommandItem
-                              key={employee.connectionID}
-                              value={employee.connectionID}
+                              key={employee.employeeCode}
+                              value={employee.employeeCode}
                               onSelect={() =>
-                                handleEmployeeSelect(employee.connectionID)
+                                handleEmployeeSelect(employee.employeeCode)
                               }
                               className="flex items-center cursor-pointer hover:bg-muted"
                             >
@@ -493,7 +409,7 @@ const AddTask = ({
                                 className={cn(
                                   "mr-2 h-4 w-4 text-primary",
                                   selectedEmployees.includes(
-                                    employee.connectionID
+                                    employee.employeeCode
                                   )
                                     ? "opacity-100"
                                     : "opacity-0"
@@ -518,7 +434,7 @@ const AddTask = ({
                     <div className="mt-3 flex flex-wrap gap-2">
                       {selectedEmployees.map((id) => {
                         const emp = departmentEmployees?.find(
-                          (e) => e.connectionID === id
+                          (e) => e.employeeCode === id
                         );
                         return (
                           <div
@@ -561,8 +477,6 @@ const AddTask = ({
                       <span className="mr-2 h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent"></span>
                       Saving...
                     </>
-                  ) : task ? (
-                    "Update Task"
                   ) : (
                     "Create Task"
                   )}

@@ -26,6 +26,7 @@ import {
 import { MoreHorizontal, Plus, Trash2, UserPlus, Loader2 } from "lucide-react";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Icon } from "@iconify/react";
+import { useDroppable } from "@dnd-kit/core";
 
 // dnd
 
@@ -37,27 +38,27 @@ import {
 const taskBoard = ({
   board,
   tasks,
-  children,
-  onEdit,
   taskHandler,
   isTaskOpen,
   showButton,
-  pathname,
   session,
   onUpdateTask,
   boards,
-  handleRefetchBoards,
+  refetchSprint,
 }) => {
   const [open, setOpen] = useState(false);
-
   const tasksIds = useMemo(() => {
     return tasks?.map((task) => task.taskId);
   }, [tasks]);
 
-
-  useEffect(() => {
-    handleRefetchBoards();
-  }, [handleRefetchBoards]);
+  // Add droppable configuration
+  const { setNodeRef: setDroppableRef } = useDroppable({
+    id: board.boardId,
+    data: {
+      type: "Column",
+      board,
+    }
+  });
 
   //called when click on delete board button in dropdown
   async function onAction(id) {
@@ -117,7 +118,10 @@ const taskBoard = ({
         onConfirm={() => onAction(board.id)}
       />
       <Card
-        ref={setNodeRef}
+        ref={(node) => {
+          setDroppableRef(node);
+          setNodeRef(node);
+        }}
         style={style}
         className={cn(
           "max-w-[320px] border-t-4 rounded-md  flex-none w-full  shadow-lg bg-default-100 dark:bg-default-50 ",
@@ -146,6 +150,18 @@ const taskBoard = ({
           <div className="text-sm font-semibold text-default-800 capitalize">
             {name}
           </div>
+
+
+
+        <div className="flex-none flex items-center justify-end">
+          {showButton && session?.user?.department !== "" && (
+            <Button
+              className="flex justify-center items-center gap-1 w-full bg-transparent hover:bg-transparent"
+              onClick={() => taskHandler(board.boardId)}
+            >
+              <Plus className="w-5 h-5 text-primary" />
+            </Button>
+          )}
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button
@@ -156,19 +172,20 @@ const taskBoard = ({
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent className="w-[196px]" align="end">
-              <DropdownMenuItem onSelect={() => onEdit(board)}>
+              <DropdownMenuItem>
                 <Icon
                   icon="heroicons:pencil-square"
                   className="w-3.5 h-3.5 mr-1 text-default-700"
                 />
                 Edit
               </DropdownMenuItem>
-              <DropdownMenuItem onSelect={() => setOpen(true)}>
+              <DropdownMenuItem >
                 <Trash2 className="w-3.5 h-3.5 mr-1 text-default-600" />
                 Delete
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
+          </div>
         </CardHeader>
         {/* main content  */}
         <CardContent className="px-0 pb-0">
@@ -183,9 +200,8 @@ const taskBoard = ({
                       task={task}
                       onUpdateTask={onUpdateTask}
                       boards={boards}
-                      pathname={pathname}
                       session={session}
-                      handleRefetchBoards={handleRefetchBoards}
+                      refetchSprint={refetchSprint}
                     />
                   ))}
                 </SortableContext>
@@ -193,19 +209,6 @@ const taskBoard = ({
             </ScrollArea>
           </div>
         </CardContent>
-        <CardFooter className="w-full px-3 pb-2">
-          {showButton && session?.user?.department !== "" && (
-            <Button
-              className="flex justify-center items-center gap-1 w-full bg-transparent hover:bg-transparent"
-              onClick={() => taskHandler(id)}
-            >
-              <Plus className="w-5 h-5 text-primary" />
-              <span className="text-xs font-semibold text-primary">
-                Add Task
-              </span>
-            </Button>
-          )}
-        </CardFooter>
       </Card>
     </>
   );

@@ -40,12 +40,15 @@ import { getProjects, getTaskProjects, createTaskProject } from "@/action/task/c
 const wait = () => new Promise((resolve) => setTimeout(resolve, 1000));
 
 const TaskBoard = ({
-project
+project,
+session,
+refetchSprint
 }) => {
   const [isPending, startTransition] = React.useTransition();
   const [boards, setBoards] = useState([]);
   const [taskView, setTaskView] = useState("kanban");
   const [incomingOutgoingView, setIncomingOutgoingView] = useState("all");
+  console.log(project); 
   const [filter, setFilter] = useState({
     ioFilter: "all",
     boardFilter: "all",
@@ -61,14 +64,14 @@ project
   const [selectedBoardForTask, setSelectedBoardForTask] = React.useState(null);
   const [loading, setLoading] = useState(false);
 
-
-
-  const boardsId = useMemo(() => boards.map((board) => board.id), [boards]);
+  const boardsId = useMemo(() => project?.boards.map((board) => board.boardId), [project?.boards]);
   const tasksIds = useMemo(() => project?.tasks.map((task) => task.id), [project?.tasks]);
   const [activeBoard, setActiveBoard] = React.useState(null);
   const [activeTask, setActiveTask] = React.useState(null);
 
   const handleDragStart = (event) => {
+
+    console.log("eventstart", event);
    
     if (event.active.data.current?.type === "Column") {
       setActiveBoard(event.active.data.current.board);
@@ -81,19 +84,27 @@ project
   };
 
   const handleDragEnd = (event) => {
-    if (event.active.data.current?.type === "Column") {
-      const { active, over } = event;
-      if (!over) return;
+    const { active, over } = event;
+    
+    if (!over) {
+      setActiveBoard(null);
+      setActiveTask(null);
+      return;
+    }
 
+    if (event.active.data.current?.type === "Column") {
       const activeBoardId = active.id;
       const overBoardId = over.id;
 
-      if (activeBoardId === overBoardId) return;
+      if (activeBoardId === overBoardId) {
+        setActiveBoard(null);
+        return;
+      }
 
-      const oldIndex = boardsId.indexOf(activeBoardId);
-      const newIndex = boardsId.indexOf(overBoardId);
+      const oldIndex = project?.boards.findIndex(board => board.boardId === activeBoardId);
+      const newIndex = project?.boards.findIndex(board => board.boardId === overBoardId);
 
-      if (oldIndex !== newIndex) {
+      if (oldIndex !== -1 && newIndex !== -1) {
         startTransition(async () => {
           try {
             const payload = { activeBoardId, overBoardId };
@@ -112,60 +123,65 @@ project
           }
         });
       }
+      setActiveBoard(null);
     }
-    if (event.active.data.current?.type === "Task") {
-      const { active, over } = event;
-      if (!over) return;
 
+    if (event.active.data.current?.type === "Task") {
       const task = event.active.data.current.task;
       const activeTaskId = active.id;
       const activeBoardId = task.boardId;
       const overBoardId = over.id;
 
-
       //get boards
-      const activeBoard = boards.find((board) => board.id === activeBoardId);
-      const overBoard = boards.find((board) => board.id === overBoardId);
+      const activeBoard = project?.boards.find((board) => board.boardId === activeBoardId);
+      const overBoard = project?.boards.find((board) => board.boardId === overBoardId);
 
-
+      if (!activeBoard || !overBoard) {
+        setActiveTask(null);
+        return;
+      }
 
       // if moving from To-do to In-Progress board apply this condition
-      if (activeBoard?.name === "To-do" && overBoard?.name === "In-Progress" || activeBoard?.name === "To-do" && overBoard?.name === "Completed") {
+      if ((activeBoard?.name === "To-do" && overBoard?.name === "In-Progress") || 
+          (activeBoard?.name === "To-do" && overBoard?.name === "Completed")) {
         if (task?.dueDate === null) {
           toast.error("Task cannot be moved! Please add due date", {
             autoClose: 1000,
           });
+          setActiveTask(null);
           return;
         }
       }
 
-
-
-      if (activeBoardId === overBoardId) return;
-
-      const oldIndex = boardsId.indexOf(activeBoardId);
-      const newIndex = boardsId.indexOf(overBoardId);
-
-
-      if (oldIndex !== newIndex) {
-        startTransition(async () => {
-          try {
-            const payload = { activeTaskId, activeBoardId, overBoardId, overBoardName: overBoard?.name };
-            const response = await swapTask(payload, session);
-
-            if (response.status === "success") {
-              toast.success("Task updated successfully", { autoClose: 1000 });
-              await boardsRefetch();
-            }
-            if (response.status === "fail" || response.status === "error") {
-              toast.error(response.message, { autoClose: 1000 });
-            }
-          } catch (error) {
-            console.log(error);
-            toast.error(error.message, { autoClose: 1000 });
-          }
-        });
+      if (activeBoardId === overBoardId) {
+        setActiveTask(null);
+        return;
       }
+
+      startTransition(async () => {
+        try {
+          const payload = { 
+            activeTaskId, 
+            activeBoardId, 
+            overBoardId, 
+            projectId: activeTask?.projectId,
+            overBoardName: overBoard?.name 
+          };
+          const response = await swapTask(payload, session);
+
+          if (response.status === "success") {
+            toast.success("Task updated successfully", { autoClose: 1000 });
+            await boardsRefetch();
+          }
+          if (response.status === "fail" || response.status === "error") {
+            toast.error(response.message, { autoClose: 1000 });
+          }
+        } catch (error) {
+          console.log(error);
+          toast.error(error.message, { autoClose: 1000 });
+        }
+      });
+      setActiveTask(null);
     }
   };
 
@@ -177,11 +193,10 @@ project
 
   const onDragOver = (event) => {
     console.log("drag over");
+    console.log(event);
   };
 
-  const taskViewHandler = (value) => {
-    setTaskView(value);
-  };
+
 
   const openCreateBoard = () => {
     setSelectedBoardId(null);
@@ -206,7 +221,7 @@ project
     setSelectedTaskId(null);
     setSelectedTask(null);
     setSelectedBoardForTask(boardId);
-    setSelectedBoard(boards.find((board) => board.id === boardId));
+    setSelectedBoard(project?.boards.find((board) => board.boardId === boardId));
     setOpen2(true);
   };
 
@@ -230,41 +245,16 @@ project
     setOpen3(false);
   };
 
-  const handleRefetchBoards = async()=> {
-    await boardsRefetch();
-  }
-
-  // Render loading or error states after all hooks
-  if (boardsLoading) {
-    return <LayoutLoader />;
-  }
-
-  if (boardsError instanceof Error) {
-    toast.error(`Failed to load boards: ${boardsError.message}`);
-    return (
-      <Blank className="max-w-[353px] mx-auto space-y-4">
-        <div className="text-xl font-semibold text-default-900">
-          Error Loading Boards
-        </div>
-        <div className="text-default-600 text-sm">
-          An error occurred while loading boards. Please try again.
-        </div>
-      </Blank>
-    );
-  }
+ 
 
   return (
     <>
-      {taskProjects?.length > 0 ? (
+      {project?.boards?.length > 0 ? (
        
         <Card className="overflow-y-auto">
           <CardHeader className="border-none pt-6 mb-6">
             <TaskHeader
-              taskViewHandler={taskViewHandler}
               openCreateBoard={openCreateBoard}
-              session={session}
-              projects={projects}
-              pathname={pathname}
               filter={filter}
               setFilter={setFilter}
             />
@@ -280,20 +270,21 @@ project
               <div className="overflow-x-auto">
                 <div className="flex flex-nowrap gap-6">
                   <SortableContext items={boardsId}>
-                    {boards?.map((board) => (
+                    {project?.boards?.map((board) => (
                       <Board
-                        key={board?.id}
+                        key={board?.boardId}
                         board={board}
-                        tasks={board?.tasks}
+                        tasks={project?.tasks?.filter((task) => task.boardId === board.boardId)}
                         onEdit={openEdit}
                         taskHandler={handleTaskOpener}
                         isTaskOpen={open2}
                         showButton={board.name === "To-do"}
-                        pathname={pathname}
+                        pathname={""}
                         session={session}
                         onUpdateTask={updateTaskHandler}
-                        boards={boards}
-                        handleRefetchBoards={handleRefetchBoards}
+                        boards={project?.boards}
+                        refetchSprint={refetchSprint}
+                        
                         
                       />
                     ))}
@@ -305,16 +296,15 @@ project
                   {activeBoard && (
                     <Board
                       board={activeBoard}
-                      tasks={activeBoard?.tasks}
+                      tasks={project?.tasks?.filter((task) => task.boardId === activeBoard.boardId)}
                       onEdit={openEdit}
                       taskHandler={handleTaskOpener}
                       isTaskOpen={open2}
                       showButton={activeBoard?.name === "To-do"}
-                      pathname={pathname}
                       session={session}
                       onUpdateTask={updateTaskHandler}
                       boards={boards}
-                      handleRefetchBoards={handleRefetchBoards}
+                      refetchSprint={refetchSprint}
                     />
                   )}
                   {activeTask && (
@@ -322,9 +312,8 @@ project
                       task={activeTask}
                       onUpdateTask={updateTaskHandler}
                       boards={boards}
-                      pathname={pathname}
                       session={session}
-                      handleRefetchBoards={handleRefetchBoards}
+                      refetchSprint={refetchSprint}
                     />
                   )}
                 </DragOverlay>,
@@ -342,39 +331,30 @@ project
             There is no task project create. If you create a new task project then click this
             button & create new board.
           </div>
-
-          {loading ? (
-               <Button>
-               <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-               Loading ...
-             </Button>
-          ) : (
-            <Button onClick={()=>handleCreateProject({type: 'main', data: {}})}>
-              <Plus className="w-4 h-4 mr-1" /> Create Project
-            </Button>
-          )}
         </Blank>
       )}
 
       <AddTask
         open={open2}
         onClose={closeTaskHandler}
+        project={project}
         boardId={selectedBoardForTask}
         board={selectedBoard}
-        pathname={pathname}
+        pathname={""}
         session={session}
-        departmentEmployees={departmentEmployees}
-        boardsRefetch={boardsRefetch}
+        departmentEmployees={project?.members}
+        refetchSprint={refetchSprint}
+      
       />
-
+{/* 
       <CreateBoard
         open={open}
         onClose={closeCreateBoard}
         board={selectedBoard}
         boardId={selectedBoardId}
-        pathname={pathname}
+        pathname={""}
         session={session}
-      />
+      /> */}
 
     </>
   );
