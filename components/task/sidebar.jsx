@@ -17,6 +17,7 @@ import { Input } from "@/components/ui/input";
 export function Nav({ isCollapsed = false,onSelect,data }) {
   const [searchQuery, setSearchQuery] = useState("");
   const [filteredData, setFilteredData] = useState(data);
+  console.log("data",data);
 
 
   if (isCollapsed) {

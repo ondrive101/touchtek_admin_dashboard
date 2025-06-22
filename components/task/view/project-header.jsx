@@ -73,7 +73,7 @@ const ProjectHeader = ({ project }) => {
                     countClass="h-7 w-7"
                   >
                     {project.members?.map((user, index) => (
-                      <TooltipProvider>
+                      <TooltipProvider key={`assign-member-${user.employeeCode || index}`}>
                         <Tooltip>
                           <TooltipTrigger asChild>
                             <Avatar

@@ -359,7 +359,6 @@ export async function POST(request) {
     }
   }
 
-
   // --get department employees
   if (reqBody.route === "getDepartmentEmployees") {
     try {
@@ -1468,6 +1467,39 @@ export async function POST(request) {
         }
       }
 
+      if (data.type === "dueDate") {
+        // Update task status
+        task.dueDate = data.data.dueDate;
+
+        // Build accepted timeline entry
+        const acceptedEntry = {
+          action: "accepted",
+          time: new Date().toISOString(),
+          by: {
+            name: sessionValidation.user.name,
+            employeeCode: sessionValidation.user.employeeCode,
+            connectionID: sessionValidation.user.connectionID,
+            departmentId: sessionValidation.user.department.code,
+            departmentName: sessionValidation.user.department.name,
+          },
+        };
+
+        // Check if accepted timeline exists
+        const acceptedIndex = task.data.timeline.findIndex(
+          (t) => t.action === "accepted"
+        );
+        if (acceptedIndex === -1) {
+          task.data.timeline.push(acceptedEntry);
+        } else {
+          task.data.timeline[acceptedIndex] = {
+            ...task.data.timeline[acceptedIndex],
+            time: acceptedEntry.time, // update only the time
+          };
+        }
+
+        await task.save();
+      }
+
       // if (data.type === "accept") {
       //   // Update task status
       //   task.status = "in-progress";
@@ -1606,199 +1638,48 @@ export async function POST(request) {
     }
   }
 
-  
   // --swap task
   if (reqBody.route === "swapTask") {
     try {
-      const { activeTaskId, activeBoardId, overBoardId, overBoardName, projectId } =
+      const { activeTaskId, activeBoardId, overBoardId, projectId } =
         reqBody.data;
 
+      //find task by id
+      const task = await Task.findOne({ taskId: activeTaskId });
+      // console.log(task)
+      if (!task) {
+        return NextResponse.json(
+          { status: "fail", message: "Task not found" },
+          { status: StatusCodes.BAD_REQUEST }
+        );
+      }
 
-
-    //find task by id
-    const task = await Task.findById(activeTaskId);
-    if (!task) {
-      return NextResponse.json(
-        { status: "fail", message: "Task not found" },
-        { status: StatusCodes.BAD_REQUEST }
+      // find project by id
+      const project = await TaskProject.findById(projectId);
+      if (!project) {
+        return NextResponse.json(
+          { status: "fail", message: "Project not found" },
+          { status: StatusCodes.BAD_REQUEST }
+        );
+      }
+      // find over board from project
+      const overBoard = project.boards.find(
+        (board) => board.boardId === overBoardId
       );
-    }
-
-    // find project by id
-    const project = await TaskProject.findById(data.task.projectId);
-    if (!project) {
-      return NextResponse.json(
-        { status: "fail", message: "Project not found" },
-        { status: StatusCodes.BAD_REQUEST }
-      );
-    }
-
-    //find board inside project
-    const board = project.boards.find(
-      (board) => board.boardId === data.task.boardId
-    );
-    if (!board) {
-      return NextResponse.json(
-        { status: "fail", message: "Board not found" },
-        { status: StatusCodes.BAD_REQUEST }
-      );
-    }
+      if (!overBoard) {
+        return NextResponse.json(
+          { status: "fail", message: "Over board not found" },
+          { status: StatusCodes.BAD_REQUEST }
+        );
+      }
 
 
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-      // const activeBoard = await Kanban.findById(activeBoardId);
-      // const overBoard = await Kanban.findById(overBoardId);
-
-      // if (!activeBoard || !overBoard) {
-      //   return NextResponse.json(
-      //     { status: "fail", message: "Board not found" },
-      //     { status: StatusCodes.BAD_REQUEST }
-      //   );
-      // }
-
-      // const task = activeBoard.tasks.find(
-      //   (task) => task.taskId === activeTaskId
-      // );
-      // if (!task) {
-      //   return NextResponse.json(
-      //     { status: "fail", message: "Task not found" },
-      //     { status: StatusCodes.BAD_REQUEST }
-      //   );
-      // }
-
-      // if (overBoard) {
-      //   //update task board id
-      //   task.boardId = overBoard._id.toString();
-      //   if (overBoardName === "In-Progress") {
-      //     // Update task status
-      //     task.status = "in-progress";
-
-      //     // Build accepted timeline entry
-      //     const acceptedEntry = {
-      //       action: "accepted",
-      //       time: new Date().toISOString(),
-      //       by: {
-      //         name: sessionValidation.user.name,
-      //         employeeCode: sessionValidation.user.employeeCode,
-      //         connectionID: sessionValidation.user.connectionID,
-      //         departmentId: sessionValidation.user.department.code,
-      //         departmentName: sessionValidation.user.department.name,
-      //       },
-      //     };
-
-      //     // Check if accepted timeline exists
-      //     const acceptedIndex = task.data.timeline.findIndex(
-      //       (t) => t.action === "accepted"
-      //     );
-      //     if (acceptedIndex === -1) {
-      //       task.data.timeline.push(acceptedEntry);
-      //     } else {
-      //       task.data.timeline[acceptedIndex] = {
-      //         ...task.data.timeline[acceptedIndex],
-      //         time: acceptedEntry.time, // update only the time
-      //       };
-      //     }
-      //   }
-
-      //   if (overBoardName === "Completed") {
-      //     // Update task status
-      //     task.status = "completed";
-
-      //     // Build completed timeline entry
-      //     const completedEntry = {
-      //       action: "completed",
-      //       time: new Date().toISOString(),
-      //       by: {
-      //         name: sessionValidation.user.name,
-      //         employeeCode: sessionValidation.user.employeeCode,
-      //         connectionID: sessionValidation.user.connectionID,
-      //         departmentId: sessionValidation.user.department.code,
-      //         departmentName: sessionValidation.user.department.name,
-      //       },
-      //     };
-
-      //     // Check if accepted timeline exists
-      //     const completedIndex = task.data.timeline.findIndex(
-      //       (t) => t.action === "completed"
-      //     );
-      //     if (completedIndex === -1) {
-      //       task.data.timeline.push(completedEntry);
-      //     } else {
-      //       task.data.timeline[completedIndex] = {
-      //         ...task.data.timeline[completedIndex],
-      //         time: completedEntry.time, // update only the time
-      //       };
-      //     }
-      //   }
-
-      //   if (overBoardName === "To-do") {
-      //     // Update task status
-      //     task.status = "pending";
-
-      //     // Build completed timeline entry
-      //     const completedEntry = {
-      //       action: "pending",
-      //       time: new Date().toISOString(),
-      //       by: {
-      //         name: sessionValidation.user.name,
-      //         employeeCode: sessionValidation.user.employeeCode,
-      //         connectionID: sessionValidation.user.connectionID,
-      //         departmentId: sessionValidation.user.department.code,
-      //         departmentName: sessionValidation.user.department.name,
-      //       },
-      //     };
-
-      //     // Check if accepted timeline exists
-      //     const completedIndex = task.data.timeline.findIndex(
-      //       (t) => t.action === "pending"
-      //     );
-      //     if (completedIndex === -1) {
-      //       task.data.timeline.push(completedEntry);
-      //     } else {
-      //       task.data.timeline[completedIndex] = {
-      //         ...task.data.timeline[completedIndex],
-      //         time: completedEntry.time, // update only the time
-      //       };
-      //     }
-      //   }
-
-      //   overBoard.tasks.push(task);
-      //   overBoard.markModified("tasks");
-      //   await overBoard.save();
-      // }
-
-      // // Remove task from current board
-      // activeBoard.tasks = activeBoard.tasks.filter(
-      //   (t) => t.taskId !== task.taskId
-      // );
-      // activeBoard.markModified("tasks");
-      // await activeBoard.save();
+      //update boardId of task with over Id
+      const updateTask = await Task.findByIdAndUpdate(task._id, {
+        boardId: overBoardId,
+        status: overBoard.name === "To-do" ? "pending" : overBoard.name === "In-Progress" ? "in-progress" : "completed",
+      });
 
       return NextResponse.json({
         status: "success",

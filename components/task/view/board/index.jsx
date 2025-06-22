@@ -9,6 +9,7 @@ import Board from "./board";
 import Task from "./task";
 import CreateBoard from "./create-borad";
 import AddTask from "./add-task";
+import AddDueDate from "./add-due-date";
 import Blank from "@/components/blank";
 import { createPortal } from "react-dom";
 import { Button } from "@/components/ui/button";
@@ -48,7 +49,7 @@ refetchSprint
   const [boards, setBoards] = useState([]);
   const [taskView, setTaskView] = useState("kanban");
   const [incomingOutgoingView, setIncomingOutgoingView] = useState("all");
-  console.log(project); 
+  // console.log(project); 
   const [filter, setFilter] = useState({
     ioFilter: "all",
     boardFilter: "all",
@@ -56,6 +57,7 @@ refetchSprint
   const [open, setOpen] = useState(false);
   const [open2, setOpen2] = useState(false);
   const [open3, setOpen3] = useState(false);
+  const [open4, setOpen4] = useState(false); //open when move to the boards pending to in progress or completed
   const [taskProjects, setTaskProjects] = useState([]);
   const [selectedBoardId, setSelectedBoardId] = React.useState(null);
   const [selectedBoard, setSelectedBoard] = React.useState(null);
@@ -65,9 +67,15 @@ refetchSprint
   const [loading, setLoading] = useState(false);
 
   const boardsId = useMemo(() => project?.boards.map((board) => board.boardId), [project?.boards]);
+
+
+  // console.log(boardsId)
   const tasksIds = useMemo(() => project?.tasks.map((task) => task.id), [project?.tasks]);
   const [activeBoard, setActiveBoard] = React.useState(null);
+  const [dueDate, setDueDate] = React.useState(null);
   const [activeTask, setActiveTask] = React.useState(null);
+  const [pendingDragEvent, setPendingDragEvent] = useState(null); // store pending drag if needed
+
 
   const handleDragStart = (event) => {
 
@@ -83,12 +91,40 @@ refetchSprint
     }
   };
 
+  const processTaskMove = async ({ activeTaskId, activeBoardId, overBoardId, projectId }) => {
+
+    console.log('calling moving to the board')
+    startTransition(async () => {
+      try {
+        const payload = { activeTaskId, activeBoardId, overBoardId, projectId };
+        const response = await swapTask(payload, session);
+  
+        if (response.status === "success") {
+          toast.success("Task updated successfully", { autoClose: 1000 });
+          await refetchSprint?.(); // or boardsRefetch() if used
+        } else {
+          toast.error(response.message || "Failed to update task", { autoClose: 1000 });
+        }
+      } catch (error) {
+        console.error(error);
+        toast.error(error.message || "Error moving task", { autoClose: 1000 });
+      } finally {
+        setActiveTask(null);
+        setPendingDragEvent(null);
+      }
+    });
+  };
+
+
   const handleDragEnd = (event) => {
+    console.log('handleDragEnd called',event)
+    console.log(boardsId)
     const { active, over } = event;
     
     if (!over) {
+      console.log('no over')
       setActiveBoard(null);
-      setActiveTask(null);
+      // setActiveTask(null);
       return;
     }
 
@@ -130,59 +166,45 @@ refetchSprint
       const task = event.active.data.current.task;
       const activeTaskId = active.id;
       const activeBoardId = task.boardId;
-      const overBoardId = over.id;
 
-      //get boards
-      const activeBoard = project?.boards.find((board) => board.boardId === activeBoardId);
-      const overBoard = project?.boards.find((board) => board.boardId === overBoardId);
+
+      // find is place over task or in empty area
+      const taskWithOverId = project?.tasks.find(task => task.taskId === over.id);
+
+    
+
+      const overBoardId = taskWithOverId ? taskWithOverId.boardId : over.id;
+  
+      const activeBoard = project?.boards.find(b => b.boardId === activeBoardId);
+      const overBoard = project?.boards.find(b => b.boardId === overBoardId);
 
       if (!activeBoard || !overBoard) {
         setActiveTask(null);
         return;
       }
 
-      // if moving from To-do to In-Progress board apply this condition
-      if ((activeBoard?.name === "To-do" && overBoard?.name === "In-Progress") || 
-          (activeBoard?.name === "To-do" && overBoard?.name === "Completed")) {
-        if (task?.dueDate === null) {
-          toast.error("Task cannot be moved! Please add due date", {
-            autoClose: 1000,
-          });
-          setActiveTask(null);
-          return;
-        }
-      }
-
-      if (activeBoardId === overBoardId) {
-        setActiveTask(null);
+  
+      const isMovingForward = (activeBoard?.name === "To-do") &&
+        (overBoard?.name === "In-Progress" || overBoard?.name === "Completed");
+  
+      // ❗ If due date is required but missing, show modal and pause
+      if (isMovingForward && !task?.dueDate) {
+        setActiveTask(task);
+        setPendingDragEvent({ active, over });
+        setOpen4(true); // open AddDueDate modal
         return;
       }
-
-      startTransition(async () => {
-        try {
-          const payload = { 
-            activeTaskId, 
-            activeBoardId, 
-            overBoardId, 
-            projectId: activeTask?.projectId,
-            overBoardName: overBoard?.name 
-          };
-          const response = await swapTask(payload, session);
-
-          if (response.status === "success") {
-            toast.success("Task updated successfully", { autoClose: 1000 });
-            await boardsRefetch();
-          }
-          if (response.status === "fail" || response.status === "error") {
-            toast.error(response.message, { autoClose: 1000 });
-          }
-        } catch (error) {
-          console.log(error);
-          toast.error(error.message, { autoClose: 1000 });
-        }
+  
+      // ✅ Proceed with task movement
+      processTaskMove({
+        activeTaskId,
+        activeBoardId,
+        overBoardId,
+        projectId: task?.projectId,
+        overBoardName: overBoard?.name,
       });
-      setActiveTask(null);
     }
+ 
   };
 
   const sensors = useSensors(
@@ -196,12 +218,32 @@ refetchSprint
     console.log(event);
   };
 
-
-
   const openCreateBoard = () => {
     setSelectedBoardId(null);
     setSelectedBoard(null);
     setOpen(true);
+  };
+
+  const handleDueDateSubmit = async () => {
+    if (!pendingDragEvent) return;
+  
+    const { active, over } = pendingDragEvent;
+  
+    const task = active.data.current.task;
+    const activeTaskId = active.id;
+    const activeBoardId = task.boardId;
+    const overBoardId = over.id;
+
+  
+    closeAddDueDate(); // Close modal
+  
+    await processTaskMove({
+      activeTaskId,
+      activeBoardId,
+      overBoardId,
+      projectId: task?.projectId,
+    
+    });
   };
 
   const openEdit = (board) => {
@@ -214,6 +256,11 @@ refetchSprint
     setSelectedBoardId(null);
     setSelectedBoard(null);
     setOpen(false);
+    wait().then(() => (document.body.style.pointerEvents = "auto"));
+  };
+
+  const closeAddDueDate = () => {
+    setOpen4(false);
     wait().then(() => (document.body.style.pointerEvents = "auto"));
   };
 
@@ -303,15 +350,14 @@ refetchSprint
                       showButton={activeBoard?.name === "To-do"}
                       session={session}
                       onUpdateTask={updateTaskHandler}
-                      boards={boards}
+                      boards={project?.board}
                       refetchSprint={refetchSprint}
                     />
                   )}
                   {activeTask && (
                     <Task
                       task={activeTask}
-                      onUpdateTask={updateTaskHandler}
-                      boards={boards}
+                      boards={project?.boards}
                       session={session}
                       refetchSprint={refetchSprint}
                     />
@@ -346,8 +392,8 @@ refetchSprint
         refetchSprint={refetchSprint}
       
       />
-{/* 
-      <CreateBoard
+
+      {/* <CreateBoard
         open={open}
         onClose={closeCreateBoard}
         board={selectedBoard}
@@ -355,6 +401,18 @@ refetchSprint
         pathname={""}
         session={session}
       /> */}
+
+      
+<AddDueDate
+  open={open4}
+  task={activeTask}
+  setDueDate={setDueDate}
+  onClose={closeAddDueDate}
+  onConfirm={handleDueDateSubmit} // ✅ add this
+  board={selectedBoard}
+  boardId={selectedBoardId}
+  session={session}
+/>
 
     </>
   );

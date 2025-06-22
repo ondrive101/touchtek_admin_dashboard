@@ -93,7 +93,7 @@ const prioritiesColorMap = {
 import { SortableContext, useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 
-const Task = ({ task, onUpdateTask, boards, pathname, session,handleRefetchBoards }) => {
+const Task = ({ task, boards, pathname, session,handleRefetchBoards }) => {
   // console.log("task", task);
 
   const [open, setOpen] = React.useState(false);

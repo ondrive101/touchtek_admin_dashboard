@@ -61,7 +61,7 @@ const TreeNode = ({
           hasChildren && expandedKeys.includes(id) && showLine,
       })}
     >
-      <div className=" flex  gap-1.5   items-center   ">
+      <div className=" flex  gap-1.5   items-center ">
         {checkable && (
           <label className=" block flex-none relative top-1" onClick={(e) => e.stopPropagation()}>
             <input
@@ -100,11 +100,11 @@ const TreeNode = ({
             "inline-flex py-3 px-3 gap-3  transition-all duration-200 items-center [&_.menu-arrow>svg]:h-4 [&_.menu-arrow>svg]:w-4 cursor-pointer text-base text font-medium data-[open=true]:bg-default-200/80 rounded",
             className
           )}
-          onClick={handleSelect}
+         
         >
           {(icon && type === "item") ? <span className="[&>svg]:w-2 [&>svg]:h-2 "> <Circle /></span> : <span className="[&>svg]:w-5 [&>svg]:h-4"> {icon}</span>}
           {type === "item" ? (
-            <span className={cn("inline-flex leading-none text-sm", { "text-primary": isSelected })}>{label}</span>
+            <span className={cn("inline-flex leading-none text-sm", { "text-primary": isSelected }) } onClick={handleSelect}>{label}</span>
           ) : (
             <span className="inline-flex leading-none">{label}</span>
           )}
@@ -121,8 +121,11 @@ const TreeNode = ({
               {endContent}
             </button>
           )}
+          
         </div>
       </div>
+
+      <div className="ml-5 mr-3 border-t border-default-200 my-1" />
 
       {hasChildren && (
         <div className=" relative ltr:ml-5 rtl:mr-5">
@@ -156,6 +159,8 @@ const TreeNode = ({
                   showLine={showLine}
                   selectedKeys={selectedKeys}
                 />
+
+     
               </React.Fragment>
             ))}
         </div>

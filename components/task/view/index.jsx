@@ -6,6 +6,7 @@ import ProjectHeader from "./project-header";
 import PageLink from "./page-link";
 import Team from "./team";
 import Board from "./board";
+import Overview from "./overview";
 
 
 const ProjectLayout = ({ project, session, refetchSprint}) => {
@@ -21,6 +22,7 @@ const ProjectLayout = ({ project, session, refetchSprint}) => {
       </Card>
       {activeTab === "team" && <Team project={project} session={session} />}
       {activeTab === "board" && <Board project={project} session={session} refetchSprint={refetchSprint}/>}
+      {activeTab === "overview" && <Overview project={project} session={session} />}
     </div>
   );
 };

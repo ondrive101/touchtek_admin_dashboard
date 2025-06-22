@@ -1,5 +1,6 @@
 import { Button } from "@/components/ui/button";
-import { Calendar } from "@/components/ui/calendar";
+// import { Calendar } from "@/components/ui/calendar";
+import CustomCalendar from "@/components/custom-calender";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 
 const WorksNote = () => {
@@ -46,7 +47,7 @@ const WorksNote = () => {
         </Button>
       </CardHeader>
       <CardContent>
-        <Calendar />
+        <CustomCalendar />
         {/* task list */}
         <div className="space-y-5 mt-8">
           {

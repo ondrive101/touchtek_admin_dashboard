@@ -51,14 +51,7 @@ const taskBoard = ({
     return tasks?.map((task) => task.taskId);
   }, [tasks]);
 
-  // Add droppable configuration
-  const { setNodeRef: setDroppableRef } = useDroppable({
-    id: board.boardId,
-    data: {
-      type: "Column",
-      board,
-    }
-  });
+
 
   //called when click on delete board button in dropdown
   async function onAction(id) {
@@ -97,7 +90,7 @@ const taskBoard = ({
     transition,
     isDragging,
   } = useSortable({
-    id: id,
+    id: board.boardId,
     data: {
       type: "Column",
       board,
@@ -118,18 +111,15 @@ const taskBoard = ({
         onConfirm={() => onAction(board.id)}
       />
       <Card
-        ref={(node) => {
-          setDroppableRef(node);
-          setNodeRef(node);
-        }}
-        style={style}
+       ref={setNodeRef}
+       style={style}
         className={cn(
-          "max-w-[320px] border-t-4 rounded-md  flex-none w-full  shadow-lg bg-default-100 dark:bg-default-50 ",
+          "max-w-[280px] border-t-4 rounded-md  flex-none w-full  shadow-lg bg-default-100 dark:bg-default-50 ",
           {
             "border-primary": status === "primary",
             "border-warning": status === "warning",
             "border-success": status === "success",
-            "opacity-50": isDragging,
+            "opacity-100": isDragging,
           }
         )}
       >
@@ -196,9 +186,8 @@ const taskBoard = ({
                 <SortableContext items={tasksIds}>
                   {tasks.map((task) => (
                     <TaskCard
-                      key={task.id}
+                      key={task.taskId}
                       task={task}
-                      onUpdateTask={onUpdateTask}
                       boards={boards}
                       session={session}
                       refetchSprint={refetchSprint}
