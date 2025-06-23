@@ -110,7 +110,7 @@ const DashBoardLayoutProvider = ({ children, trans}) => {
         >
           <div
             className={cn(
-              "  md:pt-6 pb-[37px] pt-[15px] md:px-6 px-4  page-min-height ",
+              "md:pt-4 pb-[10px] pt-[10px] md:px-6 px-4  page-min-height ",     
               {}
             )}
           >
@@ -144,7 +144,7 @@ const DashBoardLayoutProvider = ({ children, trans}) => {
       >
         <div
           className={cn(
-            "  md:pt-6 layout-padding pt-[15px] md:px-6 px-4  page-min-height ",
+            "md:pt-6 layout-padding pt-[15px] md:px-6 px-4  page-min-height ",
             {}
           )}
         >

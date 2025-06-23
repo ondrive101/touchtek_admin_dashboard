@@ -21,7 +21,7 @@ const Providers = ({ children }) => {
           enableSystem={false}
           defaultTheme="light"
         >
-          <div className={cn("h-full  ")}>
+          <div className={cn("h-full")}>
             {children}
             <ReactToaster />
           </div>
@@ -43,7 +43,7 @@ const Providers = ({ children }) => {
         enableSystem={false}
         defaultTheme="light"
       >
-        <div className={cn("h-full  ")}>
+        <div className={cn("h-full")}>
           {children}
           <ReactToaster />
         </div>
