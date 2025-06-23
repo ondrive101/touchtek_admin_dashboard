@@ -250,7 +250,6 @@ export async function createTaskProject(data,session) {
   }
 }
 
-// --------------------------------------------------------------------------
 export async function getTaskProject(id, session) {
   try {
     console.log('calling task projects')
@@ -281,4 +280,93 @@ export async function getTaskProject(id, session) {
     };
   }
 }
+
+export async function getDepartmentEmployees(session) {
+  try {
+    //remove image field from session
+    const sessionNew = {
+      user: (({ image, ...rest }) => rest)(session.user),
+    };
+
+    const payload = {
+      route: "getDepartmentEmployees",
+      session: sessionNew,
+    };
+
+    // console.log("Payload action:", payload);
+    const response = await api.post("/kanban/main", payload);
+    return response.data;
+  } catch (error) {
+    console.error("Error fetching list:", error);
+    return {
+      status: "fail",
+      success: false,
+      message:
+        error.response?.data?.message ||
+        error.message ||
+        error.response?.data?.error ||
+        "Something went wrong!",
+    };
+  }
+}
+
+export async function getEmployeeAndProjectist(session) {
+  try {
+    //remove image field from session
+    const sessionNew = {
+      user: (({ image, ...rest }) => rest)(session.user),
+    };
+
+    const payload = {
+      route: "getEmployeeAndProjects",
+      session: sessionNew,
+    };
+
+    // console.log("Payload action:", payload);
+    const response = await api.post("/kanban/main", payload);
+    return response.data;
+  } catch (error) {
+    console.error("Error fetching list:", error);
+    return {
+      status: "fail",
+      success: false,
+      message:
+        error.response?.data?.message ||
+        error.message ||
+        error.response?.data?.error ||
+        "Something went wrong!",
+    };
+  }
+}
+
+export async function createTask(data, session) {
+  try {
+    //remove image field from session
+    const sessionNew = {
+      user: (({ image, ...rest }) => rest)(session.user),
+    };
+
+    const payload = {
+      route: "createTask",
+      data,
+      session: sessionNew,
+    };
+
+    console.log("Payload action for create task:", payload);
+    const response = await api.post("/kanban/main", payload);
+    return response.data;
+  } catch (error) {
+    console.error("Error creating task:", error);
+    return {
+      status: "fail",
+      success: false,
+      message:
+        error.response?.data?.message ||
+        error.message ||
+        error.response?.data?.error ||
+        "Something went wrong",
+    };
+  }
+}
+// --------------------------------------------------------------------------
 

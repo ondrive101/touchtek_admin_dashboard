@@ -1,6 +1,6 @@
 "use client";
 import * as React from "react";
-import { Plus } from "lucide-react";
+import { Folder, File, Briefcase, User, Users, Clock } from "lucide-react";
 import { Nav } from "./sidebar";
 import { cn } from "@/lib/utils";
 import { Loader2 } from "lucide-react";
@@ -10,7 +10,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import SprintView from "./view";
 import { Tree } from "@/components/ui/tree";
-import { File, Folder, Home } from "lucide-react";
+
 import LayoutLoader from "@/components/layout-loader";
 import Blank from "@/components/blank";
 import {
@@ -56,10 +56,9 @@ const Task = ({ session, departmentEmployees, navCollapsedSize }) => {
     refetch: sprintRefetch,
   } = useQuery({
     queryKey: ["task-sprint-Query", session],
-    queryFn: () => getTaskProject(selectedSprintID,session),
+    queryFn: () => getTaskProject(selectedSprintID, session),
     enabled: !!selectedSprintID,
   });
-
 
   if (taskGroupsLoading) {
     return <LayoutLoader />;
@@ -68,7 +67,7 @@ const Task = ({ session, departmentEmployees, navCollapsedSize }) => {
   if (taskGroupsError) {
     return (
       <div className="text-red-500 text-center mt-4">
-        Failed to load projects 
+        Failed to load projects
       </div>
     );
   }
@@ -81,22 +80,54 @@ const Task = ({ session, departmentEmployees, navCollapsedSize }) => {
   );
 
   const groupNavigationData = taskGroups?.data
-    ?.map((item) => ({
+  ?.flatMap((item) => {
+    const groupTitle = item.title;
+
+    const iconMap = {
+      "Projects": <Briefcase />,
+      "Shared": <Users />,
+      "Personal": <User />,
+      "Daily Task": <Clock />,
+    };
+
+    const fontMap = {
+      folder: "font-semibold text-[15px]",
+      item: "font-normal text-[14px]",
+    };
+
+    // Handle Daily Task separately (flattened as items)
+    if (groupTitle === "Daily Task") {
+      return item.projects.map((project) => ({
+        id: project._id,
+        label: project.title,
+        type: "item",
+        icon: <File />,
+        font: fontMap.item,
+      }));
+    }
+
+    // Other groups as folders with children
+    return {
       id: item._id,
-      label: item.title,
+      label: groupTitle,
       type: "folder",
-      icon: <Folder />,
+      icon: iconMap[groupTitle] || <Folder />,
+      font: fontMap.folder,
       children: item.projects.map((project) => ({
         id: project._id,
         label: project.title,
         type: "item",
         icon: <File />,
+        font: fontMap.item,
       })),
-    }))
-    .sort((a, b) => a.order - b.order);
-
-
-
+      order: item.order ?? 0,
+    };
+  })
+  .sort((a, b) => {
+    const orderA = a.order ?? 9999;
+    const orderB = b.order ?? 9999;
+    return orderA - orderB;
+  });
   const handleSprintSelect = async (node) => {
     setSelectedSprintID(node.id);
   };
@@ -208,7 +239,11 @@ const Task = ({ session, departmentEmployees, navCollapsedSize }) => {
                 {sprint?.data ? (
                   <Card className=" h-full">
                     <CardContent className=" overflow-y-auto no-scrollbar h-full px-0">
-                      <SprintView project={sprint?.data} session={session}  refetchSprint={sprintRefetch}/>
+                      <SprintView
+                        project={sprint?.data}
+                        session={session}
+                        refetchSprint={sprintRefetch}
+                      />
                     </CardContent>
                   </Card>
                 ) : (

@@ -360,50 +360,7 @@ export async function POST(request) {
   }
 
   // --get department employees
-  if (reqBody.route === "getDepartmentEmployees") {
-    try {
-      //step 1: fetch all departments
-      const departments = await Department.find({});
-
-      const deptWithEmployees = departments.map((dept) => {
-        const allEmployees = dept.teams.flatMap(
-          (team) => team.attachedEmployees || []
-        );
-        return {
-          departmentId: dept._id,
-          departmentName: dept.name,
-          employees: allEmployees,
-        };
-      });
-
-      const employees = deptWithEmployees
-        .flatMap((dept) =>
-          dept.employees.map((emp) => ({
-            name: emp.name,
-            employeeCode: emp.employeeCode,
-            connectionID: emp.connectionID,
-            status: emp.status,
-            departmentId: dept.departmentId.toString(),
-            departmentName: dept.departmentName,
-          }))
-        )
-        .filter((emp) => emp.status === "active");
-
-      return NextResponse.json({
-        status: "success",
-        message: "return successfully",
-        data: employees,
-      });
-    } catch (e) {
-      return NextResponse.json(
-        {
-          status: "fail",
-          message: e.message || "An error occurred...",
-        },
-        { status: StatusCodes.BAD_REQUEST }
-      );
-    }
-  }
+  
 
   // --create task
   // if (reqBody.route === "createTask") {
@@ -1343,6 +1300,7 @@ export async function POST(request) {
   if (reqBody.route === "createTask") {
     try {
       const { data } = reqBody;
+      console.log(data)
 
       // find project by id
       const project = await TaskProject.findById(data.projectId);
@@ -1352,6 +1310,8 @@ export async function POST(request) {
           { status: StatusCodes.BAD_REQUEST }
         );
       }
+
+      console.log(project)
 
       //find board inside project
       const board = project.boards.find(
@@ -1368,7 +1328,7 @@ export async function POST(request) {
         name: data.name,
         description: data.description || "",
         taskId: nanoid(16),
-        dueDate: null,
+        dueDate: data.dueDate || null,
         priority: data.priority || "medium",
         status: data.status || "pending",
         data: {
@@ -1638,7 +1598,6 @@ export async function POST(request) {
     }
   }
 
-  // --swap task
   if (reqBody.route === "swapTask") {
     try {
       const { activeTaskId, activeBoardId, overBoardId, projectId } =
@@ -1695,7 +1654,104 @@ export async function POST(request) {
       );
     }
   }
+  
+  if (reqBody.route === "getDepartmentEmployees") {
+    try {
+      //step 1: fetch all departments
+      const departments = await Department.find({});
 
+      const deptWithEmployees = departments.map((dept) => {
+        const allEmployees = dept.teams.flatMap(
+          (team) => team.attachedEmployees || []
+        );
+        return {
+          departmentId: dept._id,
+          departmentName: dept.name,
+          employees: allEmployees,
+        };
+      });
+
+      const employees = deptWithEmployees
+        .flatMap((dept) =>
+          dept.employees.map((emp) => ({
+            name: emp.name,
+            employeeCode: emp.employeeCode,
+            connectionID: emp.connectionID,
+            status: emp.status,
+            departmentId: dept.departmentId.toString(),
+            departmentName: dept.departmentName,
+          }))
+        )
+        .filter((emp) => emp.status === "active");
+
+      return NextResponse.json({
+        status: "success",
+        message: "return successfully",
+        data: employees,
+      });
+    } catch (e) {
+      return NextResponse.json(
+        {
+          status: "fail",
+          message: e.message || "An error occurred...",
+        },
+        { status: StatusCodes.BAD_REQUEST }
+      );
+    }
+  }
+
+  if (reqBody.route === "getEmployeeAndProjects") {
+    try {
+      //step 1: fetch all departments
+      const departments = await Department.find({});
+
+      const deptWithEmployees = departments.map((dept) => {
+        const allEmployees = dept.teams.flatMap(
+          (team) => team.attachedEmployees || []
+        );
+        return {
+          departmentId: dept._id,
+          departmentName: dept.name,
+          employees: allEmployees,
+        };
+      });
+
+      const employees = deptWithEmployees
+        .flatMap((dept) =>
+          dept.employees.map((emp) => ({
+            name: emp.name,
+            employeeCode: emp.employeeCode,
+            connectionID: emp.connectionID,
+            status: emp.status,
+            departmentId: dept.departmentId.toString(),
+            departmentName: dept.departmentName,
+          }))
+        )
+        .filter((emp) => emp.status === "active");
+
+
+        // step 2: fetch all projects
+ 
+        const projects = await TaskProject.find()
+          .select("title folderId createdAt code boards") // space-separated field names
+          .sort({ createdAt: -1 });
+  
+
+      return NextResponse.json({
+        status: "success",
+        message: "return successfully",
+        data: {employees,projects},
+      });
+    } catch (e) {
+      return NextResponse.json(
+        {
+          status: "fail",
+          message: e.message || "An error occurred...",
+        },
+        { status: StatusCodes.BAD_REQUEST }
+      );
+    }
+  }
   // If no route is matched
   return NextResponse.json(
     {

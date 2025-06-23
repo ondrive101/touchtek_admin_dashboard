@@ -14,7 +14,16 @@ const SingleMenuItem = ({ item, collapsed,setCollapsed, trans }) => {
 
   const pathname = usePathname();
   const locationName = getDynamicPath(pathname);
+
+  const handleMouseEnter = () => {
+    if (collapsed) setCollapsed(false);
+  };
+
+  const handleMouseLeave = () => {
+    if (!collapsed) setCollapsed(true);
+  };
   return (
+    <div onMouseEnter={handleMouseEnter} onMouseLeave={handleMouseLeave}>
     <Link href={href}>
       <>
         {collapsed ? (
@@ -59,7 +68,8 @@ const SingleMenuItem = ({ item, collapsed,setCollapsed, trans }) => {
                   locationName
                 ),
               }
-            )}
+            ) }
+            
             onClick={() => setCollapsed(true)}
           >
             <span className="flex-grow-0">
@@ -71,6 +81,7 @@ const SingleMenuItem = ({ item, collapsed,setCollapsed, trans }) => {
         )}
       </>
     </Link>
+    </div>
   );
 };
 

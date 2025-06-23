@@ -241,7 +241,6 @@ const AddTask = ({
           <DialogDescription className="py-0 px-1">
             <form
               onSubmit={(e) => {
-                console.log("Form submitted event", e);
                 return handleSubmit(onSubmit)(e);
               }}
               className="space-y-8"
