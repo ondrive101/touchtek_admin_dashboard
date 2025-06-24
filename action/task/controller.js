@@ -250,7 +250,8 @@ export async function createTaskProject(data,session) {
   }
 }
 
-export async function getTaskProject(id, session) {
+export async function getTaskProject(id, filter, session) {
+
   try {
     console.log('calling task projects')
     //remove image field from session
@@ -261,6 +262,7 @@ export async function getTaskProject(id, session) {
     const payload = {
       route: "getTaskProject",
       id,
+      filter,
       session: sessionNew,
     };
 
@@ -365,6 +367,36 @@ export async function createTask(data, session) {
         error.message ||
         error.response?.data?.error ||
         "Something went wrong",
+    };
+  }
+}
+
+export async function updateTask(data, session) {
+  try {
+    //remove image field from session
+    const sessionNew = {
+      user: (({ image, ...rest }) => rest)(session.user),
+    };
+
+    const payload = {
+      route: "updateTask",
+      data,
+      session: sessionNew,
+    };
+
+    console.log("Payload action for update task:", payload);
+    const response = await api.post("/kanban/main", payload);
+    return response.data;
+  } catch (error) {
+    console.error("Error updating task:", error);
+    return {
+      status: "fail",
+      success: false,
+      message:
+        error.response?.data?.message ||
+        error.message ||
+        error.response?.data?.error ||
+        "Something went wrong! CODE:129",
     };
   }
 }

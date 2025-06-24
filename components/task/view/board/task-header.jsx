@@ -16,6 +16,7 @@ const TaskHeader = ({
   openCreateBoard,
   filter,
   setFilter,
+  
 }) => {
   const handleInputChange = (name, value, type) => {
     if (type === "select-one") {
@@ -31,6 +32,12 @@ const TaskHeader = ({
         setFilter({
           ...filter,
           boardFilter: selectedValue,
+        });
+      }
+      if (name === "priorityFilter") {
+        setFilter({
+          ...filter,
+          priorityFilter: selectedValue,
         });
       }
 
@@ -76,8 +83,32 @@ const TaskHeader = ({
             </SelectContent>
           </Select>
         </div>
-        {/* filter board */}
         <div className="relative">
+          <Icon
+            icon="heroicons:swatch"
+            className="w-4 h-4 absolute top-1/2 -translate-y-1/2 left-2.5 text-default-600"
+          />
+          <Select
+            onValueChange={(data) =>
+              handleInputChange("priorityFilter", data, "select-one")
+            }
+            id="priorityFilter"
+            name="priorityFilter"
+          >
+            <SelectTrigger className="pl-9 min-w-[120px] whitespace-nowrap py-0">
+              <SelectValue placeholder="All Priority" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">All</SelectItem>
+              <SelectItem value="high">High</SelectItem>
+              <SelectItem value="medium">Medium</SelectItem>
+              <SelectItem value="low">Low</SelectItem>
+              <SelectItem value="urgent">Urgent</SelectItem>
+            </SelectContent>
+          </Select>
+        </div>
+        {/* filter board */}
+        {/* <div className="relative">
           <Icon
             icon="heroicons:swatch"
             className="w-4 h-4 absolute top-1/2 -translate-y-1/2 left-2.5 text-default-600"
@@ -99,7 +130,7 @@ const TaskHeader = ({
               <SelectItem value="Completed">Completed</SelectItem>
             </SelectContent>
           </Select>
-        </div>
+        </div> */}
       </div>
       {/* right */}
       {/* <div className="flex-none flex items-center gap-4">

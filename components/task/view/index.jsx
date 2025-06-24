@@ -9,7 +9,7 @@ import Board from "./board";
 import Overview from "./overview";
 
 
-const ProjectLayout = ({ project, session, refetchSprint}) => {
+const ProjectLayout = ({ project, session, refetchSprint, filter, setFilter}) => {
   const [activeTab, setActiveTab] = useState("overview");
   console.log('project', project)
   return (
@@ -21,7 +21,7 @@ const ProjectLayout = ({ project, session, refetchSprint}) => {
         </CardFooter>
       </Card>
       {activeTab === "team" && <Team project={project} session={session} />}
-      {activeTab === "board" && <Board project={project} session={session} refetchSprint={refetchSprint}/>}
+      {activeTab === "board" && <Board project={project} session={session} refetchSprint={refetchSprint} filter={filter} setFilter={setFilter}/>}
       {activeTab === "overview" && <Overview project={project} session={session} />}
     </div>
   );

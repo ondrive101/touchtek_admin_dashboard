@@ -94,27 +94,13 @@ const prioritiesColorMap = {
 import { SortableContext, useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 
-const Task = ({
-  task,
-  boards,
-  session,
-  refetchSprint,
-}) => {
-  // console.log("task", task);
-
+const Task = ({ task, project, boards, session, refetchSprint }) => {
   const [open, setOpen] = React.useState(false);
   const [taskDetailOpen, setTaskDetailOpen] = React.useState(false);
-  const [comments, setComments] = React.useState(task?.data?.comments || []);
-  const [newComment, setNewComment] = React.useState("");
+
   const [loading, setLoading] = React.useState(true);
-  const [timerRunning, setTimerRunning] = React.useState(false);
+
   const [isPending, startTransition] = useTransition();
-  const [timeSpent, setTimeSpent] = React.useState(0);
-  const [attachments, setAttachments] = React.useState([]);
-  const [editMode, setEditMode] = React.useState(false);
-  const [editedTask, setEditedTask] = React.useState({});
-  const [editingComment, setEditingComment] = React.useState(null);
-  const [editedCommentText, setEditedCommentText] = React.useState("");
   const timerRef = React.useRef(null);
   const {
     taskId,
@@ -155,7 +141,6 @@ const Task = ({
     transition,
     transform: CSS.Transform.toString(transform),
   };
-
 
   const handleSubmit = (type) => {
     startTransition(async () => {
@@ -213,12 +198,16 @@ const Task = ({
         defaultToast={false}
       />
 
+      <TaskView
+        task={task}
+        boards={boards}
+        taskDetailOpen={taskDetailOpen}
+        setTaskDetailOpen={setTaskDetailOpen}
+        project={project}
+        session={session}
+        refetchSprint={refetchSprint}
 
-
-
-
-<TaskView task={task} boards={boards} taskDetailOpen={taskDetailOpen} setTaskDetailOpen={setTaskDetailOpen}/>
-
+      />
 
       <Card
         ref={setNodeRef}

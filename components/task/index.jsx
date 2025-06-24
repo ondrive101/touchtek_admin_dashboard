@@ -33,10 +33,16 @@ import {
 
 const Task = ({ session, departmentEmployees, navCollapsedSize }) => {
   const [isCollapsed, setIsCollapsed] = React.useState(false);
+  const [sprint, setSprint] = useState();
   const [selectedSprintID, setSelectedSprintID] = useState();
   const [showSidebar, setShowSidebar] = React.useState(false);
   const [loading, setLoading] = useState(false);
   const isDesktop = useMediaQuery("(max-width: 1280px)");
+  const [filter, setFilter] = useState({
+    ioFilter: "all",
+    boardFilter: "all",
+    priorityFilter: "all",
+  });
 
   const {
     data: taskGroups,
@@ -50,15 +56,32 @@ const Task = ({ session, departmentEmployees, navCollapsedSize }) => {
   });
 
   const {
-    data: sprint,
+    data: sprintData,
     isLoading: sprintLoading,
     error: sprintError,
     refetch: sprintRefetch,
   } = useQuery({
-    queryKey: ["task-sprint-Query", session],
-    queryFn: () => getTaskProject(selectedSprintID, session),
+    queryKey: [
+      "task-sprint-Query",
+      session,
+    ],
+    queryFn: () => getTaskProject(selectedSprintID, filter, session),
     enabled: !!selectedSprintID,
   });
+
+  useEffect(() => {
+    if (sprintData) {
+      setSprint(sprintData);
+    }
+  }, [sprintData]);
+
+  useEffect(() => {
+    if (selectedSprintID) {
+      getTaskProject(selectedSprintID, filter, session).then((res) => {
+        setSprint(res);
+      });
+    }
+  }, [filter]);
 
   if (taskGroupsLoading) {
     return <LayoutLoader />;
@@ -80,54 +103,54 @@ const Task = ({ session, departmentEmployees, navCollapsedSize }) => {
   );
 
   const groupNavigationData = taskGroups?.data
-  ?.flatMap((item) => {
-    const groupTitle = item.title;
+    ?.flatMap((item) => {
+      const groupTitle = item.title;
 
-    const iconMap = {
-      "Projects": <Briefcase />,
-      "Shared": <Users />,
-      "Personal": <User />,
-      "Daily Task": <Clock />,
-    };
+      const iconMap = {
+        Projects: <Briefcase />,
+        Shared: <Users />,
+        Personal: <User />,
+        "Daily Task": <Clock />,
+      };
 
-    const fontMap = {
-      folder: "font-semibold text-[15px]",
-      item: "font-normal text-[14px]",
-    };
+      const fontMap = {
+        folder: "font-semibold text-[15px]",
+        item: "font-normal text-[14px]",
+      };
 
-    // Handle Daily Task separately (flattened as items)
-    if (groupTitle === "Daily Task") {
-      return item.projects.map((project) => ({
-        id: project._id,
-        label: project.title,
-        type: "item",
-        icon: <File />,
-        font: fontMap.item,
-      }));
-    }
+      // Handle Daily Task separately (flattened as items)
+      if (groupTitle === "Daily Task") {
+        return item.projects.map((project) => ({
+          id: project._id,
+          label: project.title,
+          type: "item",
+          icon: <File />,
+          font: fontMap.item,
+        }));
+      }
 
-    // Other groups as folders with children
-    return {
-      id: item._id,
-      label: groupTitle,
-      type: "folder",
-      icon: iconMap[groupTitle] || <Folder />,
-      font: fontMap.folder,
-      children: item.projects.map((project) => ({
-        id: project._id,
-        label: project.title,
-        type: "item",
-        icon: <File />,
-        font: fontMap.item,
-      })),
-      order: item.order ?? 0,
-    };
-  })
-  .sort((a, b) => {
-    const orderA = a.order ?? 9999;
-    const orderB = b.order ?? 9999;
-    return orderA - orderB;
-  });
+      // Other groups as folders with children
+      return {
+        id: item._id,
+        label: groupTitle,
+        type: "folder",
+        icon: iconMap[groupTitle] || <Folder />,
+        font: fontMap.folder,
+        children: item.projects.map((project) => ({
+          id: project._id,
+          label: project.title,
+          type: "item",
+          icon: <File />,
+          font: fontMap.item,
+        })),
+        order: item.order ?? 0,
+      };
+    })
+    .sort((a, b) => {
+      const orderA = a.order ?? 9999;
+      const orderB = b.order ?? 9999;
+      return orderA - orderB;
+    });
   const handleSprintSelect = async (node) => {
     setSelectedSprintID(node.id);
   };
@@ -243,6 +266,8 @@ const Task = ({ session, departmentEmployees, navCollapsedSize }) => {
                         project={sprint?.data}
                         session={session}
                         refetchSprint={sprintRefetch}
+                        filter={filter}
+                        setFilter={setFilter}
                       />
                     </CardContent>
                   </Card>

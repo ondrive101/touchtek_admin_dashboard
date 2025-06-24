@@ -43,17 +43,15 @@ const wait = () => new Promise((resolve) => setTimeout(resolve, 1000));
 const TaskBoard = ({
 project,
 session,
-refetchSprint
+refetchSprint,
+filter,
+setFilter
 }) => {
   const [isPending, startTransition] = React.useTransition();
   const [boards, setBoards] = useState([]);
   const [taskView, setTaskView] = useState("kanban");
   const [incomingOutgoingView, setIncomingOutgoingView] = useState("all");
-  // console.log(project); 
-  const [filter, setFilter] = useState({
-    ioFilter: "all",
-    boardFilter: "all",
-  });
+
   const [open, setOpen] = useState(false);
   const [open2, setOpen2] = useState(false);
   const [open3, setOpen3] = useState(false);
@@ -304,6 +302,7 @@ refetchSprint
               openCreateBoard={openCreateBoard}
               filter={filter}
               setFilter={setFilter}
+              refetchSprint={refetchSprint}
             />
           </CardHeader>
           <CardContent>
@@ -328,6 +327,7 @@ refetchSprint
                         showButton={board.name === "To-do"}
                         pathname={""}
                         session={session}
+                        project={project}
                         onUpdateTask={updateTaskHandler}
                         boards={project?.boards}
                         refetchSprint={refetchSprint}
@@ -357,6 +357,7 @@ refetchSprint
                   {activeTask && (
                     <Task
                       task={activeTask}
+                      project={project}
                       boards={project?.boards}
                       session={session}
                       refetchSprint={refetchSprint}

@@ -43,6 +43,7 @@ const taskBoard = ({
   showButton,
   session,
   onUpdateTask,
+  project,
   boards,
   refetchSprint,
 }) => {
@@ -187,6 +188,7 @@ const taskBoard = ({
                   {tasks.map((task) => (
                     <TaskCard
                       key={task.taskId}
+                      project={project}
                       task={task}
                       boards={boards}
                       session={session}
