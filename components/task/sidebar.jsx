@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { Icon } from "@iconify/react";
 import { cn } from "@/lib/utils";
+import Notification from "@/components/notification";
 
 import {
   Tooltip,
@@ -58,6 +59,7 @@ export function Nav({ isCollapsed = false,onSelect,data }) {
       {/* Header */}
       <div className="p-4 border-b border-default-200 flex items-center justify-between">
         <h2 className="text-lg font-semibold text-default-800">Groups</h2>
+        {/* <Notification /> */}
       </div>
       {/* Tree Navigation */}
       <div className="flex-1 overflow-auto pb-4 pt-2">

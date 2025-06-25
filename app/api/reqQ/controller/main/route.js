@@ -1,6 +1,9 @@
 import { NextResponse, NextRequest } from "next/server";
 import { StatusCodes } from "http-status-codes";
 import dbConnect from "@/lib/mongoose";
+import dayjs from "dayjs";
+import isSameOrBefore from "dayjs/plugin/isSameOrBefore";
+dayjs.extend(isSameOrBefore);
 import User from "@/lib/models/User";
 import Product from "@/lib/models/Product";
 import Supplier from "@/lib/models/Supplier";
@@ -16,6 +19,7 @@ import streamifier from "streamifier";
 import Sales from "@/lib/models/Sales";
 import Customer from "@/lib/models/Customer";
 import Employee from "@/lib/models/Employee";
+import Task from "@/lib/models/Task";
 import {
   processPurchaseOrders,
   processSalesOrders,
@@ -106,12 +110,107 @@ export async function POST(request) {
         // createdAt: -1,
       });
 
-      console.log("Employee list fetched successfully:", List.length);
 
       return NextResponse.json({
         status: "success",
         message: "return successfully",
         data: List,
+      });
+    } catch (e) {
+      return NextResponse.json(
+        {
+          status: "fail",
+          message: e.message || "An error occurred...",
+        },
+        { status: StatusCodes.BAD_REQUEST }
+      );
+    }
+  }
+
+  if (reqBody.route === "getNotificationMessages") {
+    try {
+      const employeeList = await Employee.find({}).sort({
+      });
+
+      const today = dayjs().startOf("day");
+
+   
+      // calculation birthday notifications
+      const BirthdayEmployee = (daysAhead = 5) => {
+        const today = dayjs().startOf("day");
+        const endDate = today.add(daysAhead, "day");
+    
+        return employeeList?.filter((employee) => {
+    
+          const dob = dayjs(employee.dateOfBirth);
+          let birthdayThisYear = dayjs(`${today.year()}-${dob.format("MM-DD")}`);
+          if (dob.format("MM-DD") === "02-29" && !dayjs().isLeapYear()) {
+            birthdayThisYear = dayjs(`${today.year()}-03-01`);
+          }
+          
+          return (
+            birthdayThisYear.isSame(today, "day") ||
+            (birthdayThisYear.isAfter(today, "day") &&
+              birthdayThisYear.isSameOrBefore(endDate, "day"))
+          );
+        }) || [];
+      }
+      const birthdayWishes = BirthdayEmployee(30).map((emp) => {
+        const dob = dayjs(emp.dateOfBirth);
+        let birthdayThisYear = dayjs(`${today.year()}-${dob.format("MM-DD")}`);
+        if (dob.format("MM-DD") === "02-29" && !dayjs(`${today.year()}-02-29`).isValid()) {
+          birthdayThisYear = dayjs(`${today.year()}-03-01`);
+        }
+  
+        const daysLeft = birthdayThisYear.diff(today, "day");
+  
+        return {
+          channel: "birthdays",
+          avatar: "https://storage.googleapis.com/a1aa/image/f3c9338b-28a9-4910-f132-57b0bcbd2caa.jpg",
+          username: emp.name,
+          level: 21,
+          time: dayjs().format("YYYY-MM-DD HH:mm:ss"),
+          message: `🎉 Upcoming Birthday for @${emp.name} in ${daysLeft} day(s)! 🎂`,
+        };
+      });
+
+      //calculation task notifications
+      let tasks = await Task.find({}).lean();
+      let allTimelineEvents = tasks.flatMap(task => 
+        (task.data?.timeline || []).map(event => ({
+          ...event,
+          content: event.content 
+            ? typeof event.content === 'string'
+              ? { description: event.content, taskName: task.name, taskId: task.taskId }
+              : { ...event.content, taskName: task.name, taskId: task.taskId }
+            : { taskName: task.name, taskId: task.taskId }
+        }))
+      );
+
+
+
+      //prepare all events in defined Format
+      let allTaskEvents = allTimelineEvents.map(event => {
+        return {
+          channel: "tasks",
+          avatar: "https://storage.googleapis.com/a1aa/image/f3c9338b-28a9-4910-f132-57b0bcbd2caa.jpg",
+          username: event.by.name,
+          level: 21,
+          time: dayjs(event.time).format("YYYY-MM-DD HH:mm:ss"),  
+          message: {...event.content, action: event.action},
+        };
+      });
+
+
+  
+      const payload =  [...birthdayWishes,...allTaskEvents] ;
+      console.log("payload",payload)
+
+
+      return NextResponse.json({
+        status: "success",
+        message: "return successfully",
+        data: payload,
       });
     } catch (e) {
       return NextResponse.json(

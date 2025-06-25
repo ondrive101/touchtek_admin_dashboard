@@ -33,3 +33,33 @@ export async function getEmployeeList(session) {
     };
   }
 }
+
+
+export async function getNotificationMessages(data, session) {
+  try {
+    const sessionNew = {
+      user: (({ image, ...rest }) => rest)(session.user),
+    };
+
+    const payload = {
+      route: "getNotificationMessages",
+      data,
+      session: sessionNew,
+    };
+
+
+    const response = await api.post("/reqQ/controller/main", payload);
+    return response.data;
+  } catch (error) {
+    console.error("Error getting notification messages:", error);
+    return {
+      status: "fail",
+      success: false,
+      message:
+        error.response?.data?.message ||
+        error.message ||
+        error.response?.data?.error ||
+        "Something went wrong!",
+    };
+  }
+}

@@ -960,7 +960,7 @@ export async function POST(request) {
           );
 
           if (!employee) {
-            console.log("calling dept");
+ 
             const deptWithEmployees = departments.map((dept) => {
               const allEmployees = dept.teams.flatMap(
                 (team) => team.attachedEmployees || []
@@ -1319,7 +1319,7 @@ export async function POST(request) {
   if (reqBody.route === "createTask") {
     try {
       const { data } = reqBody;
-      console.log(data);
+   
 
       // find project by id
       const project = await TaskProject.findById(data.projectId);
