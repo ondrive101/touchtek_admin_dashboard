@@ -4,12 +4,12 @@ import { Folder, File, Briefcase, User, Users, Clock } from "lucide-react";
 import { Nav } from "./sidebar";
 import { cn } from "@/lib/utils";
 import { Loader2 } from "lucide-react";
-import { Separator } from "@/components/ui/separator";
+
 import { Button } from "@/components/ui/button";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+
 import { TooltipProvider } from "@/components/ui/tooltip";
 import SprintView from "./view";
-import { Tree } from "@/components/ui/tree";
+
 
 import LayoutLoader from "@/components/layout-loader";
 import Blank from "@/components/blank";
@@ -31,7 +31,7 @@ import {
   getTaskProject,
 } from "@/action/task/controller";
 
-const Task = ({ session, departmentEmployees, navCollapsedSize }) => {
+const Task = ({ session,navCollapsedSize }) => {
   const [isCollapsed, setIsCollapsed] = React.useState(false);
   const [sprint, setSprint] = useState();
   const [selectedSprintID, setSelectedSprintID] = useState();
@@ -260,8 +260,8 @@ const Task = ({ session, departmentEmployees, navCollapsedSize }) => {
               {!isDesktop && <ResizableHandle withHandle />}
               <ResizablePanel defaultSize={layoutInPercentages[1]} minSize={30}>
                 {sprint?.data ? (
-                  <Card className=" h-full">
-                    <CardContent className=" overflow-y-auto no-scrollbar h-full px-0">
+                  <Card className="h-full">
+                    <CardContent className="overflow-y-auto no-scrollbar h-full px-0">
                       <SprintView
                         project={sprint?.data}
                         session={session}
@@ -272,7 +272,7 @@ const Task = ({ session, departmentEmployees, navCollapsedSize }) => {
                     </CardContent>
                   </Card>
                 ) : (
-                  <Card className=" h-full">
+                  <Card className="h-full">
                     <CardContent className="h-full flex justify-center items-center">
                       <div className="text-center flex flex-col items-center">
                         <Icon

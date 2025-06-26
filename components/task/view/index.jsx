@@ -5,6 +5,7 @@ import { useState } from "react";
 import ProjectHeader from "./project-header";
 import PageLink from "./page-link";
 import Team from "./team";
+import ListView from "./list-view";
 import Board from "./board";
 import Overview from "./overview";
 
@@ -22,6 +23,7 @@ const ProjectLayout = ({ project, session, refetchSprint, filter, setFilter}) =>
       </Card>
       {activeTab === "team" && <Team project={project} session={session} />}
       {activeTab === "board" && <Board project={project} session={session} refetchSprint={refetchSprint} filter={filter} setFilter={setFilter}/>}
+      {activeTab === "list" && <ListView project={project} session={session} />}
       {activeTab === "overview" && <Overview project={project} session={session} />}
     </div>
   );

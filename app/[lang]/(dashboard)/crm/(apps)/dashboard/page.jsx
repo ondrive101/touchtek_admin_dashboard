@@ -1,8 +1,10 @@
-import BreadCrumbs from "./bread-crumbs";
+// import BreadCrumbs from "./bread-crumbs";
 import { getCustomerList,getProductList,getSalesOrderList } from "@/action/crm/controller";
+import BreadCrumbs from "@/components/bread-crumbs";
 import Main from "./components/main";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
+import { HomeIcon } from "lucide-react";
 
 const DashboardPage = async () => {
 
@@ -11,14 +13,22 @@ const DashboardPage = async () => {
   console.log(salesOrderList)
   return (
     <>
-      <div className="flex flex-wrap mb-7">
-        <div className="text-xl font-medium text-default-900 flex-1">
-          Admin Dashboard
-        </div>
-        <div className="flex-none">
-          <BreadCrumbs />
-        </div>
-      </div>
+    <BreadCrumbs
+      values={[
+        {
+          title: "Home",
+          href: "/crm/dashboard",
+          isOnlyIcon: true,
+          icon: <HomeIcon className="w-4 h-4" />,
+        },
+        {
+          title: "Dashboard",
+          href: "/crm/dashboard",
+          isOnlyIcon: false,
+          icon: <HomeIcon className="w-5 h-5" />,
+        },
+      ]}
+    />
       <Main salesOrderList={salesOrderList?.data}/>
     </>
   );

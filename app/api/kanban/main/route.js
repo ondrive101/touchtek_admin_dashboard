@@ -1224,7 +1224,6 @@ export async function POST(request) {
       let tasks = await Task.find({ projectId: reqBody.id }).lean();
 
       // Get employees and departments
-      const employees = await Employee.find({});
       const departments = await Department.find({});
 
       // Build a flattened list of active employees across departments
@@ -1254,23 +1253,32 @@ export async function POST(request) {
         };
       });
 
+         //get task related to only related to user either assigned to user or created by user
+         tasks = tasks.filter((task) => {
+          const assignToUser = task.assignedTo.some(
+            (emp) => emp === user.employeeCode
+          );
+          const createdByUser =
+            task.createdByDepartment.employeeId === user.employeeCode;
+          return assignToUser || createdByUser;
+        });
       // add one more property in task like incoming and outgoing type
       tasks.forEach((task) => {
         //add employee names
-        const employee = employees.find((emp) => {
-          return emp.employeeCode === task.createdByDepartment.employeeId;
-        });
+        let employee = allDepartmentEmployees.find(
+          (emp) => emp.employeeCode === task.createdByDepartment.employeeId
+        );
 
         if (employee) {
           task.createdByDepartment.employeeName = employee.name;
         } else {
-          task.createdByDepartment.employeeName = "Developer";
+          task.createdByDepartment.employeeName = "N/A";
         }
 
         //add incoming and outgoing title
         if (
           task.assignedTo.some((empCode) => {
-            return empCode === user.employeeCode;
+            return empCode === user.employeeCode;       //means does not created by user but he is an assigned to user
           })
         ) {
           task.type = "incoming";
@@ -1279,7 +1287,6 @@ export async function POST(request) {
         }
 
         // update assignedTo with employee name
-
         task.assignedToFull = task.assignedTo.map((empCode) => {
           const employee = allDepartmentEmployees.find((emp) => {
             return emp.employeeCode === empCode;

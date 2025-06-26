@@ -1,35 +1,37 @@
 import { getBoards, getDepartmentEmployees } from "@/action/superadmin/controller";
-import { getProjects } from "@/action/task/controller";
-import KanbanBreadCrumbs from "./bread-crumbs";
+import BreadCrumbs from "@/components/bread-crumbs";
 import Main from "./components/main";
 import { authOptions } from "@/lib/auth";
 import { getServerSession } from "next-auth";
-
+import { HomeIcon } from "lucide-react";
 
 const Kanban = async () => {
   const session = await getServerSession(authOptions);
-  const projects = await getProjects(session);
   const departmentEmployees = await getDepartmentEmployees(session);
 
 
 
   return (
     <>
-      {/* <div className="flex flex-wrap mb-7">
-        <div className="text-xl font-medium text-default-900 flex-1">
-          Tasks
-        </div>
-        <div className="flex-none">
-          <KanbanBreadCrumbs />
-        </div>
-      </div> */}
+      <BreadCrumbs
+          values={[
+            {
+              title: "Home",
+              href: "/super/dashboard",
+              isOnlyIcon: true,
+              icon: <HomeIcon className="w-4 h-4" />,
+            },
+            {
+              title: "Dashboard",
+              href: "/super/dashboard",
+              isOnlyIcon: false,
+              icon: <HomeIcon className="w-5 h-5" />,
+            },
+          ]}
+        />
       <Main
-        tasks={[]}
-        subTasks={[]}
-        comments={[]}
         session={session}
         departmentEmployees={departmentEmployees?.data}
-        projects={projects?.data}
       />
     </>
   );
