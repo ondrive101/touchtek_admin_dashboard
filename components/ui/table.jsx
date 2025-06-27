@@ -2,6 +2,14 @@ import * as React from "react";
 
 import { cn } from "@/lib/utils";
 
+const paddingMap = {
+  sm: "px-2 py-1 text-sm",
+  md: "px-4 py-2 text-sm",
+  lg: "px-6 py-3 text-sm",
+  list: "px-2 py-1 text-xs",
+  none: "p-0 text-sm",
+};
+
 const Table = React.forwardRef(({ className, wrapperClass, ...props }, ref) => (
   <div className={cn("overflow-x-auto", wrapperClass)}>
     <table
@@ -60,11 +68,12 @@ const TableHead = React.forwardRef(({ className, ...props }, ref) => (
 ));
 TableHead.displayName = "TableHead";
 
-const TableCell = React.forwardRef(({ className, ...props }, ref) => (
+const TableCell = React.forwardRef(({ className,padding = "md", ...props }, ref) => (
   <td
     ref={ref}
     className={cn(
-      "p-4 align-middle  text-sm text-default-600 last:text-right rtl:last:text-left font-normal  ltr:[&:has([role=checkbox])]:pr-0 rtl:[&:has([role=checkbox])]:pl-0",
+      paddingMap[padding],
+      "align-middle text-default-600 last:text-right rtl:last:text-left font-normal  ltr:[&:has([role=checkbox])]:pr-0 rtl:[&:has([role=checkbox])]:pl-0",
       className
     )}
     {...props}

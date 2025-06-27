@@ -11,7 +11,7 @@ import Overview from "./overview";
 
 
 const ProjectLayout = ({ project, session, refetchSprint, filter, setFilter}) => {
-  const [activeTab, setActiveTab] = useState("overview");
+  const [activeTab, setActiveTab] = useState("board");
   console.log('project', project)
   return (
     <div>
