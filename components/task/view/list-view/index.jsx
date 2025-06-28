@@ -1,16 +1,20 @@
 "use client";
 import React from "react";
-import {
-  ChevronDown,
-  Plus,
-  Search,
-  X,
-  Columns,
-} from "lucide-react";
+import { ChevronDown, Plus, Search, X, Columns } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Icon } from "@iconify/react";
 import TaskTable from "./task-table";
+import { Switch } from "@/components/ui/switch";
+import AddTask from "./add-task";
+import {
+  flexRender,
+  getCoreRowModel,
+  getFilteredRowModel,
+  getPaginationRowModel,
+  getSortedRowModel,
+  useReactTable,
+} from "@tanstack/react-table";
 import {
   Table,
   TableBody,
@@ -20,166 +24,379 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Checkbox } from "@/components/ui/checkbox";
+import {
+  DropdownMenu,
+  DropdownMenuCheckboxItem,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+  DropdownMenuShortcut,
+} from "@/components/ui/dropdown-menu";
+import { Button } from "@/components/ui/button";
+
 
 const TaskList = ({ project, session }) => {
+  console.log("projectintable", project);
+  const [columnFilters, setColumnFilters] = React.useState([]);
+  const [columnVisibility, setColumnVisibility] = React.useState({});
+  const [rowSelection, setRowSelection] = React.useState({});
+  const [sorting, setSorting] = React.useState([]);
+
   // Change single show state to an object that tracks each group's state
   const [collapsedGroups, setCollapsedGroups] = React.useState({});
   const [searchQuery, setSearchQuery] = React.useState("");
   const [groupBy, setGroupBy] = React.useState("dueDate");
 
+  const filteredTasks = React.useMemo(() => {
+    if (!searchQuery) return project?.tasks;
+
+    const query = searchQuery.toLowerCase();
+
+    return project?.tasks?.filter((task) => {
+      const flatValues = [];
+
+      const flatten = (obj) => {
+        for (const key in obj) {
+          const value = obj[key];
+          if (typeof value === "object" && value !== null) {
+            flatten(value);
+          } else {
+            flatValues.push(String(value).toLowerCase());
+          }
+        }
+      };
+
+      flatten(task);
+
+      return flatValues.some((val) => val.includes(query));
+    });
+  }, [project?.tasks, searchQuery]);
+
   // Helper function to toggle specific group
   const toggleGroup = (groupName) => {
-    setCollapsedGroups(prev => ({
+    setCollapsedGroups((prev) => ({
       ...prev,
-      [groupName]: !prev[groupName]
+      [groupName]: !prev[groupName],
     }));
   };
 
   // Helper function to group tasks by due date
-  const groupTasksByDate = (tasks) => {
-    const groups = {
-      Previous: [],
-      Today: [],
-      Upcoming: [],
-      "No dates set": []
-    };
+  const groupTasks = (tasks, groupByKey) => {
+    const groups = {};
 
-    tasks?.forEach(task => {
-      if (!task.dueDate) {
-        groups["No dates set"].push(task);
-      } else {
-        const dueDate = new Date(task.dueDate);
-        const today = new Date();
-        
-        if (dueDate < today) {
-          groups.Previous.push(task);
-        } else if (dueDate.toDateString() === today.toDateString()) {
-          groups.Today.push(task);
-        } else {
-          groups.Upcoming.push(task);
-        }
+    tasks?.forEach((task) => {
+      let groupKey = "No Value";
+
+      switch (groupByKey) {
+        case "dueDate":
+          if (!task.dueDate) {
+            groupKey = "No dates set";
+          } else {
+            const today = new Date().toISOString().slice(0, 10);
+            if (task.dueDate < today) groupKey = "Previous";
+            else if (task.dueDate === today) groupKey = "Today";
+            else groupKey = "Upcoming";
+          }
+          break;
+
+        case "createdAt":
+          groupKey = task.createdAt?.slice(0, 10) || "No created date";
+          break;
+
+        case "board":
+          const board = project.boards.find((b) => b.boardId === task.boardId);
+          groupKey = board?.name || "No Board";
+          break;
+
+        case "createdBy":
+          groupKey =
+            task.createdByDepartment?.employeeName || "No Creator Info";
+          break;
+
+        case "priority":
+          groupKey = task.priority || "No Priority";
+          break;
+
+        default:
+          groupKey = "Others";
       }
+
+      if (!groups[groupKey]) {
+        groups[groupKey] = [];
+      }
+
+      groups[groupKey].push(task);
     });
 
     return groups;
   };
-
-  const groupedTasks = groupTasksByDate(project?.tasks);
+  const groupedTasks = React.useMemo(() => {
+    return groupTasks(filteredTasks, groupBy);
+  }, [filteredTasks, groupBy]);
 
   const columns = [
-    { key: 'name', label: 'Name' , icon: 'heroicons:user' },
-    { key: 'createdBy', label: 'Created By' , icon: 'heroicons:users' },
-    { key: 'priority', label: 'Priority' , icon: 'heroicons:arrow-path' },
-    { key: 'dates', label: 'Dates' , icon: 'heroicons:calendar' },
-    { key: 'assignedTo', label: 'Assigned To' , icon: 'heroicons:users' },
-    { key: 'actions', label: 'Actions' , icon: 'heroicons:ellipsis-horizontal-16-solid' },
+    {
+      accessorKey: "name",
+      header: () => (
+        <div className="flex items-center gap-2">
+          <Icon
+            icon="heroicons:user"
+            className="w-4 h-4 text-muted-foreground"
+          />
+          Name
+        </div>
+      ),
+      cell: (info) => info.getValue(),
+      enableHiding: true,
+    },
+    {
+      accessorKey: "createdBy",
+      header: () => (
+        <div className="flex items-center gap-2">
+          <Icon
+            icon="heroicons:users"
+            className="w-4 h-4 text-muted-foreground"
+          />
+          Created By
+        </div>
+      ),
+      cell: (info) => info.getValue(),
+      enableHiding: true,
+    },
+    {
+      accessorKey: "status",
+      header: () => (
+        <div className="flex items-center gap-2">
+          <Icon
+            icon="heroicons:users"
+            className="w-4 h-4 text-muted-foreground"
+          />
+          Status
+        </div>
+      ),
+      cell: (info) => info.getValue(),
+      enableHiding: true,
+    },
+    {
+      accessorKey: "priority",
+      header: () => (
+        <div className="flex items-center gap-2">
+          <Icon
+            icon="heroicons:arrow-path"
+            className="w-4 h-4 text-muted-foreground"
+          />
+          Priority
+        </div>
+      ),
+      cell: (info) => info.getValue(),
+      enableHiding: true,
+    },
+    {
+      accessorKey: "dueDate",
+      header: () => (
+        <div className="flex items-center gap-2">
+          <Icon
+            icon="heroicons:calendar"
+            className="w-4 h-4 text-muted-foreground"
+          />
+          Dates
+        </div>
+      ),
+      cell: (info) => info.getValue(),
+      enableHiding: true,
+    },
+    {
+      accessorKey: "assignedTo",
+      header: () => (
+        <div className="flex items-center gap-2">
+          <Icon
+            icon="heroicons:users"
+            className="w-4 h-4 text-muted-foreground"
+          />
+          Assigned To
+        </div>
+      ),
+      cell: (info) => info.getValue(),
+      enableHiding: true,
+    },
+    {
+      id: "actions",
+      header: () => (
+        <div className="flex items-center gap-2">
+          <Icon
+            icon="heroicons:ellipsis-horizontal-16-solid"
+            className="w-4 h-4 text-muted-foreground"
+          />
+          Actions
+        </div>
+      ),
+      cell: () => <div className="text-right">...</div>,
+      enableHiding: true,
+    },
   ];
 
-  return (
+  const table = useReactTable({
+    data: project?.tasks,
+    columns,
+    onSortingChange: setSorting,
+    onColumnFiltersChange: setColumnFilters,
+    getCoreRowModel: getCoreRowModel(),
+    getPaginationRowModel: getPaginationRowModel(),
+    getSortedRowModel: getSortedRowModel(),
+    getFilteredRowModel: getFilteredRowModel(),
+    onColumnVisibilityChange: setColumnVisibility,
+    onRowSelectionChange: setRowSelection,
+    state: {
+      sorting,
+      columnFilters,
+      columnVisibility,
+      rowSelection,
+    },
+  });
 
+  return (
     <>
       {/* Top Controls */}
       <div className="flex flex-wrap items-center gap-2 mb-3 pl-4">
-      {/* Add Button */}
-      <button className="inline-flex items-center gap-1 bg-primary hover:bg-primary/90 text-white text-sm font-semibold rounded px-3 py-1.5">
-        <Plus className="w-4 h-4" />
-        Add
-        <ChevronDown className="w-3 h-3 ml-1" />
-      </button>
+        {/* Add Button */}
+        <AddTask />
+     
 
-      {/* Search Input */}
-      <div className="relative flex-1 min-w-[180px] max-w-xs">
-        <Input
-          type="search"
-          placeholder="Search"
-          value={searchQuery}
-          onChange={(e) => setSearchQuery(e.target.value)}
-          className="pl-9"
-        />
-        <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground w-4 h-4" />
-      </div>
+        {/* Search Input */}
+        <div className="relative flex-1 min-w-[180px] max-w-xs">
+          <Input
+            type="search"
+            placeholder="Search"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            className="pl-9 S"
+          />
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground w-4 h-4" />
+        </div>
+        {/* Group By Button */}
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <button className="inline-flex items-center gap-1 bg-secondary/20 text-muted-foreground text-xs rounded px-2 py-1">
+              <Icon icon="heroicons:squares-2x2" className="w-3 h-3" />
+              Group by: {groupBy}
+            </button>
+          </DropdownMenuTrigger>
 
-      {/* Filter Button */}
-      <button className="inline-flex items-center gap-1 bg-secondary/20 text-muted-foreground text-xs rounded px-2 py-1">
-        <Icon icon="heroicons:funnel" className="w-3 h-3" />
-        Filter : 2
-        <X className="w-3 h-3 ml-1 hover:text-foreground" />
-      </button>
+          <DropdownMenuContent align="end" className="w-[200px]">
+            {["dueDate", "createdAt", "board", "createdBy", "priority"].map(
+              (key) => (
+                <DropdownMenuItem
+                  key={key}
+                  onClick={() => setGroupBy(key)}
+                  className="capitalize"
+                >
+                  {key}
+                </DropdownMenuItem>
+              )
+            )}
+          </DropdownMenuContent>
+        </DropdownMenu>
+        {/* Column Button */}
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <button className="inline-flex items-center gap-1 bg-secondary/20 text-muted-foreground text-xs rounded px-2 py-1">
+              <Icon icon="heroicons:squares-2x2" className="w-3 h-3" />
+              Columns
+            </button>
+          </DropdownMenuTrigger>
 
-      {/* Group By Button */}
-      <button className="inline-flex items-center gap-1 bg-secondary/20 text-muted-foreground text-xs rounded px-2 py-1">
-        <Icon icon="heroicons:squares-2x2" className="w-3 h-3" />
-        Group by : Due date
-        <X className="w-3 h-3 ml-1 hover:text-foreground" />
-      </button>
+          <DropdownMenuContent aclassName="w-[196px] " align="end">
+            {/* Search input */}
 
-      {/* Sort Button */}
-      <button className="inline-flex items-center gap-1 bg-secondary/20 text-muted-foreground text-xs rounded px-2 py-1">
-        <Icon icon="heroicons:arrows-up-down" className="w-3 h-3" />
-        Sort: Created At
-        <X className="w-3 h-3 ml-1 hover:text-foreground" />
-      </button>
+            <Input
+              type="text"
+              placeholder="Search and create column"
+              id="searchColumn"
+              className="mb-2"
+            />
 
-      {/* Columns Button */}
-      <div className="flex items-center gap-1 text-muted-foreground text-sm select-none">
-        <Columns className="w-4 h-4" />
-        Columns
-      </div>
-    </div>
-
-    {/* Main Table with Header */}
-    <div>
-      <Table>
-      <TableHeader>
-        <TableRow>
-          {
-            columns.map(column => (
-              <TableHead key={column.key} className="border border-default-300 text-xs font-semibold ltr:last:border-r-0 ltr:first:border-l-0 h-9">
-                <div className="flex items-center gap-2">
-                  <Icon icon={column.icon} className="w-4 h-4 text-muted-foreground" />
-                  {column.label}
-                </div>
-              </TableHead>
-            ))
-          }
-        </TableRow>
-      </TableHeader>
-    
-
-        {/* Task Groups */}
-        <TableBody>
-          {Object.entries(groupedTasks).map(([groupName, tasks]) => (
-            <React.Fragment key={groupName}>
-              {/* Group Header */}
-              <TableRow>
-                <TableCell colSpan={6} className="py-4 border-0 ">
-                  <div 
-                    className="font-semibold text-foreground cursor-pointer select-none flex items-center"
-                    onClick={() => toggleGroup(groupName)}
-                  >
-                    <ChevronDown 
-                      className={`w-4 h-4 mr-1 transition-transform ${collapsedGroups[groupName] ? '-rotate-90' : ''}`} 
+            {table
+              .getAllColumns()
+              .filter((column) => column.getCanHide())
+              .map((column) => (
+                <DropdownMenuItem className="focus:bg-default-200 focus:text-default-950 text-default-500 cursor-pointer capitalize">
+                  {/* <Icon icon="heroicons:chart-pie" className="w-4 h-4 mr-2 mt-1 " /> */}
+                  <p className="text-sm leading-5 ">{column.id}</p>
+                  <DropdownMenuShortcut>
+                    <Switch
+                      size="sm"
+                      color="primary"
+                      checked={column.getIsVisible()}
+                      onCheckedChange={(value) =>
+                        column.toggleVisibility(!!value)
+                      }
                     />
-                    {groupName}
-                  </div>
-                </TableCell>
+                  </DropdownMenuShortcut>
+                </DropdownMenuItem>
+              ))}
+          </DropdownMenuContent>
+        </DropdownMenu>
+      </div>
+
+      {/* Main Table with Header */}
+      <div>
+        <Table>
+          <TableHeader>
+            {table.getHeaderGroups().map((headerGroup) => (
+              <TableRow key={headerGroup.id}>
+                {headerGroup.headers.map((header) => (
+                  <TableHead key={header.id} className="text-xs">
+                    {flexRender(
+                      header.column.columnDef.header,
+                      header.getContext()
+                    )}
+                  </TableHead>
+                ))}
               </TableRow>
+            ))}
+          </TableHeader>
 
-              {/* Tasks */}
-              {!collapsedGroups[groupName] && tasks.length > 0 && (
-                <TaskTable
-                  tasks={tasks}
-                  project={project}
-                  session={session}
-                />
-              )}
+          {/* Task Groups */}
+          <TableBody>
+            {Object.entries(groupedTasks).map(([groupName, tasks]) => (
+              <React.Fragment key={groupName}>
+                {/* Group Header */}
+                <TableRow>
+                  <TableCell
+                    colSpan={columns.length}
+                    className="py-4 border-0 "
+                  >
+                    <div
+                      className="font-semibold text-foreground cursor-pointer select-none flex items-center capitalize"
+                      onClick={() => toggleGroup(groupName)}
+                    >
+                      <ChevronDown
+                        className={`w-4 h-4 mr-1 transition-transform ${
+                          collapsedGroups[groupName] ? "-rotate-90" : ""
+                        }`}
+                      />
+                      {groupName}
+                    </div>
+                  </TableCell>
+                </TableRow>
 
-         
-            </React.Fragment>
-          ))}
-        </TableBody>
-      </Table>
-    </div>
+                {/* Tasks */}
+                {!collapsedGroups[groupName] && tasks.length > 0 && (
+                  <TaskTable
+                    tasks={tasks}
+                    project={project}
+                    session={session}
+                    columns={table.getVisibleFlatColumns()}
+                  />
+                )}
+              </React.Fragment>
+            ))}
+          </TableBody>
+        </Table>
+      </div>
+    
     </>
   );
 };

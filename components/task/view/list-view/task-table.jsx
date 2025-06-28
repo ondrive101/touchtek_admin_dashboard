@@ -9,50 +9,109 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Icon } from "@iconify/react";
 
-const TaskTable = ({ tasks, project, session }) => {
-  console.log('tasks',tasks);
+const TaskTable = ({ tasks, project, session, columns }) => {
   return (
     <>
       {tasks.map((task) => (
-        <TableRow key={task.id}  className="!p-0 text-sm">
-          <TableCell className="border border-default-200" padding="list">
-            <div className="flex items-center gap-2">
-              <Checkbox />
-              <span className="font-medium capitalize">{task.name}</span>
-            </div>
-          </TableCell>
-          <TableCell className="border border-default-200" padding="sm">
-          <div className="flex items-center gap-2">
-            <Avatar className="h-8 w-8">
-              <AvatarImage src={task.assignedTo?.image} />
-              <AvatarFallback>
-                {task.assignedTo?.name?.charAt(0) || 'U'}
-              </AvatarFallback>
-            </Avatar>
-            <span className="font-medium capitalize">{task.name}</span>
-            </div>
-          </TableCell>
-          <TableCell className="border border-default-200" padding="sm">
-            <Badge variant={task.priority?.toLowerCase()}>
-              {task.priority}
-            </Badge>
-          </TableCell>
-          <TableCell className="border border-default-200" padding="sm">
-            {task.dueDate}
-          </TableCell>
-          <TableCell className="border border-default-200" padding="sm">
-            <Avatar className="h-8 w-8">
-              <AvatarImage src={task.followers?.[0]?.image} />
-              <AvatarFallback>
-                {task.followers?.[0]?.name?.charAt(0) || 'F'}
-              </AvatarFallback>
-            </Avatar>
-          </TableCell>
-          <TableCell className="border border-default-200" padding="sm">
-            <button className="text-muted-foreground hover:text-foreground">
-              <Icon icon="heroicons:ellipsis-horizontal" className="w-4 h-4" />
-            </button>
-          </TableCell>
+        <TableRow key={task._id || task.id} className="!p-0 text-sm">
+          {columns.map((column) => {
+            const key = column?.columnDef?.accessorKey;
+            let cellValue;
+
+            // Handle nested access manually
+            switch (key) {
+              case 'name':
+                cellValue = (
+                  <div className="flex items-center gap-2">
+                    <Checkbox />
+                    <span className="font-medium capitalize">{task.name}</span>
+                  </div>
+                );
+                break;
+
+              case 'createdBy':
+                cellValue = (
+                  <div className="flex items-center gap-2">
+                    <Avatar className="h-8 w-8">
+                      <AvatarImage src={task.createdByDepartment?.employeeImage} />
+                      <AvatarFallback>
+                        {task.createdByDepartment?.employeeName?.charAt(0) || 'U'}
+                      </AvatarFallback>
+                    </Avatar>
+                    <span className="font-medium capitalize">
+                      {task.createdByDepartment?.employeeName}
+                    </span>
+                  </div>
+                );
+                break;
+
+              case 'status':
+                cellValue = (
+                  <Badge color={task.status === 'completed' ? 'success' : 'secondary'}>
+                    {task.status}
+                  </Badge>
+                );
+                break;
+
+              case 'priority':
+                cellValue = (
+                  <Badge
+                    color={
+                      task.priority === 'high'
+                        ? 'destructive'
+                        : task.priority === 'medium'
+                        ? 'warning'
+                        : 'success'
+                    }
+                  >
+                    {task.priority}
+                  </Badge>
+                );
+                break;
+
+              case 'dueDate':
+                cellValue = task.dueDate;
+                break;
+
+              case 'assignedTo':
+                cellValue = (
+                  <div className="flex items-center gap-2">
+                    <Avatar className="h-8 w-8">
+                      <AvatarImage src={task.assignedToFull?.[0]?.image} />
+                      <AvatarFallback>
+                        {task.assignedToFull?.[0]?.name?.charAt(0) || 'F'}
+                      </AvatarFallback>
+                    </Avatar>
+                    <span className="font-medium capitalize">
+                      {task.assignedToFull?.[0]?.name}
+                    </span>
+                  </div>
+                );
+                break;
+
+              case 'actions':
+                cellValue = (
+                  <div className="flex items-center gap-4">
+                    <Icon icon="heroicons:trash" className="w-4 h-4 cursor-pointer" />
+                    <Icon icon="heroicons:pencil" className="w-4 h-4 cursor-pointer" />
+                  </div>
+                );
+                break;
+
+              default:
+                cellValue = null;
+            }
+
+            return (
+              <TableCell
+                key={column.id}
+                className="border border-default-200"
+                padding="list"
+              >
+                {cellValue}
+              </TableCell>
+            );
+          })}
         </TableRow>
       ))}
     </>
