@@ -68,7 +68,8 @@ import {
   AvatarGroup,
   AvatarImage,
 } from "@/components/ui/avatar";
-import TaskView from "./view-task";
+// import TaskView from "./view-task";
+import TaskView from "./view-task/task-sheet";
 import { Checkbox } from "@/components/ui/checkbox";
 
 import {
@@ -198,11 +199,21 @@ const Task = ({ task, project, boards, session, refetchSprint }) => {
         defaultToast={false}
       />
 
-      <TaskView
+      {/* <TaskView
         task={task}
         boards={boards}
         taskDetailOpen={taskDetailOpen}
         setTaskDetailOpen={setTaskDetailOpen}
+        project={project}
+        session={session}
+        refetchSprint={refetchSprint}
+
+      /> */}
+       <TaskView
+        task={task}
+        boards={boards}
+        open={taskDetailOpen}
+        setOpen={setTaskDetailOpen}
         project={project}
         session={session}
         refetchSprint={refetchSprint}

@@ -297,7 +297,7 @@ setFilter
       {project?.boards?.length > 0 ? (
        
         <Card className="overflow-y-auto">
-          <CardHeader className="border-none pt-6 mb-6">
+          <CardHeader className="border-none pt-1 mb-0">
             <TaskHeader
               openCreateBoard={openCreateBoard}
               filter={filter}

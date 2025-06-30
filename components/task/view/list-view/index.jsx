@@ -85,53 +85,88 @@ const TaskList = ({ project, session }) => {
   // Helper function to group tasks by due date
   const groupTasks = (tasks, groupByKey) => {
     const groups = {};
-
+  
+    switch (groupByKey) {
+      case "dueDate":
+        groups["Previous"] = [];
+        groups["Today"] = [];
+        groups["Upcoming"] = [];
+        groups["No dates set"] = [];
+        break;
+      case "createdAt":
+        groups["Previous"] = [];
+        groups["Today"] = [];
+        groups["Upcoming"] = [];
+        groups["No dates set"] = [];
+        break;
+      case "board":
+        project.boards?.forEach((b) => {
+          groups[b.name] = [];
+        });
+        groups["No Board"] = [];
+        break;
+      case "createdBy":
+        const creators = [
+          ...new Set(tasks.map((task) => task.createdByDepartment?.employeeName).filter(Boolean)),
+        ];
+        creators.forEach((name) => {
+          groups[name] = [];
+        });
+        groups["No Creator Info"] = [];
+        break;
+      case "priority":
+        ["low", "medium", "high", "urgent", "No Priority"].forEach((p) => {
+          groups[p] = [];
+        });
+        break;
+      default:
+        groups["Others"] = [];
+    }
+  
     tasks?.forEach((task) => {
-      let groupKey = "No Value";
-
+      let groupKey = "Others";
       switch (groupByKey) {
         case "dueDate":
-          if (!task.dueDate) {
-            groupKey = "No dates set";
-          } else {
+          if (!task.dueDate) groupKey = "No dates set";
+          else {
             const today = new Date().toISOString().slice(0, 10);
             if (task.dueDate < today) groupKey = "Previous";
             else if (task.dueDate === today) groupKey = "Today";
             else groupKey = "Upcoming";
           }
           break;
-
         case "createdAt":
-          groupKey = task.createdAt?.slice(0, 10) || "No created date";
+          if (!task.createdAt) groupKey = "No dates set";
+          else {
+            const today = new Date().toISOString().slice(0, 10);
+            if (task.createdAt < today) groupKey = "Previous";
+            else if (task.createdAt === today) groupKey = "Today";
+            else groupKey = "Upcoming";
+          }
           break;
-
         case "board":
           const board = project.boards.find((b) => b.boardId === task.boardId);
           groupKey = board?.name || "No Board";
           break;
-
         case "createdBy":
-          groupKey =
-            task.createdByDepartment?.employeeName || "No Creator Info";
+          groupKey = task.createdByDepartment?.employeeName || "No Creator Info";
           break;
-
         case "priority":
           groupKey = task.priority || "No Priority";
           break;
-
         default:
           groupKey = "Others";
       }
-
+  
       if (!groups[groupKey]) {
         groups[groupKey] = [];
       }
-
       groups[groupKey].push(task);
     });
-
+  
     return groups;
   };
+  
   const groupedTasks = React.useMemo(() => {
     return groupTasks(filteredTasks, groupBy);
   }, [filteredTasks, groupBy]);
@@ -222,7 +257,7 @@ const TaskList = ({ project, session }) => {
       enableHiding: true,
     },
     {
-      id: "actions",
+      accessorKey: "actions",
       header: () => (
         <div className="flex items-center gap-2">
           <Icon
@@ -232,7 +267,7 @@ const TaskList = ({ project, session }) => {
           Actions
         </div>
       ),
-      cell: () => <div className="text-right">...</div>,
+      cell: (info) => info.getValue(),
       enableHiding: true,
     },
   ];
@@ -341,7 +376,7 @@ const TaskList = ({ project, session }) => {
       </div>
 
       {/* Main Table with Header */}
-      <div>
+      <Card className="overflow-x-auto">
         <Table>
           <TableHeader>
             {table.getHeaderGroups().map((headerGroup) => (
@@ -395,7 +430,7 @@ const TaskList = ({ project, session }) => {
             ))}
           </TableBody>
         </Table>
-      </div>
+        </Card>
     
     </>
   );

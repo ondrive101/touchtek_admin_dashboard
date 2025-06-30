@@ -8,8 +8,10 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Icon } from "@iconify/react";
+import { Button } from "@/components/ui/button";
 
 const TaskTable = ({ tasks, project, session, columns }) => {
+
   return (
     <>
       {tasks.map((task) => (
@@ -34,7 +36,7 @@ const TaskTable = ({ tasks, project, session, columns }) => {
                   <div className="flex items-center gap-2">
                     <Avatar className="h-8 w-8">
                       <AvatarImage src={task.createdByDepartment?.employeeImage} />
-                      <AvatarFallback>
+                      <AvatarFallback className="capitalize">
                         {task.createdByDepartment?.employeeName?.charAt(0) || 'U'}
                       </AvatarFallback>
                     </Avatar>
@@ -47,7 +49,7 @@ const TaskTable = ({ tasks, project, session, columns }) => {
 
               case 'status':
                 cellValue = (
-                  <Badge color={task.status === 'completed' ? 'success' : 'secondary'}>
+                  <Badge color={task.status === 'completed' ? 'success' :task.status === 'pending' ? 'warning':""}>
                     {task.status}
                   </Badge>
                 );
@@ -91,10 +93,25 @@ const TaskTable = ({ tasks, project, session, columns }) => {
 
               case 'actions':
                 cellValue = (
-                  <div className="flex items-center gap-4">
-                    <Icon icon="heroicons:trash" className="w-4 h-4 cursor-pointer" />
-                    <Icon icon="heroicons:pencil" className="w-4 h-4 cursor-pointer" />
-                  </div>
+                  <div className="flex gap-2  justify-start">
+                  <Button
+                    size="icon"
+                    variant="ghost"
+                    className=" h-7 w-7"
+                    // color="secondary"
+                  >
+                    <Icon icon="heroicons:eye" className=" h-4 w-4  " />
+                  </Button>
+                  <Button
+                    size="icon"
+                    variant="ghost"
+                    className=" h-7 w-7"
+                    // color="secondary"
+                  >
+                    <Icon icon="heroicons:trash" className=" h-4 w-4  " />
+                  </Button>
+                  
+                      </div>
                 );
                 break;
 

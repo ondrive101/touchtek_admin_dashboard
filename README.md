@@ -69,4 +69,12 @@ Correction ------ Send to customer
 
 
 
+//update on 30-june-2025
+
+adjust spacing of board page
+update list-view for blank groups
+
+
+
+
 
