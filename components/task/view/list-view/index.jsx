@@ -16,6 +16,7 @@ import {
   getSortedRowModel,
   useReactTable,
 } from "@tanstack/react-table";
+import { cn } from "@/lib/utils";
 import {
   Table,
   TableBody,
@@ -36,14 +37,15 @@ import {
   DropdownMenuShortcut,
 } from "@/components/ui/dropdown-menu";
 import { Button } from "@/components/ui/button";
+import { ArrowBigDownDash, ArrowBigUpDash } from "lucide-react";
 
 const TaskList = ({ project, session, refetchSprint }) => {
   console.log("projectintable", project);
   const [columnFilters, setColumnFilters] = React.useState([]);
   const [columnVisibility, setColumnVisibility] = React.useState({});
   const [rowSelection, setRowSelection] = React.useState({});
+  const [incomingOutgoing, setIncomingOutgoing] = React.useState("");
   const [sorting, setSorting] = React.useState([]);
-
   const [taskDetailOpen, setTaskDetailOpen] = React.useState(false);
   const [selectedTask, setSelectedTask] = React.useState(null);
 
@@ -58,11 +60,19 @@ const TaskList = ({ project, session, refetchSprint }) => {
   const [groupBy, setGroupBy] = React.useState("dueDate");
 
   const filteredTasks = React.useMemo(() => {
-    if (!searchQuery) return project?.tasks;
+    let tasks = project?.tasks || [];
+
+    if (incomingOutgoing === "incoming") {
+      tasks = tasks.filter((task) => task.type === "incoming");
+    } else if (incomingOutgoing === "outgoing") {
+      tasks = tasks.filter((task) => task.type === "outgoing");
+    }
+
+    if (!searchQuery) return tasks;
 
     const query = searchQuery.toLowerCase();
 
-    return project?.tasks?.filter((task) => {
+    return tasks.filter((task) => {
       const flatValues = [];
 
       const flatten = (obj) => {
@@ -77,10 +87,9 @@ const TaskList = ({ project, session, refetchSprint }) => {
       };
 
       flatten(task);
-
       return flatValues.some((val) => val.includes(query));
     });
-  }, [project?.tasks, searchQuery]);
+  }, [project?.tasks, searchQuery, incomingOutgoing]);
 
   // Helper function to toggle specific group
   const toggleGroup = (groupName) => {
@@ -131,6 +140,11 @@ const TaskList = ({ project, session, refetchSprint }) => {
           groups[p] = [];
         });
         break;
+      case "type":
+        ["incoming", "outgoing", "No Type"].forEach((t) => {
+          groups[t] = [];
+        });
+        break;
       default:
         groups["Others"] = [];
     }
@@ -167,6 +181,9 @@ const TaskList = ({ project, session, refetchSprint }) => {
         case "priority":
           groupKey = task.priority || "No Priority";
           break;
+        case "type":
+          groupKey = task.type || "No Type";
+          break;
         default:
           groupKey = "Others";
       }
@@ -182,7 +199,7 @@ const TaskList = ({ project, session, refetchSprint }) => {
 
   const groupedTasks = React.useMemo(() => {
     return groupTasks(filteredTasks, groupBy);
-  }, [filteredTasks, groupBy]); 
+  }, [filteredTasks, groupBy]);
 
   const columns = [
     {
@@ -197,7 +214,7 @@ const TaskList = ({ project, session, refetchSprint }) => {
         </div>
       ),
       cell: (info) => info.getValue(),
-      
+
       enableHiding: true,
     },
     {
@@ -228,7 +245,7 @@ const TaskList = ({ project, session, refetchSprint }) => {
       cell: (info) => info.getValue(),
       enableHiding: true,
     },
-  
+
     {
       accessorKey: "type",
       header: () => (
@@ -359,17 +376,22 @@ const TaskList = ({ project, session, refetchSprint }) => {
           </DropdownMenuTrigger>
 
           <DropdownMenuContent align="end" className="w-[200px]">
-            {["dueDate", "createdAt", "board", "createdBy", "priority"].map(
-              (key) => (
-                <DropdownMenuItem
-                  key={key}
-                  onClick={() => setGroupBy(key)}
-                  className="capitalize"
-                >
-                  {key}
-                </DropdownMenuItem>
-              )
-            )}
+            {[
+              "dueDate",
+              "createdAt",
+              "board",
+              "createdBy",
+              "priority",
+              "type",
+            ].map((key) => (
+              <DropdownMenuItem
+                key={key}
+                onClick={() => setGroupBy(key)}
+                className="capitalize"
+              >
+                {key}
+              </DropdownMenuItem>
+            ))}
           </DropdownMenuContent>
         </DropdownMenu>
         {/* Column Button */}
@@ -412,6 +434,43 @@ const TaskList = ({ project, session, refetchSprint }) => {
               ))}
           </DropdownMenuContent>
         </DropdownMenu>
+        {/* incoming and outgoing button */}
+
+        <div className="flex items-center gap-1 rounded border p-1 bg-muted">
+          <Button
+            variant="ghost"
+            size="xs"
+            className={cn(
+              "px-2 text-xs",
+              incomingOutgoing === "incoming" && "bg-primary text-white"
+            )}
+            onClick={() =>
+              setIncomingOutgoing((prev) =>
+                prev === "incoming" ? "" : "incoming"
+              )
+            }
+          >
+            <ArrowBigDownDash className="w-4 h-4 mr-1" />
+            Incoming
+          </Button>
+
+          <Button
+            variant="ghost"
+            size="sm"
+            className={cn(
+              "px-2 text-xs",
+              incomingOutgoing === "outgoing" && "bg-primary text-white"
+            )}
+            onClick={() =>
+              setIncomingOutgoing((prev) =>
+                prev === "outgoing" ? "" : "outgoing"
+              )
+            }
+          >
+            <ArrowBigUpDash className="w-4 h-4 mr-1" />
+            Outgoing
+          </Button>
+        </div>
       </div>
 
       {/* Main Table with Header */}
@@ -421,7 +480,14 @@ const TaskList = ({ project, session, refetchSprint }) => {
             {table.getHeaderGroups().map((headerGroup) => (
               <TableRow key={headerGroup.id}>
                 {headerGroup.headers.map((header) => (
-                  <TableHead key={header.id} className="text-xs ">
+                  <TableHead
+                    key={header.id}
+                    className={cn(
+                      "text-xs",
+                      header.column.id === "name" &&
+                        "sticky left-0 z-20 bg-white min-w-[200px]"
+                    )}
+                  >
                     {flexRender(
                       header.column.columnDef.header,
                       header.getContext()

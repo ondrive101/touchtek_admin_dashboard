@@ -56,6 +56,7 @@ setFilter
   const [open2, setOpen2] = useState(false);
   const [open3, setOpen3] = useState(false);
   const [open4, setOpen4] = useState(false); //open when move to the boards pending to in progress or completed
+  const [open5, setOpen5] = useState(false); //open when create board
   const [taskProjects, setTaskProjects] = useState([]);
   const [selectedBoardId, setSelectedBoardId] = React.useState(null);
   const [selectedBoard, setSelectedBoard] = React.useState(null);
@@ -217,9 +218,11 @@ setFilter
   };
 
   const openCreateBoard = () => {
-    setSelectedBoardId(null);
-    setSelectedBoard(null);
-    setOpen(true);
+    setOpen5(true);
+  };
+  const closeCreateBoard = () => {
+    setOpen5(false);
+    wait().then(() => (document.body.style.pointerEvents = "auto"));
   };
 
   const handleDueDateSubmit = async () => {
@@ -250,12 +253,6 @@ setFilter
     setOpen(true);
   };
 
-  const closeCreateBoard = () => {
-    setSelectedBoardId(null);
-    setSelectedBoard(null);
-    setOpen(false);
-    wait().then(() => (document.body.style.pointerEvents = "auto"));
-  };
 
   const closeAddDueDate = () => {
     setOpen4(false);
@@ -394,14 +391,14 @@ setFilter
       
       />
 
-      {/* <CreateBoard
-        open={open}
+      <CreateBoard
+        open={open5}
         onClose={closeCreateBoard}
         board={selectedBoard}
-        boardId={selectedBoardId}
-        pathname={""}
+        project={project}
+        refetchSprint={refetchSprint}
         session={session}
-      /> */}
+      />
 
       
 <AddDueDate

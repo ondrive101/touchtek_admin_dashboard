@@ -15,9 +15,12 @@ import { Button } from "@/components/ui/button";
 const TaskHeader = ({
   openCreateBoard,
   filter,
+ 
   setFilter,
   
 }) => {
+
+
   const handleInputChange = (name, value, type) => {
     if (type === "select-one") {
       const selectedValue = value;
@@ -107,38 +110,15 @@ const TaskHeader = ({
             </SelectContent>
           </Select>
         </div>
-        {/* filter board */}
-        {/* <div className="relative">
-          <Icon
-            icon="heroicons:swatch"
-            className="w-4 h-4 absolute top-1/2 -translate-y-1/2 left-2.5 text-default-600"
-          />
-          <Select
-            onValueChange={(data) =>
-              handleInputChange("boardFilter", data, "select-one")
-            }
-            id="boardFilter"
-            name="boardFilter"
-          >
-            <SelectTrigger className="pl-9 min-w-[120px] whitespace-nowrap py-0">
-              <SelectValue placeholder="All Board" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">All Board</SelectItem>
-              <SelectItem value="To-do">To-do</SelectItem>
-              <SelectItem value="In-Progress">In-Progress</SelectItem>
-              <SelectItem value="Completed">Completed</SelectItem>
-            </SelectContent>
-          </Select>
-        </div> */}
+     
       </div>
       {/* right */}
-      {/* <div className="flex-none flex items-center gap-4">
+      <div className="flex-none flex items-center gap-4">
         <Button onClick={openCreateBoard}>
           <Plus className="w-4 h-4 ltr:mr-1 rtl:ml-1" /> Create Board
         </Button>
   
-      </div> */}
+      </div>
     </div>
   );
 };

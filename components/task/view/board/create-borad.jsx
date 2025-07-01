@@ -26,7 +26,7 @@ const schema = z.object({
   status: z.string().optional(),
   color: z.string().optional(),
 });
-const CreateBoard = ({ open, onClose, board, boardId, pathname, session }) => {
+const CreateBoard = ({ open, onClose,board,project, refetchSprint, session }) => {
   const [isPending, startTransition] = useTransition();
   const {
     register,
@@ -46,6 +46,7 @@ const CreateBoard = ({ open, onClose, board, boardId, pathname, session }) => {
         try {
           const payload = {
             id: boardId,
+            projectId: project._id,
             name: data.name,
             status: data.status,
             color: data.color,
@@ -59,7 +60,7 @@ const CreateBoard = ({ open, onClose, board, boardId, pathname, session }) => {
             toast.success("Board updated successfully", {
               autoClose: 1000,
             });
-            await revalidateCurrentPath(pathname);
+        
           }
           if (response.status === "fail" || response.status === "error") {
             toast.error(response.message, {
@@ -74,10 +75,12 @@ const CreateBoard = ({ open, onClose, board, boardId, pathname, session }) => {
         }
       });
     } else {
+    
       startTransition(async () => {
         try {
           const payload = {
             name: data.name,
+            projectId: project._id,
             status: data.status,
             color: data.color,
           };
@@ -88,7 +91,7 @@ const CreateBoard = ({ open, onClose, board, boardId, pathname, session }) => {
             toast.success("Board created successfully", {
               autoClose: 1000,
             });
-            await revalidateCurrentPath(pathname);
+            refetchSprint?.();
           }
           if (response.status === "fail" || response.status === "error") {
             toast.error(response.message, {

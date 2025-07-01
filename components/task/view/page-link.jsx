@@ -5,8 +5,8 @@ import { cn } from "@/lib/utils";
 import { useState } from "react";
 
 const pages = [
-  { text: "board", value: "board" },
   { text: "list", value: "list" },
+  { text: "board", value: "board" },
   // { text: "timeline", value: "timeline" },
   { text: "team", value: "team" },
   { text: "overview", value: "overview" },

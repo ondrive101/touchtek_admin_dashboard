@@ -89,64 +89,64 @@ export async function POST(request) {
   const user = sessionValidation.user;
 
   // --create board
-  if (reqBody.route === "createBoard") {
-    try {
-      const { name, status, color } = reqBody.data;
+  // if (reqBody.route === "createBoard") {
+  //   try {
+  //     const { name, status, color } = reqBody.data;
 
-      // Validate required fields
-      if (!name || !status || !color) {
-        return NextResponse.json(
-          { status: "fail", message: "Missing required fields" },
-          { status: StatusCodes.BAD_REQUEST }
-        );
-      }
-      const code = generatCode(3, 2);
-      const isFirstBoard = (await Kanban.countDocuments()) === 0;
-      const series = await Series.findOne();
+  //     // Validate required fields
+  //     if (!name || !status || !color) {
+  //       return NextResponse.json(
+  //         { status: "fail", message: "Missing required fields" },
+  //         { status: StatusCodes.BAD_REQUEST }
+  //       );
+  //     }
+  //     const code = generatCode(3, 2);
+  //     const isFirstBoard = (await Kanban.countDocuments()) === 0;
+  //     const series = await Series.findOne();
 
-      const obj = {
-        name,
-        status,
-        series: isFirstBoard ? 1 : series.board + 1,
-        color,
-        code,
-        tasks: [],
-        data: {
-          base: "",
-        },
-        createdByDepartment: {
-          departmentId: sessionValidation.user.department.code,
-          teamId: sessionValidation.user.team.teamID,
-          employeeId: sessionValidation.user.employeeCode,
-          connectionID: sessionValidation.user.connectionID,
-        },
-      };
+  //     const obj = {
+  //       name,
+  //       status,
+  //       series: isFirstBoard ? 1 : series.board + 1,
+  //       color,
+  //       code,
+  //       tasks: [],
+  //       data: {
+  //         base: "",
+  //       },
+  //       createdByDepartment: {
+  //         departmentId: sessionValidation.user.department.code,
+  //         teamId: sessionValidation.user.team.teamID,
+  //         employeeId: sessionValidation.user.employeeCode,
+  //         connectionID: sessionValidation.user.connectionID,
+  //       },
+  //     };
 
-      // create product series or update
-      await Series.updateOne({}, { $set: { board: obj.series } });
+  //     // create product series or update
+  //     await Series.updateOne({}, { $set: { board: obj.series } });
 
-      const board = await Kanban.create(obj);
-      if (!board) {
-        return NextResponse.json(
-          { status: "fail", message: "unable to create new board" },
-          { status: StatusCodes.BAD_REQUEST }
-        );
-      }
+  //     const board = await Kanban.create(obj);
+  //     if (!board) {
+  //       return NextResponse.json(
+  //         { status: "fail", message: "unable to create new board" },
+  //         { status: StatusCodes.BAD_REQUEST }
+  //       );
+  //     }
 
-      return NextResponse.json({
-        status: "success",
-        message: "return successfully",
-      });
-    } catch (e) {
-      return NextResponse.json(
-        {
-          status: "fail",
-          message: e.message || "An error occurred...",
-        },
-        { status: StatusCodes.BAD_REQUEST }
-      );
-    }
-  }
+  //     return NextResponse.json({
+  //       status: "success",
+  //       message: "return successfully",
+  //     });
+  //   } catch (e) {
+  //     return NextResponse.json(
+  //       {
+  //         status: "fail",
+  //         message: e.message || "An error occurred...",
+  //       },
+  //       { status: StatusCodes.BAD_REQUEST }
+  //     );
+  //   }
+  // }
 
   // --get boards
   if (reqBody.route === "getBoards") {
@@ -1356,7 +1356,7 @@ export async function POST(request) {
         taskId: nanoid(16),
         dueDate: data.dueDate || null,
         priority: data.priority || "medium",
-        status: data.status || "pending",
+        status: board.name,
         data: {
           base: "",
           timeline: [
@@ -1470,111 +1470,12 @@ export async function POST(request) {
           },
         };
 
-        // Check if accepted timeline exists
-        const acceptedIndex = task.data.timeline.findIndex(
-          (t) => t.action === "accepted"
-        );
-        if (acceptedIndex === -1) {
-          task.data.timeline.push(acceptedEntry);
-        } else {
-          task.data.timeline[acceptedIndex] = {
-            ...task.data.timeline[acceptedIndex],
-            time: acceptedEntry.time, // update only the time
-          };
-        }
+        task.data.timeline.push(acceptedEntry);
+        task.markModified("data");
 
         await task.save();
       }
 
-      // if (data.type === "accept") {
-      //   // Update task status
-      //   task.status = "in-progress";
-
-      //   // Build accepted timeline entry
-      //   const acceptedEntry = {
-      //     action: "accepted",
-      //     time: new Date().toISOString(),
-      //     by: {
-      //       name: sessionValidation.user.name,
-      //       employeeCode: sessionValidation.user.employeeCode,
-      //       connectionID: sessionValidation.user.connectionID,
-      //       departmentId: sessionValidation.user.department.code,
-      //       departmentName: sessionValidation.user.department.name,
-      //     },
-      //   };
-
-      //   // Check if accepted timeline exists
-      //   const acceptedIndex = task.data.timeline.findIndex(
-      //     (t) => t.action === "accepted"
-      //   );
-      //   if (acceptedIndex === -1) {
-      //     task.data.timeline.push(acceptedEntry);
-      //   } else {
-      //     task.data.timeline[acceptedIndex] = {
-      //       ...task.data.timeline[acceptedIndex],
-      //       time: acceptedEntry.time, // update only the time
-      //     };
-      //   }
-
-      //   // Move task to 'In-Progress' board
-      //   const inProgressBoard = await Kanban.findOne({ name: "In-Progress" });
-      //   if (inProgressBoard) {
-      //     inProgressBoard.tasks.push(task);
-      //     //update task board id
-      //     task.boardId = inProgressBoard._id.toString();
-      //     await inProgressBoard.save();
-      //   }
-
-      //   // Remove task from current board
-      //   board.tasks = board.tasks.filter((t) => t.taskId !== task.taskId);
-      //   board.markModified("tasks");
-      //   await board.save();
-      // }
-
-      // if (data.type === "completed") {
-      //   // Update task status
-      //   task.status = "completed";
-
-      //   // Build completed timeline entry
-      //   const completedEntry = {
-      //     action: "completed",
-      //     time: new Date().toISOString(),
-      //     by: {
-      //       name: sessionValidation.user.name,
-      //       employeeCode: sessionValidation.user.employeeCode,
-      //       connectionID: sessionValidation.user.connectionID,
-      //       departmentId: sessionValidation.user.department.code,
-      //       departmentName: sessionValidation.user.department.name,
-      //     },
-      //   };
-
-      //   // Check if accepted timeline exists
-      //   const completedIndex = task.data.timeline.findIndex(
-      //     (t) => t.action === "completed"
-      //   );
-      //   if (completedIndex === -1) {
-      //     task.data.timeline.push(completedEntry);
-      //   } else {
-      //     task.data.timeline[completedIndex] = {
-      //       ...task.data.timeline[completedIndex],
-      //       time: completedEntry.time, // update only the time
-      //     };
-      //   }
-
-      //   // Move task to 'Completed' board
-      //   const completedBoard = await Kanban.findOne({ name: "Completed" });
-      //   if (completedBoard) {
-      //     completedBoard.tasks.push(task);
-      //     //update task board id
-      //     task.boardId = completedBoard._id.toString();
-      //     await completedBoard.save();
-      //   }
-
-      //   // Remove task from current board
-      //   board.tasks = board.tasks.filter((t) => t.taskId !== task.taskId);
-      //   board.markModified("tasks");
-      //   await board.save();
-      // }
 
       if (data.type === "comment") {
         task.data.comments.push(data.data.comment);
@@ -1714,12 +1615,7 @@ export async function POST(request) {
       //update boardId of task with over Id
       const updateTask = await Task.findByIdAndUpdate(task._id, {
         boardId: overBoardId,
-        status:
-          overBoard.name === "To-do"
-            ? "pending"
-            : overBoard.name === "In-Progress"
-            ? "in-progress"
-            : "completed",
+        status:overBoard.name
       });
 
       return NextResponse.json({
@@ -1821,6 +1717,57 @@ export async function POST(request) {
         status: "success",
         message: "return successfully",
         data: { employees, projects },
+      });
+    } catch (e) {
+      return NextResponse.json(
+        {
+          status: "fail",
+          message: e.message || "An error occurred...",
+        },
+        { status: StatusCodes.BAD_REQUEST }
+      );
+    }
+  }
+
+  if (reqBody.route === "createBoard") {
+    try {
+      const { name, status, color,projectId } = reqBody.data;
+
+      // Validate required fields
+      if (!name || !status || !color || !projectId) {
+        return NextResponse.json(
+          { status: "fail", message: "Missing required fields" },
+          { status: StatusCodes.BAD_REQUEST }
+        );
+      }
+
+      const project = await TaskProject.findById(projectId);
+      if (!project) {
+        return NextResponse.json(
+          { status: "fail", message: "Project not found" },
+          { status: StatusCodes.BAD_REQUEST }
+        );
+      }
+console.log("project",project)
+
+// add board in boards array 
+project.boards.push({
+  name,
+  boardId: generatCode(4, 3),
+  order: project.boards.length + 1,
+  color,
+  data: {
+    base: "",
+  },
+});
+
+project.markModified("boards");
+await project.save();
+     
+
+      return NextResponse.json({
+        status: "success",
+        message: "return successfully",
       });
     } catch (e) {
       return NextResponse.json(

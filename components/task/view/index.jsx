@@ -11,14 +11,14 @@ import Overview from "./overview";
 
 
 const ProjectLayout = ({ project, session, refetchSprint, filter, setFilter}) => {
-  const [activeTab, setActiveTab] = useState("board");
+  const [activeTab, setActiveTab] = useState("list");
   console.log('project', project)
   return (
     <div>
       <Card className="mb-4 ">
         {/* <ProjectHeader project={project} /> */}
         
-        <CardFooter className="gap-x-4 gap-y-3  lg:gap-x-6 pb-0 pt-6 flex-wrap">
+        <CardFooter className="gap-x-4 gap-y-3  lg:gap-x-6 pb-0 pt-2 flex-wrap">
           <div className="flex-1">
             <div className="flex flex-wrap justify-between gap-4">
               <div className="text-xl font-medium text-default-950 truncate capitalize">

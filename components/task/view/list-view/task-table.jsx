@@ -1,6 +1,7 @@
 "use client";
 import * as React from "react";
 import TaskView from "../view-task";
+import { cn } from "@/lib/utils";
 import {
   TableCell,
   TableRow,
@@ -29,7 +30,7 @@ const TaskTable = ({ tasks, columns, handleTaskClick }) => {
             switch (key) {
               case "name":
                 cellValue = (
-                  <div className="flex items-center gap-2">
+                  <div className="flex items-center gap-2 sticky left-0 z-10 bg-white" onClick={() => handleTaskClick(task)}>
                     <Checkbox />
                     <span className="font-medium capitalize">{task.name}</span>
                   </div>
@@ -141,7 +142,10 @@ const TaskTable = ({ tasks, columns, handleTaskClick }) => {
             return (
               <TableCell
                 key={column.id}
-                className="border border-default-200"
+                className={cn(
+                  "border border-default-200",
+                  column.id === "name" && "sticky left-0 z-10 bg-white min-w-[200px]"
+                )}
                 padding="list"
               >
                 {cellValue}
