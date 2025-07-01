@@ -1,5 +1,6 @@
 "use client";
 import * as React from "react";
+import TaskView from "../view-task";
 import {
   TableCell,
   TableRow,
@@ -8,12 +9,16 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Icon } from "@iconify/react";
-import { Button } from "@/components/ui/button";
 
-const TaskTable = ({ tasks, project, session, columns }) => {
+import { Button } from "@/components/ui/button";
+import dayjs from "dayjs";
+
+const TaskTable = ({ tasks, columns, handleTaskClick }) => {
+  
 
   return (
     <>
+
       {tasks.map((task) => (
         <TableRow key={task._id || task.id} className="!p-0 text-sm">
           {columns.map((column) => {
@@ -22,7 +27,7 @@ const TaskTable = ({ tasks, project, session, columns }) => {
 
             // Handle nested access manually
             switch (key) {
-              case 'name':
+              case "name":
                 cellValue = (
                   <div className="flex items-center gap-2">
                     <Checkbox />
@@ -31,13 +36,16 @@ const TaskTable = ({ tasks, project, session, columns }) => {
                 );
                 break;
 
-              case 'createdBy':
+              case "createdBy":
                 cellValue = (
                   <div className="flex items-center gap-2">
                     <Avatar className="h-8 w-8">
-                      <AvatarImage src={task.createdByDepartment?.employeeImage} />
+                      <AvatarImage
+                        src={task.createdByDepartment?.employeeImage}
+                      />
                       <AvatarFallback className="capitalize">
-                        {task.createdByDepartment?.employeeName?.charAt(0) || 'U'}
+                        {task.createdByDepartment?.employeeName?.charAt(0) ||
+                          "U"}
                       </AvatarFallback>
                     </Avatar>
                     <span className="font-medium capitalize">
@@ -47,23 +55,43 @@ const TaskTable = ({ tasks, project, session, columns }) => {
                 );
                 break;
 
-              case 'status':
+              case "status":
                 cellValue = (
-                  <Badge color={task.status === 'completed' ? 'success' :task.status === 'pending' ? 'warning':""}>
+                  <Badge
+                    color={
+                      task.status === "completed"
+                        ? "success"
+                        : task.status === "pending"
+                        ? "warning"
+                        : ""
+                    }
+                  >
                     {task.status}
                   </Badge>
                 );
                 break;
+              
+                case "type":
+                  cellValue = (
+                    <Badge
+                      color="secondary"
+                    >
+                      {task.type}
+                    </Badge>
+                  );
+                  break;
+          
+                 
 
-              case 'priority':
+              case "priority":
                 cellValue = (
                   <Badge
                     color={
-                      task.priority === 'high'
-                        ? 'destructive'
-                        : task.priority === 'medium'
-                        ? 'warning'
-                        : 'success'
+                      task.priority === "high"
+                        ? "destructive"
+                        : task.priority === "medium"
+                        ? "warning"
+                        : "success"
                     }
                   >
                     {task.priority}
@@ -71,17 +99,17 @@ const TaskTable = ({ tasks, project, session, columns }) => {
                 );
                 break;
 
-              case 'dueDate':
-                cellValue = task.dueDate;
+              case "dueDate":
+                cellValue = dayjs(task.dueDate).format("DD-MM-YYYY hh:mm A")
                 break;
 
-              case 'assignedTo':
+              case "assignedTo":
                 cellValue = (
                   <div className="flex items-center gap-2">
                     <Avatar className="h-8 w-8">
                       <AvatarImage src={task.assignedToFull?.[0]?.image} />
                       <AvatarFallback>
-                        {task.assignedToFull?.[0]?.name?.charAt(0) || 'F'}
+                        {task.assignedToFull?.[0]?.name?.charAt(0) || "F"}
                       </AvatarFallback>
                     </Avatar>
                     <span className="font-medium capitalize">
@@ -91,27 +119,18 @@ const TaskTable = ({ tasks, project, session, columns }) => {
                 );
                 break;
 
-              case 'actions':
+              case "actions":
                 cellValue = (
-                  <div className="flex gap-2  justify-start">
-                  <Button
-                    size="icon"
-                    variant="ghost"
-                    className=" h-7 w-7"
-                    // color="secondary"
-                  >
-                    <Icon icon="heroicons:eye" className=" h-4 w-4  " />
-                  </Button>
-                  <Button
-                    size="icon"
-                    variant="ghost"
-                    className=" h-7 w-7"
-                    // color="secondary"
-                  >
-                    <Icon icon="heroicons:trash" className=" h-4 w-4  " />
-                  </Button>
-                  
-                      </div>
+                  <div className="flex gap-2  justify-center">
+                    <Button
+                      size="icon"
+                      variant="ghost"
+                      className=" h-7 w-7"
+                      onClick={() => handleTaskClick(task)}
+                    >
+                      <Icon icon="heroicons:eye" className=" h-4 w-4  " />
+                    </Button>
+                  </div>
                 );
                 break;
 

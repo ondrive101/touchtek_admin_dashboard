@@ -7,6 +7,7 @@ import { Icon } from "@iconify/react";
 import TaskTable from "./task-table";
 import { Switch } from "@/components/ui/switch";
 import AddTask from "./add-task";
+import TaskView from "../view-task";
 import {
   flexRender,
   getCoreRowModel,
@@ -36,13 +37,20 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Button } from "@/components/ui/button";
 
-
-const TaskList = ({ project, session }) => {
+const TaskList = ({ project, session, refetchSprint }) => {
   console.log("projectintable", project);
   const [columnFilters, setColumnFilters] = React.useState([]);
   const [columnVisibility, setColumnVisibility] = React.useState({});
   const [rowSelection, setRowSelection] = React.useState({});
   const [sorting, setSorting] = React.useState([]);
+
+  const [taskDetailOpen, setTaskDetailOpen] = React.useState(false);
+  const [selectedTask, setSelectedTask] = React.useState(null);
+
+  const handleTaskClick = (task) => {
+    setSelectedTask(task);
+    setTaskDetailOpen(true);
+  };
 
   // Change single show state to an object that tracks each group's state
   const [collapsedGroups, setCollapsedGroups] = React.useState({});
@@ -85,7 +93,7 @@ const TaskList = ({ project, session }) => {
   // Helper function to group tasks by due date
   const groupTasks = (tasks, groupByKey) => {
     const groups = {};
-  
+
     switch (groupByKey) {
       case "dueDate":
         groups["Previous"] = [];
@@ -107,7 +115,11 @@ const TaskList = ({ project, session }) => {
         break;
       case "createdBy":
         const creators = [
-          ...new Set(tasks.map((task) => task.createdByDepartment?.employeeName).filter(Boolean)),
+          ...new Set(
+            tasks
+              .map((task) => task.createdByDepartment?.employeeName)
+              .filter(Boolean)
+          ),
         ];
         creators.forEach((name) => {
           groups[name] = [];
@@ -122,7 +134,7 @@ const TaskList = ({ project, session }) => {
       default:
         groups["Others"] = [];
     }
-  
+
     tasks?.forEach((task) => {
       let groupKey = "Others";
       switch (groupByKey) {
@@ -149,7 +161,8 @@ const TaskList = ({ project, session }) => {
           groupKey = board?.name || "No Board";
           break;
         case "createdBy":
-          groupKey = task.createdByDepartment?.employeeName || "No Creator Info";
+          groupKey =
+            task.createdByDepartment?.employeeName || "No Creator Info";
           break;
         case "priority":
           groupKey = task.priority || "No Priority";
@@ -157,25 +170,25 @@ const TaskList = ({ project, session }) => {
         default:
           groupKey = "Others";
       }
-  
+
       if (!groups[groupKey]) {
         groups[groupKey] = [];
       }
       groups[groupKey].push(task);
     });
-  
+
     return groups;
   };
-  
+
   const groupedTasks = React.useMemo(() => {
     return groupTasks(filteredTasks, groupBy);
-  }, [filteredTasks, groupBy]);
+  }, [filteredTasks, groupBy]); 
 
   const columns = [
     {
       accessorKey: "name",
       header: () => (
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 min-w-[180px]">
           <Icon
             icon="heroicons:user"
             className="w-4 h-4 text-muted-foreground"
@@ -184,12 +197,13 @@ const TaskList = ({ project, session }) => {
         </div>
       ),
       cell: (info) => info.getValue(),
+      
       enableHiding: true,
     },
     {
       accessorKey: "createdBy",
       header: () => (
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 min-w-[130px]">
           <Icon
             icon="heroicons:users"
             className="w-4 h-4 text-muted-foreground"
@@ -203,7 +217,7 @@ const TaskList = ({ project, session }) => {
     {
       accessorKey: "status",
       header: () => (
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 min-w-[80px]">
           <Icon
             icon="heroicons:users"
             className="w-4 h-4 text-muted-foreground"
@@ -214,10 +228,25 @@ const TaskList = ({ project, session }) => {
       cell: (info) => info.getValue(),
       enableHiding: true,
     },
+  
+    {
+      accessorKey: "type",
+      header: () => (
+        <div className="flex items-center gap-2 min-w-[70px]">
+          <Icon
+            icon="heroicons:users"
+            className="w-4 h-4 text-muted-foreground"
+          />
+          Type
+        </div>
+      ),
+      cell: (info) => info.getValue(),
+      enableHiding: true,
+    },
     {
       accessorKey: "priority",
       header: () => (
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 min-w-[60px]">
           <Icon
             icon="heroicons:arrow-path"
             className="w-4 h-4 text-muted-foreground"
@@ -231,7 +260,7 @@ const TaskList = ({ project, session }) => {
     {
       accessorKey: "dueDate",
       header: () => (
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 min-w-[140px]">
           <Icon
             icon="heroicons:calendar"
             className="w-4 h-4 text-muted-foreground"
@@ -245,7 +274,7 @@ const TaskList = ({ project, session }) => {
     {
       accessorKey: "assignedTo",
       header: () => (
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 min-w-[130px]">
           <Icon
             icon="heroicons:users"
             className="w-4 h-4 text-muted-foreground"
@@ -259,7 +288,7 @@ const TaskList = ({ project, session }) => {
     {
       accessorKey: "actions",
       header: () => (
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 min-w-[65px]">
           <Icon
             icon="heroicons:ellipsis-horizontal-16-solid"
             className="w-4 h-4 text-muted-foreground"
@@ -297,7 +326,17 @@ const TaskList = ({ project, session }) => {
       <div className="flex flex-wrap items-center gap-2 mb-3 pl-4">
         {/* Add Button */}
         <AddTask />
-     
+
+        {/* //view task */}
+        <TaskView
+          task={selectedTask}
+          boards={project?.boards}
+          open={taskDetailOpen}
+          setOpen={setTaskDetailOpen}
+          project={project}
+          session={session}
+          refetchSprint={refetchSprint}
+        />
 
         {/* Search Input */}
         <div className="relative flex-1 min-w-[180px] max-w-xs">
@@ -382,7 +421,7 @@ const TaskList = ({ project, session }) => {
             {table.getHeaderGroups().map((headerGroup) => (
               <TableRow key={headerGroup.id}>
                 {headerGroup.headers.map((header) => (
-                  <TableHead key={header.id} className="text-xs">
+                  <TableHead key={header.id} className="text-xs ">
                     {flexRender(
                       header.column.columnDef.header,
                       header.getContext()
@@ -421,17 +460,15 @@ const TaskList = ({ project, session }) => {
                 {!collapsedGroups[groupName] && tasks.length > 0 && (
                   <TaskTable
                     tasks={tasks}
-                    project={project}
-                    session={session}
                     columns={table.getVisibleFlatColumns()}
+                    handleTaskClick={handleTaskClick}
                   />
                 )}
               </React.Fragment>
             ))}
           </TableBody>
         </Table>
-        </Card>
-    
+      </Card>
     </>
   );
 };

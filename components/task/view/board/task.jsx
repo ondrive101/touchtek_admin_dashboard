@@ -68,8 +68,7 @@ import {
   AvatarGroup,
   AvatarImage,
 } from "@/components/ui/avatar";
-// import TaskView from "./view-task";
-import TaskView from "./view-task/task-sheet";
+import TaskView from "../view-task";
 import { Checkbox } from "@/components/ui/checkbox";
 
 import {

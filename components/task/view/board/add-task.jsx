@@ -335,13 +335,7 @@ const AddTask = ({
 
               {/* Assignment Section */}
               <div className="pt-2">
-                <div className="flex items-center gap-2 mb-4 pb-2 border-b">
-                  <Users className="h-5 w-5 text-primary" />
-                  <h3 className="text-md font-medium text-gray-700">
-                    Assignment
-                  </h3>
-                </div>
-
+        
                 {/* Multiple Assignees Toggle */}
                 {/* <div className="flex items-center justify-between p-3 mb-4 bg-muted/30 rounded-lg">
                   <Label
