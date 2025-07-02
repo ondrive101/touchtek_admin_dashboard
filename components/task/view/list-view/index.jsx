@@ -6,6 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Icon } from "@iconify/react";
 import TaskTable from "./task-table";
 import { Switch } from "@/components/ui/switch";
+// import AddTask from "./add-task";
 import AddTask from "./add-task";
 import TaskView from "../view-task";
 import {
@@ -50,6 +51,7 @@ const TaskList = ({ project, session, refetchSprint }) => {
   const [selectedTask, setSelectedTask] = React.useState(null);
 
   const handleTaskClick = (task) => {
+    console.log('task in list', task)
     setSelectedTask(task);
     setTaskDetailOpen(true);
   };
@@ -342,7 +344,7 @@ const TaskList = ({ project, session, refetchSprint }) => {
       {/* Top Controls */}
       <div className="flex flex-wrap items-center gap-2 mb-3 pl-4">
         {/* Add Button */}
-        <AddTask />
+        <AddTask project={project} refetchSprint={refetchSprint}/>
 
         {/* //view task */}
         <TaskView

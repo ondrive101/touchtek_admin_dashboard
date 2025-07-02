@@ -16,6 +16,8 @@ import {
 } from "@/components/ui/dialog";
 import { toast } from "react-hot-toast";
 import { ScrollArea } from "@/components/ui/scroll-area";
+import avatar1 from "@/public/images/avatar/avatar-4.jpg";
+
 import {
   Select,
   SelectContent,
@@ -116,7 +118,10 @@ const Task = ({ task, project, boards, session, refetchSprint }) => {
     image,
     data,
     createdByDepartment,
+    assignedToFull
   } = task;
+
+  console.log('task',task)
 
   const createdAt = data?.timeline?.find(
     (item) => item.action === "created"
@@ -198,17 +203,8 @@ const Task = ({ task, project, boards, session, refetchSprint }) => {
         defaultToast={false}
       />
 
-      {/* <TaskView
-        task={task}
-        boards={boards}
-        taskDetailOpen={taskDetailOpen}
-        setTaskDetailOpen={setTaskDetailOpen}
-        project={project}
-        session={session}
-        refetchSprint={refetchSprint}
 
-      /> */}
-       <TaskView
+      <TaskView
         task={task}
         boards={boards}
         open={taskDetailOpen}
@@ -216,7 +212,6 @@ const Task = ({ task, project, boards, session, refetchSprint }) => {
         project={project}
         session={session}
         refetchSprint={refetchSprint}
-
       />
 
       <Card
@@ -305,15 +300,47 @@ const Task = ({ task, project, boards, session, refetchSprint }) => {
             </div>
           </div>
           {/* <div className="text-[13px] text-default-500">{description}</div> */}
-          <div
-            className="flex items-center gap-1 text-xs text-default-600 mt-6"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <Icon
-              icon="heroicons:user-group"
-              className="w-3.5 h-3.5 text-default-500"
-            />
-            {task?.createdByDepartment?.employeeName}
+          <div className="mt-4 flex items-center gap-4">
+            {assignedToFull?.length > 0 && (
+              <AvatarGroup
+                total={assignedToFull?.length}
+                max={3}
+                countClass="w-5 h-5"
+              >
+                {assignedToFull?.map((employee, i) => (
+                  <TooltipProvider key={`assign-employee-task-${i}`}>
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                        <Avatar className="w-5 h-5 ring-1 ring-background ring-offset-[2px] ring-offset-background">
+                          <AvatarImage src={avatar1?.src } alt="" />
+                          <AvatarFallback>
+                            {employee.name?.charAt(0)}
+                          </AvatarFallback>
+                        </Avatar>
+                      </TooltipTrigger>
+                      <TooltipContent side="bottom" className="py-[2px] px-1">
+                        <p className="text-xs font-medium">{employee.name}</p>
+                        <p className="text-xs text-muted-foreground">
+                          {employee.employeeCode}
+                        </p>
+                        <TooltipArrow className="fill-primary" />
+                      </TooltipContent>
+                    </Tooltip>
+                  </TooltipProvider>
+                ))}
+              </AvatarGroup>
+            )}
+
+            <div
+              className="flex items-center gap-1 text-xs text-default-600 capitalize"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <Icon
+                icon="heroicons:user-group"
+                className="w-3.5 h-3.5 text-default-500"
+              />
+              {task?.createdByDepartment?.employeeName}
+            </div>
           </div>
         </CardContent>
         <CardFooter className="p-0 mt-2">

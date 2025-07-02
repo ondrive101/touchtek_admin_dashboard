@@ -79,7 +79,7 @@ const schema = z.object({
   status: z.string().optional(),
 });
 
-const AddTask = () => {
+const AddTask = ({project, refetchSprint}) => {
   const [open, setOpen] = useState(false);
   const [isPending, startTransition] = useTransition();
   const [selectedEmployees, setSelectedEmployees] = useState([]);
@@ -150,10 +150,6 @@ const AddTask = () => {
       toast.error("Task name is required.");
       return;
     }
-    if (!data.project) {
-      toast.error("Project is required.");
-      return;
-    }
     if (!data.priority) {
       toast.error("Priority is required.");
       return;
@@ -167,10 +163,8 @@ const AddTask = () => {
         // Prepare the task data
         const taskData = {
           ...data,
-          boardId: employeeAndProjectsData?.data?.projects
-            ?.find((project) => project._id === data.project)
-            ?.boards.find((board) => board.order === 1)?.boardId,
-          projectId: data.project,
+          boardId:project?.boards.find((board) => board.order === 1)?.boardId,
+          projectId: project?._id,
           assignedTo: multipleAssignees
             ? selectedEmployees
             : selectedEmployees.slice(0, 1),
@@ -191,6 +185,7 @@ const AddTask = () => {
           reset();
           setSelectedEmployees([]);
           setMultipleAssignees(false);
+          refetchSprint();
         }
         if (response.status === "fail" || response.status === "error") {
           toast.error(response.message, {
@@ -208,21 +203,16 @@ const AddTask = () => {
 
   return (
     <>
-      <Button
-      size="sm"
-
- 
-        onClick={() => setOpen(true)}
-      >
-             <Plus className="w-4 h-4" />
-          Add
-          <ChevronDown className="w-3 h-3 ml-1" />
+      <Button size="sm" onClick={() => setOpen(true)}>
+        <Plus className="w-4 h-4" />
+        Add
+        <ChevronDown className="w-3 h-3 ml-1" />
       </Button>
 
       <Dialog open={open} onOpenChange={onClose}>
-        <DialogContent hiddenCloseIcon size="3xl">
+        <DialogContent hiddenCloseIcon size="xl">
           <ScrollArea className=" max-h-[85vh] overflow-y-auto p-3">
-            <div className="mb-8">
+            <div className="mb-4">
               <div className="-mx-6 -mt-6 bg-white border-b px-6 py-4">
                 <div className="flex justify-between items-center">
                   <div className="flex items-center gap-3 mt-2">
@@ -250,7 +240,7 @@ const AddTask = () => {
                 </div>
               </div>
 
-              <div className="flex items-center justify-between px-1 pt-6 pb-3 border-b">
+              {/* <div className="flex items-center justify-between px-1 pt-6 pb-3 border-b">
                 <h3 className="text-base font-medium text-gray-700 flex items-center gap-2">
                   <FileText className="h-5 w-5 text-primary" />
                   Task Information
@@ -265,7 +255,7 @@ const AddTask = () => {
                     })}
                   </div>
                 </div>
-              </div>
+              </div> */}
             </div>
             <DialogDescription className="py-0 px-1">
               <form
@@ -273,7 +263,7 @@ const AddTask = () => {
                   console.log("Form submitted event", e);
                   return handleSubmit(onSubmit)(e);
                 }}
-                className="space-y-8"
+                className="space-y-4"
               >
                 {/* Task Name */}
                 <div>
@@ -368,6 +358,7 @@ const AddTask = () => {
                       )}
                     />
                   </div>
+
                   <div>
                     <Label className="text-default-600 mb-1.5 font-medium">
                       Due Date
@@ -390,7 +381,7 @@ const AddTask = () => {
                 </div>
 
                 {/* Project */}
-                <div>
+                {/* <div>
                   <Label>Project</Label>
                   <Controller
                     control={control}
@@ -415,8 +406,7 @@ const AddTask = () => {
                       </Select>
                     )}
                   />
-                </div>
-
+                </div> */}
                 {/* Assignment Section */}
                 <div className="pt-2">
                   {/* Multiple Assignees Toggle */}

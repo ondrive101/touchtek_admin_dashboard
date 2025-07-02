@@ -1,7 +1,9 @@
 "use client";
 
 import { Input } from "@/components/ui/input";
+import React from "react";
 import { Plus, Search, Settings, Calendar } from "lucide-react";
+import { cn } from "@/lib/utils";
 import {
   Select,
   SelectContent,
@@ -11,6 +13,7 @@ import {
 } from "@/components/ui/select";
 import { Icon } from "@iconify/react";
 import { Button } from "@/components/ui/button";
+import { ArrowBigDownDash, ArrowBigUpDash } from "lucide-react";
 
 const TaskHeader = ({
   openCreateBoard,
@@ -20,6 +23,8 @@ const TaskHeader = ({
   
 }) => {
 
+
+  const [incomingOutgoing, setIncomingOutgoing] = React.useState("");
 
   const handleInputChange = (name, value, type) => {
     if (type === "select-one") {
@@ -64,7 +69,7 @@ const TaskHeader = ({
           />
         </div>
         {/* filter task */}
-        <div className="relative">
+        {/* <div className="relative">
           <Icon
             icon="heroicons:swatch"
             className="w-4 h-4 absolute top-1/2 -translate-y-1/2 left-2.5 text-default-600"
@@ -85,6 +90,42 @@ const TaskHeader = ({
               <SelectItem value="outgoing">Outgoing</SelectItem>
             </SelectContent>
           </Select>
+          
+        </div> */}
+        <div className="flex items-center gap-1 rounded border p-1 bg-muted relative">
+          <Button
+            variant="ghost"
+            size="xs"
+            className={cn(
+              "px-2 text-xs",
+              incomingOutgoing === "incoming" && "bg-primary text-white"
+            )}
+            // onClick={() =>
+            //   setIncomingOutgoing((prev) =>
+            //     prev === "incoming" ? "" : "incoming"
+            //   )
+            // }
+          >
+            <ArrowBigDownDash className="w-4 h-4 mr-1" />
+            Incoming
+          </Button>
+
+          <Button
+            variant="ghost"
+            size="sm"
+            className={cn(
+              "px-2 text-xs",
+              incomingOutgoing === "outgoing" && "bg-primary text-white"
+            )}
+            // onClick={() =>
+            //   setIncomingOutgoing((prev) =>
+            //     prev === "outgoing" ? "" : "outgoing"
+            //   )
+            // }
+          >
+            <ArrowBigUpDash className="w-4 h-4 mr-1" />
+            Outgoing
+          </Button>
         </div>
         <div className="relative">
           <Icon
@@ -110,14 +151,13 @@ const TaskHeader = ({
             </SelectContent>
           </Select>
         </div>
-     
       </div>
+
       {/* right */}
       <div className="flex-none flex items-center gap-4">
         <Button onClick={openCreateBoard}>
           <Plus className="w-4 h-4 ltr:mr-1 rtl:ml-1" /> Create Board
         </Button>
-  
       </div>
     </div>
   );
