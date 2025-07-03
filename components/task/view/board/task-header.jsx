@@ -20,11 +20,13 @@ const TaskHeader = ({
   filter,
  
   setFilter,
+  incomingOutgoing,
+  setIncomingOutgoing,
   
 }) => {
 
 
-  const [incomingOutgoing, setIncomingOutgoing] = React.useState("");
+ 
 
   const handleInputChange = (name, value, type) => {
     if (type === "select-one") {
@@ -92,41 +94,7 @@ const TaskHeader = ({
           </Select>
           
         </div> */}
-        <div className="flex items-center gap-1 rounded border p-1 bg-muted relative">
-          <Button
-            variant="ghost"
-            size="xs"
-            className={cn(
-              "px-2 text-xs",
-              incomingOutgoing === "incoming" && "bg-primary text-white"
-            )}
-            // onClick={() =>
-            //   setIncomingOutgoing((prev) =>
-            //     prev === "incoming" ? "" : "incoming"
-            //   )
-            // }
-          >
-            <ArrowBigDownDash className="w-4 h-4 mr-1" />
-            Incoming
-          </Button>
 
-          <Button
-            variant="ghost"
-            size="sm"
-            className={cn(
-              "px-2 text-xs",
-              incomingOutgoing === "outgoing" && "bg-primary text-white"
-            )}
-            // onClick={() =>
-            //   setIncomingOutgoing((prev) =>
-            //     prev === "outgoing" ? "" : "outgoing"
-            //   )
-            // }
-          >
-            <ArrowBigUpDash className="w-4 h-4 mr-1" />
-            Outgoing
-          </Button>
-        </div>
         <div className="relative">
           <Icon
             icon="heroicons:swatch"

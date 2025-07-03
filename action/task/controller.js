@@ -400,5 +400,33 @@ export async function updateTask(data, session) {
     };
   }
 }
+
+export async function addTaskFile(formData, session) {
+  try {
+    const payload = new FormData();
+    for (const [key, value] of formData.entries()) {
+      payload.append(key, value);
+    }
+    payload.append("route", "addTaskFile");
+    payload.append("session", JSON.stringify(session));
+
+    console.log("Test response:", payload);
+    const response = await api.post("/kanban/image", payload, {
+      headers: { "Content-Type": "multipart/form-data" },
+    });
+    return response.data;
+  } catch (error) {
+    console.error("Error creating new SKU:", error);
+    return {
+      status: "fail",
+      success: false,
+      message:
+        error.response?.data?.message ||
+        error.message ||
+        error.response?.data?.error ||
+        "Something went wrong! CODE:100",
+    };
+  }
+}
 // --------------------------------------------------------------------------
 

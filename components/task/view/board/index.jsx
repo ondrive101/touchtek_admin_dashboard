@@ -45,7 +45,9 @@ project,
 session,
 refetchSprint,
 filter,
-setFilter
+setFilter,
+incomingOutgoing,
+setIncomingOutgoing
 }) => {
   const [isPending, startTransition] = React.useTransition();
   const [boards, setBoards] = useState([]);
@@ -300,6 +302,8 @@ setFilter
               filter={filter}
               setFilter={setFilter}
               refetchSprint={refetchSprint}
+              incomingOutgoing={incomingOutgoing}
+              setIncomingOutgoing={setIncomingOutgoing}
             />
           </CardHeader>
           <CardContent>

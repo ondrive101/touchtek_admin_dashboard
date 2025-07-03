@@ -960,7 +960,6 @@ export async function POST(request) {
           );
 
           if (!employee) {
- 
             const deptWithEmployees = departments.map((dept) => {
               const allEmployees = dept.teams.flatMap(
                 (team) => team.attachedEmployees || []
@@ -1253,15 +1252,15 @@ export async function POST(request) {
         };
       });
 
-         //get task related to only related to user either assigned to user or created by user
-         tasks = tasks.filter((task) => {
-          const assignToUser = task.assignedTo.some(
-            (emp) => emp === user.employeeCode
-          );
-          const createdByUser =
-            task.createdByDepartment.employeeId === user.employeeCode;
-          return assignToUser || createdByUser;
-        });
+      //get task related to only related to user either assigned to user or created by user
+      tasks = tasks.filter((task) => {
+        const assignToUser = task.assignedTo.some(
+          (emp) => emp === user.employeeCode
+        );
+        const createdByUser =
+          task.createdByDepartment.employeeId === user.employeeCode;
+        return assignToUser || createdByUser;
+      });
       // add one more property in task like incoming and outgoing type
       tasks.forEach((task) => {
         //add employee names
@@ -1278,7 +1277,7 @@ export async function POST(request) {
         //add incoming and outgoing title
         if (
           task.assignedTo.some((empCode) => {
-            return empCode === user.employeeCode;       //means does not created by user but he is an assigned to user
+            return empCode === user.employeeCode; //means does not created by user but he is an assigned to user
           })
         ) {
           task.type = "incoming";
@@ -1295,8 +1294,8 @@ export async function POST(request) {
         });
       });
 
-       //apply io filter
-       if (["incoming", "outgoing"].includes(filter.ioFilter)) {
+      //apply io filter
+      if (["incoming", "outgoing"].includes(filter.ioFilter)) {
         tasks = tasks.filter((task) => task.type === filter.ioFilter);
       }
       //apply priority filter
@@ -1305,7 +1304,6 @@ export async function POST(request) {
       }
 
       project.tasks = tasks; // Clear tasks array if needed
-
 
       return NextResponse.json({
         status: "success",
@@ -1326,7 +1324,6 @@ export async function POST(request) {
   if (reqBody.route === "createTask") {
     try {
       const { data } = reqBody;
-   
 
       // find project by id
       const project = await TaskProject.findById(data.projectId);
@@ -1373,6 +1370,7 @@ export async function POST(request) {
             },
           ],
           comments: [],
+          activity:[]
         },
         boardId: data.boardId,
         projectId: data.projectId,
@@ -1476,10 +1474,8 @@ export async function POST(request) {
         await task.save();
       }
 
-
       if (data.type === "comment") {
         task.data.comments.push(data.data.comment);
-
 
         //add timeline comment
         const commentEntry = {
@@ -1495,12 +1491,31 @@ export async function POST(request) {
           },
         };
         task.data.timeline.push(commentEntry);
-       task.markModified("data");
+
+        //add activity
+        const activityEntry = {
+          action: "comment-text",
+          id: Date.now(),
+          time: new Date().toISOString(),
+          content: {
+            text: data.data.comment.text,
+          },
+          by: {
+            name: sessionValidation.user.name,
+            employeeCode: sessionValidation.user.employeeCode,
+            connectionID: sessionValidation.user.connectionID,
+            departmentId: sessionValidation.user.department.code,
+            departmentName: sessionValidation.user.department.name,
+          },
+        };
+
+        console.log("activityEntry", activityEntry);
+        task.data.activity.push(activityEntry);
+        task.markModified("data");
         await task.save();
       }
 
       if (data.type === "editComment") {
-
         const oldComment = task.data.comments.find(
           (comment) => comment.id === data.data.commentId
         );
@@ -1509,20 +1524,20 @@ export async function POST(request) {
             ? { ...comment, text: data.data.text }
             : comment
         );
-            //add timeline comment
-            const commentEntry = {
-              action: "edit-comment",
-              time: new Date().toISOString(),
-              content: {oldText:oldComment.text,newText:data.data.text},
-              by: {
-                name: sessionValidation.user.name,
-                employeeCode: sessionValidation.user.employeeCode,
-                connectionID: sessionValidation.user.connectionID,
-                departmentId: sessionValidation.user.department.code,
-                departmentName: sessionValidation.user.department.name,
-              },
-            };
-            task.data.timeline.push(commentEntry);
+        //add timeline comment
+        const commentEntry = {
+          action: "edit-comment",
+          time: new Date().toISOString(),
+          content: { oldText: oldComment.text, newText: data.data.text },
+          by: {
+            name: sessionValidation.user.name,
+            employeeCode: sessionValidation.user.employeeCode,
+            connectionID: sessionValidation.user.connectionID,
+            departmentId: sessionValidation.user.department.code,
+            departmentName: sessionValidation.user.department.name,
+          },
+        };
+        task.data.timeline.push(commentEntry);
 
         task.markModified("data");
         await task.save();
@@ -1541,7 +1556,20 @@ export async function POST(request) {
         const commentEntry = {
           action: "edit-task",
           time: new Date().toISOString(),
-          content: {oldText:{name:task.name,description:task.description,priority:task.priority,dueDate:task.dueDate},newText:{name:data.data.name,description:data.data.description,priority:data.data.priority,dueDate:data.data.dueDate}},
+          content: {
+            oldText: {
+              name: task.name,
+              description: task.description,
+              priority: task.priority,
+              dueDate: task.dueDate,
+            },
+            newText: {
+              name: data.data.name,
+              description: data.data.description,
+              priority: data.data.priority,
+              dueDate: data.data.dueDate,
+            },
+          },
           by: {
             name: sessionValidation.user.name,
             employeeCode: sessionValidation.user.employeeCode,
@@ -1615,7 +1643,7 @@ export async function POST(request) {
       //update boardId of task with over Id
       const updateTask = await Task.findByIdAndUpdate(task._id, {
         boardId: overBoardId,
-        status:overBoard.name
+        status: overBoard.name,
       });
 
       return NextResponse.json({
@@ -1731,7 +1759,7 @@ export async function POST(request) {
 
   if (reqBody.route === "createBoard") {
     try {
-      const { name, status, color,projectId } = reqBody.data;
+      const { name, status, color, projectId } = reqBody.data;
 
       // Validate required fields
       if (!name || !status || !color || !projectId) {
@@ -1748,22 +1776,21 @@ export async function POST(request) {
           { status: StatusCodes.BAD_REQUEST }
         );
       }
-console.log("project",project)
+      console.log("project", project);
 
-// add board in boards array 
-project.boards.push({
-  name,
-  boardId: generatCode(4, 3),
-  order: project.boards.length + 1,
-  color,
-  data: {
-    base: "",
-  },
-});
+      // add board in boards array
+      project.boards.push({
+        name,
+        boardId: generatCode(4, 3),
+        order: project.boards.length + 1,
+        color,
+        data: {
+          base: "",
+        },
+      });
 
-project.markModified("boards");
-await project.save();
-     
+      project.markModified("boards");
+      await project.save();
 
       return NextResponse.json({
         status: "success",

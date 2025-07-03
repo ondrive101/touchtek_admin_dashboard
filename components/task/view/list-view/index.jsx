@@ -40,12 +40,12 @@ import {
 import { Button } from "@/components/ui/button";
 import { ArrowBigDownDash, ArrowBigUpDash } from "lucide-react";
 
-const TaskList = ({ project, session, refetchSprint }) => {
+const TaskList = ({ project, session, refetchSprint, incomingOutgoing, setIncomingOutgoing }) => {
   console.log("projectintable", project);
   const [columnFilters, setColumnFilters] = React.useState([]);
   const [columnVisibility, setColumnVisibility] = React.useState({});
   const [rowSelection, setRowSelection] = React.useState({});
-  const [incomingOutgoing, setIncomingOutgoing] = React.useState("");
+  // const [incomingOutgoing, setIncomingOutgoing] = React.useState("");
   const [sorting, setSorting] = React.useState([]);
   const [taskDetailOpen, setTaskDetailOpen] = React.useState(false);
   const [selectedTask, setSelectedTask] = React.useState(null);
@@ -438,7 +438,7 @@ const TaskList = ({ project, session, refetchSprint }) => {
         </DropdownMenu>
         {/* incoming and outgoing button */}
 
-        <div className="flex items-center gap-1 rounded border p-1 bg-muted">
+        {/* <div className="flex items-center gap-1 rounded border p-1 bg-muted">
           <Button
             variant="ghost"
             size="xs"
@@ -472,7 +472,7 @@ const TaskList = ({ project, session, refetchSprint }) => {
             <ArrowBigUpDash className="w-4 h-4 mr-1" />
             Outgoing
           </Button>
-        </div>
+        </div> */}
       </div>
 
       {/* Main Table with Header */}
