@@ -1353,6 +1353,11 @@ export async function POST(request) {
         taskId: nanoid(16),
         dueDate: data.dueDate || null,
         priority: data.priority || "medium",
+        actualTime: "0",//in hours
+        estimatedTime: "0",//in hours
+        files: [],
+        completedAt: null,
+        verifiedAt: null,
         status: board.name,
         data: {
           base: "",
@@ -1382,6 +1387,25 @@ export async function POST(request) {
           connectionID: sessionValidation.user.connectionID,
         },
       };
+
+       // Add to activity log
+       const activityEntry = {
+        action: "create-task",
+        id: Date.now(),
+        time: new Date().toISOString(),
+        content: {
+          taskId:newTask.taskId
+        },
+        by: {
+          name: sessionValidation.user.name,
+          employeeCode: sessionValidation.user.employeeCode,
+          connectionID: sessionValidation.user.connectionID,
+          departmentId: sessionValidation.user.department.code,
+          departmentName: sessionValidation.user.department.name,
+        },
+      };
+
+      newTask.data.activity.push(activityEntry);
 
       const task = await Task.create(newTask);
 
@@ -1429,9 +1453,6 @@ export async function POST(request) {
           { status: StatusCodes.BAD_REQUEST }
         );
       }
-
-      console.log("project", project);
-      console.log("task", task);
 
       //find board inside project
       const board = project.boards.find(
@@ -1548,27 +1569,34 @@ export async function POST(request) {
 
       if (data.type === "deleteComment") {
         const commentId = data.data.commentId;
-      
+
         // Find the comment once
-        const commentToDelete = task.data.comments.find((comment) => comment.id === commentId);
-      
+        const commentToDelete = task.data.comments.find(
+          (comment) => comment.id === commentId
+        );
+
         if (!commentToDelete) {
           throw new Error("Comment not found");
         }
-      
+
         const content =
           commentToDelete.type === "text"
-            ? { text: commentToDelete.text }
+            ? { text: commentToDelete.text,taskId:task.taskId }
             : {
                 audio: {
                   file: commentToDelete.data?.audio?.file || null,
-                  filePublicId: commentToDelete.data?.audio?.filePublicId || null,
+                  filePublicId:
+                    commentToDelete.data?.audio?.filePublicId || null,
                 },
+                taskId:task.taskId
               };
-      
+
         // Add to activity log
         const activityEntry = {
-          action: commentToDelete.type === "text" ? "delete-comment-text" : "delete-comment-audio",
+          action:
+            commentToDelete.type === "text"
+              ? "delete-comment-text"
+              : "delete-comment-audio",
           id: Date.now(),
           time: new Date().toISOString(),
           content: content,
@@ -1580,23 +1608,39 @@ export async function POST(request) {
             departmentName: sessionValidation.user.department.name,
           },
         };
-      
+
         task.data.activity.push(activityEntry);
-      
+
         // Remove the comment
-        task.data.comments = task.data.comments.filter((comment) => comment.id !== commentId);
-      
+        task.data.comments = task.data.comments.filter(
+          (comment) => comment.id !== commentId
+        );
+
         task.markModified("data");
         await task.save();
       }
-      
 
       if (data.type === "editTask") {
-        //add timeline comment
-        const commentEntry = {
+        //update task
+        if (data.data.name !== undefined) task.name = data.data.name;
+        if (data.data.description !== undefined)
+          task.description = data.data.description;
+        if (data.data.priority !== undefined) task.priority = data.data.priority;
+        if (data.data.boardId !== undefined) {
+          task.boardId = data.data.boardId;
+          task.status = project.boards.find(
+            (board) => board.boardId === data.data.boardId
+          ).name;
+        }
+        if (data.data.dueDate !== undefined) task.dueDate = data.data.dueDate;
+
+        // Add to activity log
+        const activityEntry = {
           action: "edit-task",
+          id: Date.now(),
           time: new Date().toISOString(),
           content: {
+            taskId: task.taskId,
             oldText: {
               name: task.name,
               description: task.description,
@@ -1604,10 +1648,7 @@ export async function POST(request) {
               dueDate: task.dueDate,
             },
             newText: {
-              name: data.data.name,
-              description: data.data.description,
-              priority: data.data.priority,
-              dueDate: data.data.dueDate,
+              ...data.data,
             },
           },
           by: {
@@ -1619,13 +1660,7 @@ export async function POST(request) {
           },
         };
 
-        //update task
-        task.name = data.data.name;
-        task.description = data.data.description;
-        task.priority = data.data.priority;
-        task.dueDate = data.data.dueDate;
-
-        task.data.timeline.push(commentEntry);
+        task.data.activity.push(activityEntry);
         task.markModified("data");
 
         await task.save();

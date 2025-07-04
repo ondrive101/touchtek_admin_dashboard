@@ -101,8 +101,23 @@ const TaskTable = ({ tasks, columns, handleTaskClick }) => {
                 break;
 
               case "dueDate":
-                cellValue = dayjs(task.dueDate).format("DD-MM-YYYY hh:mm A")
+                cellValue = task.dueDate ? dayjs(task.dueDate).format("DD-MM-YYYY hh:mm A") : "----"
                 break;
+                case "verifiedAt":
+                  cellValue = task.verifiedAt ? dayjs(task.verifiedAt).format("DD-MM-YYYY hh:mm A") : "----"
+                  break;
+                  case "completedAt":
+                    cellValue = task.completedAt ? dayjs(task.completedAt).format("DD-MM-YYYY hh:mm A") : "----"
+                    break;
+                    case "files":
+                      cellValue = task.files ? task.files.length : "----"
+                      break;
+                      case "estimatedTime":
+                        cellValue = task.estimatedTime ? task.estimatedTime : "----"
+                        break;
+                        case "actualTime":
+                          cellValue = task.actualTime ? task.actualTime : "----"
+                          break;
 
               case "assignedTo":
                 cellValue = (

@@ -6,6 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Icon } from "@iconify/react";
 import TaskTable from "./task-table";
 import { Switch } from "@/components/ui/switch";
+import { Badge } from "@/components/ui/badge";
 // import AddTask from "./add-task";
 import AddTask from "./add-task";
 import TaskView from "../view-task";
@@ -291,6 +292,77 @@ const TaskList = ({ project, session, refetchSprint, incomingOutgoing, setIncomi
       enableHiding: true,
     },
     {
+      accessorKey: "verifiedAt",
+      header: () => (
+        <div className="flex items-center gap-2 min-w-[140px]">
+          <Icon
+            icon="heroicons:calendar"
+            className="w-4 h-4 text-muted-foreground"
+          />
+          Verified At
+        </div>
+      ),
+      cell: (info) => info.getValue(),
+      enableHiding: true,
+    },
+    {
+      accessorKey: "completedAt",
+      header: () => (
+        <div className="flex items-center gap-2 min-w-[140px]">
+          <Icon
+            icon="heroicons:calendar"
+            className="w-4 h-4 text-muted-foreground"
+          />
+          Completed At
+        </div>
+      ),
+      cell: (info) => info.getValue(),
+      enableHiding: true,
+    },
+    {
+      accessorKey: "files",
+      header: () => (
+        <div className="flex items-center gap-2 min-w-[140px]">
+          <Icon
+            icon="heroicons:calendar"
+            className="w-4 h-4 text-muted-foreground"
+          />
+          Files
+        </div>
+      ),
+      cell: (info) => info.getValue(),
+      enableHiding: true,
+    },
+    {
+      accessorKey: "actualTime",
+      header: () => (
+        <div className="flex items-center gap-2 min-w-[140px]">
+          <Icon
+            icon="heroicons:calendar"
+            className="w-4 h-4 text-muted-foreground"
+          />
+          Actual Time
+        </div>
+      ),
+      cell: (info) => info.getValue(),
+      enableHiding: true,
+    },
+   
+    {
+      accessorKey: "estimatedTime",
+      header: () => (
+        <div className="flex items-center gap-2 min-w-[130px]">
+          <Icon
+            icon="heroicons:users"
+            className="w-4 h-4 text-muted-foreground"
+          />
+          Estimated Time
+        </div>
+      ),
+      cell: (info) => info.getValue(),
+      enableHiding: true,
+    },
+    {
       accessorKey: "assignedTo",
       header: () => (
         <div className="flex items-center gap-2 min-w-[130px]">
@@ -519,7 +591,14 @@ const TaskList = ({ project, session, refetchSprint, incomingOutgoing, setIncomi
                           collapsedGroups[groupName] ? "-rotate-90" : ""
                         }`}
                       />
-                      {groupName}
+                      {groupName} 
+                      {(collapsedGroups[groupName] || tasks.length === 0) && (
+        <Badge variant="secondary" className="ml-2 w-4 h-4 p-0 text-xs  font-medium items-center justify-center">
+          {tasks.length}
+        </Badge>
+      )}
+           
+                     
                     </div>
                   </TableCell>
                 </TableRow>
