@@ -21,7 +21,7 @@ const ProjectLayout = ({
 }) => {
   const [incomingOutgoing, setIncomingOutgoing] = React.useState("");
   const [activeTab, setActiveTab] = useState("list");
-  console.log("project", project);
+  // console.log("project", project);
   return (
     <div>
       <Card className="mb-4 ">

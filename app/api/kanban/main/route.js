@@ -1370,7 +1370,7 @@ export async function POST(request) {
             },
           ],
           comments: [],
-          activity:[]
+          activity: [],
         },
         boardId: data.boardId,
         projectId: data.projectId,
@@ -1429,6 +1429,9 @@ export async function POST(request) {
           { status: StatusCodes.BAD_REQUEST }
         );
       }
+
+      console.log("project", project);
+      console.log("task", task);
 
       //find board inside project
       const board = project.boards.find(
@@ -1544,12 +1547,49 @@ export async function POST(request) {
       }
 
       if (data.type === "deleteComment") {
-        task.data.comments = task.data.comments.filter(
-          (comment) => comment.id !== data.data.commentId
-        );
+        const commentId = data.data.commentId;
+      
+        // Find the comment once
+        const commentToDelete = task.data.comments.find((comment) => comment.id === commentId);
+      
+        if (!commentToDelete) {
+          throw new Error("Comment not found");
+        }
+      
+        const content =
+          commentToDelete.type === "text"
+            ? { text: commentToDelete.text }
+            : {
+                audio: {
+                  file: commentToDelete.data?.audio?.file || null,
+                  filePublicId: commentToDelete.data?.audio?.filePublicId || null,
+                },
+              };
+      
+        // Add to activity log
+        const activityEntry = {
+          action: commentToDelete.type === "text" ? "delete-comment-text" : "delete-comment-audio",
+          id: Date.now(),
+          time: new Date().toISOString(),
+          content: content,
+          by: {
+            name: sessionValidation.user.name,
+            employeeCode: sessionValidation.user.employeeCode,
+            connectionID: sessionValidation.user.connectionID,
+            departmentId: sessionValidation.user.department.code,
+            departmentName: sessionValidation.user.department.name,
+          },
+        };
+      
+        task.data.activity.push(activityEntry);
+      
+        // Remove the comment
+        task.data.comments = task.data.comments.filter((comment) => comment.id !== commentId);
+      
         task.markModified("data");
         await task.save();
       }
+      
 
       if (data.type === "editTask") {
         //add timeline comment

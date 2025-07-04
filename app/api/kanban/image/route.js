@@ -222,6 +222,7 @@ export async function POST(request) {
                 filePublicId: filePublicId,
               },
             },
+            tag: [],
             text: "",
             author: sessionValidation.user.name, // Replace with actual user info
             timestamp: new Date(),

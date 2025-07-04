@@ -41,7 +41,7 @@ import { Button } from "@/components/ui/button";
 import { ArrowBigDownDash, ArrowBigUpDash } from "lucide-react";
 
 const TaskList = ({ project, session, refetchSprint, incomingOutgoing, setIncomingOutgoing }) => {
-  console.log("projectintable", project);
+  // console.log("projectintable", project);
   const [columnFilters, setColumnFilters] = React.useState([]);
   const [columnVisibility, setColumnVisibility] = React.useState({});
   const [rowSelection, setRowSelection] = React.useState({});
@@ -51,7 +51,7 @@ const TaskList = ({ project, session, refetchSprint, incomingOutgoing, setIncomi
   const [selectedTask, setSelectedTask] = React.useState(null);
 
   const handleTaskClick = (task) => {
-    console.log('task in list', task)
+    // console.log('task in list', task)
     setSelectedTask(task);
     setTaskDetailOpen(true);
   };
@@ -385,9 +385,9 @@ const TaskList = ({ project, session, refetchSprint, incomingOutgoing, setIncomi
               "createdBy",
               "priority",
               "type",
-            ].map((key) => (
+            ].map((key,index) => (
               <DropdownMenuItem
-                key={key}
+                key={index}
                 onClick={() => setGroupBy(key)}
                 className="capitalize"
               >
@@ -418,8 +418,8 @@ const TaskList = ({ project, session, refetchSprint, incomingOutgoing, setIncomi
             {table
               .getAllColumns()
               .filter((column) => column.getCanHide())
-              .map((column) => (
-                <DropdownMenuItem className="focus:bg-default-200 focus:text-default-950 text-default-500 cursor-pointer capitalize">
+              .map((column,index) => (
+                <DropdownMenuItem key={index} className="focus:bg-default-200 focus:text-default-950 text-default-500 cursor-pointer capitalize">
                   {/* <Icon icon="heroicons:chart-pie" className="w-4 h-4 mr-2 mt-1 " /> */}
                   <p className="text-sm leading-5 ">{column.id}</p>
                   <DropdownMenuShortcut>
@@ -479,11 +479,11 @@ const TaskList = ({ project, session, refetchSprint, incomingOutgoing, setIncomi
       <Card className="overflow-x-auto">
         <Table>
           <TableHeader>
-            {table.getHeaderGroups().map((headerGroup) => (
-              <TableRow key={headerGroup.id}>
-                {headerGroup.headers.map((header) => (
+            {table.getHeaderGroups().map((headerGroup,index) => (
+              <TableRow key={index}>
+                {headerGroup.headers.map((header,index) => (
                   <TableHead
-                    key={header.id}
+                    key={index}
                     className={cn(
                       "text-xs",
                       header.column.id === "name" &&

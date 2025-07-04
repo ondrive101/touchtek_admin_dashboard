@@ -99,7 +99,7 @@ const AddTask = ({project, refetchSprint}) => {
     staleTime: Infinity, // prevent re-fetching
     cacheTime: Infinity,
   });
-  console.log(employeeAndProjectsData);
+  // console.log(employeeAndProjectsData);
 
   const {
     register,
@@ -260,7 +260,7 @@ const AddTask = ({project, refetchSprint}) => {
             <DialogDescription className="py-0 px-1">
               <form
                 onSubmit={(e) => {
-                  console.log("Form submitted event", e);
+                  // console.log("Form submitted event", e);
                   return handleSubmit(onSubmit)(e);
                 }}
                 className="space-y-4"

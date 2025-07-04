@@ -3,6 +3,41 @@ import { Sheet, SheetContent, SheetHeader } from "@/components/ui/sheet";
 import React, { useTransition } from "react";
 import { toast } from "react-hot-toast";
 import { useEffect } from "react";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import {
+  Popover,
+  PopoverClose,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
+import {
+  Tooltip,
+  TooltipArrow,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
+import {
+  Command,
+  CommandEmpty,
+  CommandGroup,
+  CommandInput,
+  CommandItem,
+} from "@/components/ui/command";
+import {
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+  DialogTrigger,
+} from "@/components/ui/dialog";
+import { Label } from "@/components/ui/label";
 
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -11,7 +46,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Input } from "@/components/ui/input";
 
 import dayjs from "dayjs";
-import { Loader2 } from "lucide-react";
+import { Loader2, Save, Check, ChevronDown } from "lucide-react";
 
 import { Icon } from "@iconify/react";
 import { Button } from "@/components/ui/button";
@@ -33,24 +68,47 @@ import {
   Smile,
   Pause,
 } from "lucide-react";
+import { useQuery } from "@tanstack/react-query";
 import {
   revalidateCurrentPath,
   updateTask,
   addTaskFile,
+  getDepartmentEmployees,
 } from "@/action/task/controller";
 import { Edit, Trash } from "lucide-react";
 
 const handleAudioRecording = () => {
+  console.log("handleAudioRecording called.");
+
   let mediaRecorder = null;
   let audioChunks = [];
   let stream = null;
 
   const startRecording = async () => {
+    console.log("About to request mic access...");
     try {
+      // Check if there's at least one audio input device available
+      const devices = await navigator.mediaDevices.enumerateDevices();
+      const hasMic = devices.some((device) => device.kind === "audioinput");
+
+      if (!hasMic) {
+        const message =
+          "No microphone found. Please connect a mic to record audio.";
+        toast.error(message);
+        console.error("Mic check failed:", message);
+        return {
+          status: "error",
+          message,
+        };
+      }
+
+      // Request mic access
       stream = await navigator.mediaDevices.getUserMedia({ audio: true });
       mediaRecorder = new MediaRecorder(stream);
 
       audioChunks = [];
+
+      console.log("Mic access granted.");
 
       mediaRecorder.ondataavailable = (event) => {
         if (event.data.size > 0) {
@@ -59,12 +117,25 @@ const handleAudioRecording = () => {
       };
 
       mediaRecorder.start();
+      console.log("Recording started.");
       return { status: "recording" };
     } catch (error) {
+      let message =
+        "Failed to access microphone. Please ensure permissions are granted.";
+
+      if (error.name === "NotFoundError") {
+        message =
+          "No microphone detected. Please connect a mic or enable permissions.";
+      } else if (error.name === "NotAllowedError") {
+        message = "Microphone permission denied. Please allow mic access.";
+      }
+
+      toast.error(message);
+      console.error("Mic access error:", error);
+
       return {
         status: "error",
-        message:
-          "Failed to access microphone. Please ensure microphone permissions are granted.",
+        message,
       };
     }
   };
@@ -97,8 +168,10 @@ const handleAudioRecording = () => {
 const TaskSheet = ({ open, setOpen, task, boards, session, refetchSprint }) => {
   // const [open, setOpen] = React.useState(false);
   const [comments, setComments] = React.useState(task?.data?.comments || []);
+  const [openTag, setOpenTag] = React.useState(false);
   const [activity, setActivity] = React.useState(task?.data?.activity || []);
   const [newComment, setNewComment] = React.useState("");
+  const [newTagComment, setNewTagComment] = React.useState([]);
   const [loading, setLoading] = React.useState(false);
   const [timerRunning, setTimerRunning] = React.useState(false);
   const [isPending, startTransition] = useTransition();
@@ -109,17 +182,47 @@ const TaskSheet = ({ open, setOpen, task, boards, session, refetchSprint }) => {
   const [editingComment, setEditingComment] = React.useState(null);
   const [editedCommentText, setEditedCommentText] = React.useState("");
   const [recordedAudio, setRecordedAudio] = useState(null);
-  const timerRef = React.useRef(null);
-  // const [recorder, setRecorder] = useState(null);
   const [isRecording, setIsRecording] = useState(false);
   const [error, setError] = useState(null);
-
   const recorderRef = React.useRef(null);
   useEffect(() => {
+    console.log("useEffect initializing recorder...");
     recorderRef.current = handleAudioRecording();
   }, []);
 
+  // console.log("task in taskveiw", task);
+  React.useEffect(() => {
+    if (task?.data?.comments) {
+      // sort comments by timestamp in descending order
+      const sortedComments = [...task.data.comments].sort((a, b) => {
+        return new Date(b?.timestamp) - new Date(a?.timestamp);
+      });
+      // console.log("sortedComments", sortedComments);
+      setComments(sortedComments);
+    }
+  }, [task?.data?.comments]);
+
+  const {
+    data: departmentEmployees,
+    isLoading: departmentEmployeesLoading,
+    error: departmentEmployeesError,
+    refetch: departmentEmployeesRefetch,
+  } = useQuery({
+    queryKey: ["department-employee", session],
+    queryFn: () => getDepartmentEmployees(session),
+    enabled: !!session,
+  });
+
+  if (departmentEmployeesLoading) {
+    return <Loader2 className="animate-spin" />;
+  }
+
+  if (departmentEmployeesError) {
+    return <div>Error fetching department employees</div>;
+  }
+
   const handleStart = async () => {
+    console.log("handleStart");
     if (!recorderRef.current) {
       setError("Recorder not initialized");
       return;
@@ -151,17 +254,100 @@ const TaskSheet = ({ open, setOpen, task, boards, session, refetchSprint }) => {
     }
   };
 
-  console.log("task in taskveiw", task);
-  React.useEffect(() => {
-    if (task?.data?.comments) {
-      // sort comments by timestamp in descending order
-      const sortedComments = [...task.data.comments].sort((a, b) => {
-        return new Date(b?.timestamp) - new Date(a?.timestamp);
-      });
-      console.log("sortedComments", sortedComments);
-      setComments(sortedComments);
-    }
-  }, [task?.data?.comments]);
+  // Handle comment deletion
+  const handleDeleteComment = (commentId) => {
+    startTransition(async () => {
+      try {
+        // Prepare the task data
+        const taskData = {
+          type: "deleteComment",
+          task: {
+            _id: task._id,
+            boardId: task.boardId,
+            projectId: task.projectId,
+          },
+          data: { commentId: commentId },
+        };
+
+        // Call the API to create or update task
+        const response = await updateTask(taskData, session);
+
+        if (response.status === "success") {
+          // Show success message
+          toast.success(response.message, {
+            duration: 1000,
+          });
+
+          setComments(comments.filter((comment) => comment.id !== commentId));
+        }
+        if (response.status === "fail" || response.status === "error") {
+          toast.error(response.message, {
+            autoClose: 1000,
+          });
+        }
+      } catch (error) {
+        console.log(error);
+        toast.error(error.message || "Something went wrong", {
+          duration: 3000,
+        });
+      }
+    });
+  };
+
+  // Save edited comment
+  const handleSaveComment = (commentId) => {
+    console.log("new text", editedCommentText, commentId);
+    startTransition(async () => {
+      try {
+        // Prepare the task data
+        const taskData = {
+          type: "editComment",
+          task,
+          data: { commentId: commentId, text: editedCommentText },
+        };
+
+        // Call the API to create or update task
+        const response = await updateTask(taskData, session);
+
+        if (response.status === "success") {
+          // Show success message
+          toast.success(response.message, {
+            duration: 1000,
+          });
+
+          setEditingComment(null);
+          setEditedCommentText("");
+          setComments(
+            comments.map((comment) => {
+              if (comment.id === commentId) {
+                return { ...comment, text: editedCommentText };
+              }
+              return comment;
+            })
+          );
+          setLoading(false);
+          await refetchSprint();
+        }
+        if (response.status === "fail" || response.status === "error") {
+          toast.error(response.message, {
+            autoClose: 1000,
+          });
+        }
+      } catch (error) {
+        console.log(error);
+        toast.error(error.message || "Something went wrong", {
+          duration: 3000,
+        });
+      }
+    });
+  };
+
+  const handleSelectEmployee = (employee) => {
+    // add that employee with current comment like @employee.name in comment as well as newTagArray
+    setNewTagComment([...newTagComment, employee]);
+    setNewComment(newComment + `${employee.name} `);
+    setOpenTag(false);
+  };
 
   //   Handle comment submission
   const handleAddComment = () => {
@@ -169,6 +355,11 @@ const TaskSheet = ({ open, setOpen, task, boards, session, refetchSprint }) => {
 
     const comment = {
       id: Date.now(),
+      type: "text",
+      data: {
+        blank: "",
+      },
+      tag: newTagComment,
       text: newComment,
       author: session?.user.name, // Replace with actual user info
       timestamp: new Date(),
@@ -198,9 +389,9 @@ const TaskSheet = ({ open, setOpen, task, boards, session, refetchSprint }) => {
           const sortedComments = [...comments, comment].sort((a, b) => {
             return new Date(b?.timestamp) - new Date(a?.timestamp);
           });
-          console.log("sortedComments", sortedComments);
+          // console.log("sortedComments", sortedComments);
           setComments(sortedComments);
-
+          setNewTagComment([]);
           setNewComment("");
           setLoading(false);
         }
@@ -237,7 +428,7 @@ const TaskSheet = ({ open, setOpen, task, boards, session, refetchSprint }) => {
         const response = await addTaskFile(formDataObj, session);
 
         if (response.status === "success") {
-          console.log('response audio', response)
+          console.log("response audio", response);
           // Show success message
           toast.success("Audio added successfully", {
             duration: 1000,
@@ -245,11 +436,10 @@ const TaskSheet = ({ open, setOpen, task, boards, session, refetchSprint }) => {
           setRecordedAudio(null);
           setIsRecording(false);
 
-
           const sortedComments = [...comments, response.data].sort((a, b) => {
             return new Date(b?.timestamp) - new Date(a?.timestamp);
           });
-          console.log("sortedComments", sortedComments);
+          // console.log("sortedComments", sortedComments);
           setComments(sortedComments);
           refetchSprint();
           setLoading(false);
@@ -388,7 +578,7 @@ const TaskSheet = ({ open, setOpen, task, boards, session, refetchSprint }) => {
                   <Icon icon="heroicons:calendar" className="h-4 w-4 " />
                   <span className="w-28">Due Date</span>
                   <span>
-                    {dayjs(task?.dueDate).format("DD-MMM-YYYY HH:mm")}
+                    {task?.dueDate ? dayjs(task?.dueDate).format("DD-MMM-YYYY HH:mm") : "-"}
                   </span>
                 </div>
                 <div className="flex items-center gap-3">
@@ -447,37 +637,61 @@ const TaskSheet = ({ open, setOpen, task, boards, session, refetchSprint }) => {
               </TabsTrigger>
             </TabsList>
             <TabsContent value="activity">
-            <ScrollArea className="h-[200px]">
+              <ScrollArea className="h-[200px]">
                 {task?.data?.activity?.length > 0 ? (
-                  task?.data?.activity?.sort((a, b) => new Date(b.time) - new Date(a.time)).map((activity, index) => (
-                    <div
-                      className="p-4 overflow-y-auto max-h-48"
-                      key={activity?.id}
-                    >
-                      <div className="flex gap-3">
-                        <Avatar className="h-6 w-6">
-                          <AvatarImage src={avatar1?.src} />
-                          <AvatarFallback className="capitalize">
-                            {task?.createdByDepartment?.employeeName?.charAt(
-                              0
-                            ) || "U"}
-                          </AvatarFallback>
-                        </Avatar>
-                        <div className="text-sm">
-                          <div className="font-bold text-gray-900 leading-none capitalize">
-                            {activity?.by?.name} 
-                            <span className="font-normal text-gray-500 ml-2">
-                            {activity?.action === "comment-text" ? "commented" : "attached"} {" "}
-                              {dayjs(activity?.time).format(
-                                "D-MMM-YYYY HH:mm"
+                  task?.data?.activity
+                    ?.sort((a, b) => new Date(b.time) - new Date(a.time))
+                    .map((activity, index) => (
+                      <div
+                        className="p-4 overflow-y-auto max-h-48"
+                        key={activity?.id}
+                      >
+                        <div className="flex gap-3">
+                          <Avatar className="h-6 w-6">
+                            <AvatarImage src={avatar1?.src} />
+                            <AvatarFallback className="capitalize">
+                              {task?.createdByDepartment?.employeeName?.charAt(
+                                0
+                              ) || "U"}
+                            </AvatarFallback>
+                          </Avatar>
+                          <div className="text-sm">
+                            <div className="font-bold text-gray-900 leading-none capitalize">
+                              {activity?.by?.name}
+                              <span className="font-normal text-gray-500 ml-2">
+                                {activity?.action === "comment-text"
+                                  ? "commented"
+                                  : activity?.action === "delete-comment-text"
+                                  ? "deleted comment"
+                                  : activity?.action === "delete-comment-audio"
+                                  ? "deleted comment"
+                                  : activity?.action === "comment-audio"
+                                  ? "commented audio"
+                                  : "attached"}{" "}
+                                {dayjs(activity?.time).format(
+                                  "D-MMM-YYYY HH:mm"
+                                )}
+                              </span>
+                            </div>
+                            <div>
+                              {activity?.action === "comment-audio" ||
+                              activity?.action === "delete-comment-audio" ? (
+                                <audio
+                                  controls
+                                  src={activity?.content?.audio?.file}
+                                  className="h-6 rounded-md w-full/2 mt-2"
+                                />
+                              ) : activity?.action === "comment-text" ||
+                                activity?.action === "delete-comment-text" ? (
+                                activity?.content?.text
+                              ) : (
+                                ""
                               )}
-                            </span>
+                            </div>
                           </div>
-                          <div>{activity?.action === "comment-audio" ? <audio controls src={activity?.content?.audio?.file} className="h-6 rounded-md w-full/2 mt-2" /> : activity?.action === "comment-text" ? activity?.content?.text : ""}</div>
                         </div>
                       </div>
-                    </div>
-                  ))
+                    ))
                 ) : (
                   <div className="p-4 overflow-y-auto max-h-48">
                     <div className="flex gap-3">
@@ -508,7 +722,8 @@ const TaskSheet = ({ open, setOpen, task, boards, session, refetchSprint }) => {
                             ) || "U"}
                           </AvatarFallback>
                         </Avatar>
-                        <div className="text-sm">
+
+                        <div className="text-sm relative group w-full">
                           <div className="font-bold text-gray-900 leading-none capitalize">
                             {comment?.author}
                             <span className="font-normal text-gray-500 ml-2">
@@ -517,8 +732,67 @@ const TaskSheet = ({ open, setOpen, task, boards, session, refetchSprint }) => {
                               )}
                             </span>
                           </div>
-                   
-                          <div>{comment?.type === "audio" ? <audio controls src={comment?.data?.audio?.file} className="h-6 rounded-md w-full/2 mt-2" /> : comment?.text}</div>
+
+                          <div className="pr-8">
+                            {" "}
+                            {/* Give padding-right so icons don't overlap */}
+                            {comment?.type === "audio" ? (
+                              <audio
+                                controls
+                                src={comment?.data?.audio?.file}
+                                className="h-6 rounded-md w-full/2 mt-2"
+                              />
+                            ) : (
+                              <div>
+                                {editMode && editingComment === comment.id ? (
+                                  <Textarea
+                                    defaultValue={comment?.text}
+                                    className="w-full mt-1"
+                                    onChange={(e) =>
+                                      setEditedCommentText(e.target.value)
+                                    }
+                                  />
+                                ) : (
+                                  comment?.text
+                                )}
+                              </div>
+                            )}
+                          </div>
+
+                          {/* Edit & Delete icons (visible on hover) */}
+                          <div className="absolute top-0 right-0 flex gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
+                            {editMode && editingComment === comment.id ? (
+                              <Check
+                                className="w-4 h-4 text-blue-500 hover:text-blue-600 cursor-pointer"
+                                onClick={() => {
+                                  handleSaveComment(comment.id);
+                                }}
+                              />
+                            ) : (
+                              <Edit
+                                className="w-4 h-4 text-blue-500 hover:text-blue-600 cursor-pointer"
+                                onClick={() => {
+                                  setEditMode(true);
+                                  setEditingComment(comment.id);
+                                }}
+                              />
+                            )}
+                            {editMode && editingComment === comment.id ? (
+                              <X
+                                className="w-4 h-4 text-red-500 hover:text-red-600 cursor-pointer"
+                                onClick={() => {
+                                  setEditMode(false);
+                                  setEditingComment(null);
+                                  setEditedCommentText("");
+                                }}
+                              />
+                            ) : (
+                              <Trash
+                                className="w-4 h-4 text-red-500 hover:text-red-600 cursor-pointer"
+                                onClick={() => handleDeleteComment(comment.id)}
+                              />
+                            )}
+                          </div>
                         </div>
                       </div>
                     </div>
@@ -537,7 +811,11 @@ const TaskSheet = ({ open, setOpen, task, boards, session, refetchSprint }) => {
               </ScrollArea>
               {/* Comment input */}
               <div className=" border border-gray-200 my-4 mx-2 rounded-md">
-              {isRecording && <span className="text-red-500 text-xs ml-2">Recording...</span>}
+                {isRecording && (
+                  <span className="text-red-500 text-xs ml-2">
+                    Recording...
+                  </span>
+                )}
                 {recordedAudio ? (
                   <div className="flex items-center px-2 mt-2">
                     <audio
@@ -560,7 +838,16 @@ const TaskSheet = ({ open, setOpen, task, boards, session, refetchSprint }) => {
                     placeholder="Comment..."
                     disabled={isRecording}
                     value={newComment}
-                    onChange={(e) => setNewComment(e.target.value)}
+                    onChange={(e) => {
+                      const value = e.target.value;
+                      setNewComment(value);
+
+                      // Detect '@' added
+                      const lastChar = value.slice(-1);
+                      if (lastChar === "@") {
+                        setOpenTag(true);
+                      }
+                    }}
                     onKeyDown={(e) => {
                       if (e.key === "Enter" && !e.shiftKey) {
                         e.preventDefault();
@@ -592,6 +879,57 @@ const TaskSheet = ({ open, setOpen, task, boards, session, refetchSprint }) => {
 
                     <AtSign className="h-4 w-4" />
                     <Smile className="h-4 w-4" />
+
+                    {openTag && (
+                      <Popover open={openTag} onOpenChange={setOpenTag}>
+                        <PopoverTrigger asChild>
+                          <Button
+                            type="button"
+                            variant="soft"
+                            className="flex items-center gap-1 text-sm font-medium  h-6 whitespace-nowrap"
+                          >
+                            UI/UX Design <ChevronDown className="w-4 h-4" />
+                          </Button>
+                        </PopoverTrigger>
+                        <PopoverContent className="p-0">
+                          <div className="flex justify-between items-center bg-default-50  border-b border-default-300 px-3 py-2 ">
+                            <div className=" text-sm font-medium text-default-900 ">
+                              Employees
+                            </div>
+                            <PopoverClose>
+                              <Button
+                                type="button"
+                                size="icon"
+                                className="w-6 h-6 bg-default-400 rounded-full"
+                              >
+                                <X className="w-4 h-4" />
+                              </Button>
+                            </PopoverClose>
+                          </div>
+                          <Command>
+                            <div className="p-2">
+                              <CommandInput
+                                placeholder="Search list..."
+                                inputWrapper="border border-default-200 rounded-md"
+                                className="h-9"
+                              ></CommandInput>
+                            </div>
+                            <CommandEmpty>No Item found</CommandEmpty>
+                            <CommandGroup>
+                              {departmentEmployees?.data?.map((item, index) => (
+                                <CommandItem
+                                  key={`assigned-list-item-${index}`}
+                                  className="capitalize"
+                                  onSelect={() => handleSelectEmployee(item)}
+                                >
+                                  {item.name}
+                                </CommandItem>
+                              ))}
+                            </CommandGroup>
+                          </Command>
+                        </PopoverContent>
+                      </Popover>
+                    )}
                   </div>
                   <div
                     className="flex items-center space-x-1 cursor-pointer"
