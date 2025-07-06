@@ -15,6 +15,7 @@ import { Button } from "@/components/ui/button";
 import dayjs from "dayjs";
 
 const TaskTable = ({ tasks, columns, handleTaskClick }) => {
+  console.log('tasks', tasks)
   
 
   return (
@@ -67,7 +68,7 @@ const TaskTable = ({ tasks, columns, handleTaskClick }) => {
                         : ""
                     }
                   >
-                    {task.status}
+                    <span className="capitalize">{task.status}</span>
                   </Badge>
                 );
                 break;
@@ -77,7 +78,7 @@ const TaskTable = ({ tasks, columns, handleTaskClick }) => {
                     <Badge
                       color="secondary"
                     >
-                      {task.type}
+                      <span className="capitalize">{task.type}</span>
                     </Badge>
                   );
                   break;
@@ -95,28 +96,34 @@ const TaskTable = ({ tasks, columns, handleTaskClick }) => {
                         : "success"
                     }
                   >
-                    {task.priority}
+                    <span className="capitalize">{task.priority}</span>
                   </Badge>
                 );
                 break;
+                case "departmentBy":
+                cellValue = task.createdByDepartment ? <span className="capitalize">{task.createdByDepartment.departmentName}</span> : "----"
+                break;
+                case "forwardTo":
+                cellValue = task.forwardTo ? <span className="capitalize"></span> : ""
+                break;
 
               case "dueDate":
-                cellValue = task.dueDate ? dayjs(task.dueDate).format("DD-MM-YYYY hh:mm A") : "----"
+                cellValue = task.dueDate ? dayjs(task.dueDate).format("DD-MM-YYYY hh:mm A") : ""
                 break;
                 case "verifiedAt":
-                  cellValue = task.verifiedAt ? dayjs(task.verifiedAt).format("DD-MM-YYYY hh:mm A") : "----"
+                  cellValue = task.verifiedAt ? dayjs(task.verifiedAt).format("DD-MM-YYYY hh:mm A") : ""
                   break;
                   case "completedAt":
-                    cellValue = task.completedAt ? dayjs(task.completedAt).format("DD-MM-YYYY hh:mm A") : "----"
+                    cellValue = task.completedAt ? dayjs(task.completedAt).format("DD-MM-YYYY hh:mm A") : ""
                     break;
                     case "files":
-                      cellValue = task.files ? task.files.length : "----"
+                      cellValue = task.files ? task.files.length : ""
                       break;
                       case "estimatedTime":
-                        cellValue = task.estimatedTime ? task.estimatedTime : "----"
+                        cellValue = task.estimatedTime ? task.estimatedTime : "0h"
                         break;
                         case "actualTime":
-                          cellValue = task.actualTime ? task.actualTime : "----"
+                          cellValue = task.actualTime ? task.actualTime : "0h"
                           break;
 
               case "assignedTo":

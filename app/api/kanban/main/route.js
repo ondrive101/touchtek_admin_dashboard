@@ -1257,8 +1257,10 @@ export async function POST(request) {
         const assignToUser = task.assignedTo.some(
           (emp) => emp === user.employeeCode
         );
+
         const createdByUser =
           task.createdByDepartment.employeeId === user.employeeCode;
+
         return assignToUser || createdByUser;
       });
       // add one more property in task like incoming and outgoing type
@@ -1270,6 +1272,7 @@ export async function POST(request) {
 
         if (employee) {
           task.createdByDepartment.employeeName = employee.name;
+          task.createdByDepartment.departmentName = employee.departmentName;
         } else {
           task.createdByDepartment.employeeName = "N/A";
         }
@@ -1353,8 +1356,8 @@ export async function POST(request) {
         taskId: nanoid(16),
         dueDate: data.dueDate || null,
         priority: data.priority || "medium",
-        actualTime: "0",//in hours
-        estimatedTime: "0",//in hours
+        actualTime: "0", //in hours
+        estimatedTime: "0", //in hours
         files: [],
         completedAt: null,
         verifiedAt: null,
@@ -1388,13 +1391,13 @@ export async function POST(request) {
         },
       };
 
-       // Add to activity log
-       const activityEntry = {
+      // Add to activity log
+      const activityEntry = {
         action: "create-task",
         id: Date.now(),
         time: new Date().toISOString(),
         content: {
-          taskId:newTask.taskId
+          taskId: newTask.taskId,
         },
         by: {
           name: sessionValidation.user.name,
@@ -1501,21 +1504,6 @@ export async function POST(request) {
       if (data.type === "comment") {
         task.data.comments.push(data.data.comment);
 
-        //add timeline comment
-        const commentEntry = {
-          action: "comment",
-          time: new Date().toISOString(),
-          content: data.data.comment.text,
-          by: {
-            name: sessionValidation.user.name,
-            employeeCode: sessionValidation.user.employeeCode,
-            connectionID: sessionValidation.user.connectionID,
-            departmentId: sessionValidation.user.department.code,
-            departmentName: sessionValidation.user.department.name,
-          },
-        };
-        task.data.timeline.push(commentEntry);
-
         //add activity
         const activityEntry = {
           action: "comment-text",
@@ -1533,7 +1521,6 @@ export async function POST(request) {
           },
         };
 
-        console.log("activityEntry", activityEntry);
         task.data.activity.push(activityEntry);
         task.markModified("data");
         await task.save();
@@ -1581,14 +1568,14 @@ export async function POST(request) {
 
         const content =
           commentToDelete.type === "text"
-            ? { text: commentToDelete.text,taskId:task.taskId }
+            ? { text: commentToDelete.text, taskId: task.taskId }
             : {
                 audio: {
                   file: commentToDelete.data?.audio?.file || null,
                   filePublicId:
                     commentToDelete.data?.audio?.filePublicId || null,
                 },
-                taskId:task.taskId
+                taskId: task.taskId,
               };
 
         // Add to activity log
@@ -1625,7 +1612,8 @@ export async function POST(request) {
         if (data.data.name !== undefined) task.name = data.data.name;
         if (data.data.description !== undefined)
           task.description = data.data.description;
-        if (data.data.priority !== undefined) task.priority = data.data.priority;
+        if (data.data.priority !== undefined)
+          task.priority = data.data.priority;
         if (data.data.boardId !== undefined) {
           task.boardId = data.data.boardId;
           task.status = project.boards.find(
@@ -1663,6 +1651,53 @@ export async function POST(request) {
         task.data.activity.push(activityEntry);
         task.markModified("data");
 
+        await task.save();
+      }
+
+      if (data.type === "comment-like") {
+        console.log("calling likeing");
+        const commentId = data.data.commentId;
+
+        // Find the comment once
+        const commentToLike = task.data.comments.find(
+          (comment) => comment.id === commentId
+        );
+
+        if (!commentToLike) {
+          throw new Error("Comment not found");
+        }
+        if (commentToLike.content.isLiked) {
+          return NextResponse.json(
+            { status: "fail", message: "Comment already liked" },
+            { status: StatusCodes.BAD_REQUEST }
+          );
+        };
+
+        console.log(commentToLike);
+        commentToLike.content = {
+          ...commentToLike.content,
+          isLiked: true,
+        };
+
+        // //add activity
+        const activityEntry = {
+          action: data.type,
+          id: Date.now(),
+          time: new Date().toISOString(),
+          content: {
+            commentId,
+          },
+          by: {
+            name: sessionValidation.user.name,
+            employeeCode: sessionValidation.user.employeeCode,
+            connectionID: sessionValidation.user.connectionID,
+            departmentId: sessionValidation.user.department.code,
+            departmentName: sessionValidation.user.department.name,
+          },
+        };
+
+        task.data.activity.push(activityEntry);
+        task.markModified("data");
         await task.save();
       }
 

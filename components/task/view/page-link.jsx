@@ -4,20 +4,15 @@ import React from "react";
 import { cn } from "@/lib/utils";
 import { useState } from "react";
 
+const PageTabs = ({ activeTab, setActiveTab, session }) => {
 const pages = [
-  { text: "list", value: "list" },
-  { text: "board", value: "board" },
-  // { text: "timeline", value: "timeline" },
-  { text: "team", value: "team" },
-  { text: "overview", value: "overview" },
-  { text: "settings", value: "settings" },
-];
-
-const PageTabs = ({ activeTab, setActiveTab }) => {
-
+    { text: "list", value: "list" },
+    { text: "board", value: "board" },
+    ...(session?.user?.department === "admin" ? [{ text: "team", value: "team" },{ text: "overview", value: "overview" }] : []),
+  ];
 
   const handleTabClick = (value) => {
-    setActiveTab(value)
+    setActiveTab(value);
   };
 
   return (

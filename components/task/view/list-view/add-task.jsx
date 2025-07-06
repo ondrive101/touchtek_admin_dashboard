@@ -87,6 +87,8 @@ const AddTask = ({project, refetchSprint}) => {
   const [employeePopoverOpen, setEmployeePopoverOpen] = useState(false);
   const session = useSession();
 
+
+
   const {
     data: employeeAndProjectsData,
     isLoading: employeeAndProjectsLoading,
@@ -99,7 +101,15 @@ const AddTask = ({project, refetchSprint}) => {
     staleTime: Infinity, // prevent re-fetching
     cacheTime: Infinity,
   });
-  // console.log(employeeAndProjectsData);
+ 
+// filter out the current user
+  const employeeList = employeeAndProjectsData?.data?.employees?.filter(
+    (employee) =>{
+      return employee.employeeCode !== session?.data?.user?.id
+    }
+  );
+
+  // console.log('filter', employeeList);
 
   const {
     register,
@@ -464,7 +474,9 @@ const AddTask = ({project, refetchSprint}) => {
                           />
                           <CommandEmpty>No employee found.</CommandEmpty>
                           <CommandGroup className="max-h-[200px] overflow-auto">
-                            {employeeAndProjectsData?.data?.employees?.map(
+
+                            {/* dont show employee that currently login */}
+                            {employeeList?.map(
                               (employee) => (
                                 <CommandItem
                                   key={employee.employeeCode}

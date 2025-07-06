@@ -70,23 +70,15 @@ const ProfileInfo = () => {
             {
               name: "profile",
               icon: "heroicons:user",
-              href:"#"
+              href:"/super/profile"
             },
-            // {
-            //   name: "Billing",
-            //   icon: "heroicons:megaphone",
-            //   href:"/dashboard"
-            // },
+      
             {
               name: "Settings",
               icon: "heroicons:paper-airplane",
               href:"#"
             },
-            // {
-            //   name: "Keyboard shortcuts",
-            //   icon: "heroicons:language",
-            //   href:"/dashboard"
-            // },
+        
           ].map((item, index) => (
             <Link
               href={item.href}

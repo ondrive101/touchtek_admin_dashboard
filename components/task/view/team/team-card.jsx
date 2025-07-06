@@ -4,7 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import avatar1 from "@/public/images/avatar/avatar-4.jpg";
 
-const TeamCard = ({ item, project }) => {
+const TeamCard = ({ item, project, handleView }) => {
   const { name, departmentName, image, employeeCode } = item;
 
   const avatar = image || avatar1;
@@ -56,22 +56,16 @@ const TeamCard = ({ item, project }) => {
         <div className="text-center text-lg font-medium text-default-800 mt-3 capitalize">
           {name}
         </div>
-        <div className="text-center text-sm text-default-600">
+        <div className="text-center text-sm text-default-600 capitalize">
           {departmentName}
         </div>
 
         {/* Actions */}
         <div className="flex justify-center gap-4 mt-4">
-          <Button
-            asChild
-            variant="secondary"
-            className="bg-default-100 text-default-500"
-          >
-            <Link href="/dashboard" className="whitespace-nowrap">
-              View Profile
-            </Link>
+          <Button variant="secondary" onClick={() => handleView(item)}>
+            View
           </Button>
-          <Button>Message</Button>
+          {/* <Button>Message</Button> */}
         </div>
 
         {/* Stats */}
@@ -79,7 +73,9 @@ const TeamCard = ({ item, project }) => {
           {stats.map((stat, index) => (
             <div
               key={index}
-              className={`flex flex-col items-center p-3 rounded ${colorMap[stat.color]}`}
+              className={`flex flex-col items-center p-3 rounded ${
+                colorMap[stat.color]
+              }`}
             >
               <div className="text-sm font-medium capitalize whitespace-nowrap">
                 {stat.name}:

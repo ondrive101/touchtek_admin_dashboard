@@ -71,6 +71,7 @@ const Task = ({ session,navCollapsedSize }) => {
 
   useEffect(() => {
     if (sprintData) {
+      console.log('sprintData', sprintData)
       setSprint(sprintData);
     }
   }, [sprintData]);

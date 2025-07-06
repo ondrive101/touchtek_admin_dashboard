@@ -8,9 +8,14 @@ import {
 import TeamHeader from "./team-header";
 import TeamCard from "./team-card";
 import { Button } from "@/components/ui/button";
+import { useState } from "react";
 
-const Team = ({project}) => {
-  console.log("project",project)
+const Team = ({project, setSelectedEmployee, setActiveTab}) => {
+ 
+  const handleView = (item) => {
+    setSelectedEmployee(item);
+    setActiveTab("list");
+  }
 
   return (
     <Card>
@@ -20,7 +25,7 @@ const Team = ({project}) => {
       <CardContent>
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 gap-6">
           {project?.members?.map((item, index) => (
-            <TeamCard key={`team` + index} item={item}  project={project}/>
+            <TeamCard key={`team` + index} item={item}  project={project} handleView={handleView}/>
           ))}
         </div>
       </CardContent>

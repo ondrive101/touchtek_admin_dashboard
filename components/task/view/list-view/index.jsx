@@ -41,7 +41,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { ArrowBigDownDash, ArrowBigUpDash } from "lucide-react";
 
-const TaskList = ({ project, session, refetchSprint, incomingOutgoing, setIncomingOutgoing }) => {
+const TaskList = ({ project, session, refetchSprint, incomingOutgoing, setIncomingOutgoing, selectedEmployee, setSelectedEmployee }) => {
   // console.log("projectintable", project);
   const [columnFilters, setColumnFilters] = React.useState([]);
   const [columnVisibility, setColumnVisibility] = React.useState({});
@@ -71,6 +71,12 @@ const TaskList = ({ project, session, refetchSprint, incomingOutgoing, setIncomi
       tasks = tasks.filter((task) => task.type === "outgoing");
     }
 
+    if (selectedEmployee) {
+      tasks = tasks.filter((task) => task.assignedTo.some(
+        (emp) => emp === selectedEmployee.employeeCode
+      ));
+    }
+
     if (!searchQuery) return tasks;
 
     const query = searchQuery.toLowerCase();
@@ -92,7 +98,7 @@ const TaskList = ({ project, session, refetchSprint, incomingOutgoing, setIncomi
       flatten(task);
       return flatValues.some((val) => val.includes(query));
     });
-  }, [project?.tasks, searchQuery, incomingOutgoing]);
+  }, [project?.tasks, searchQuery, incomingOutgoing,selectedEmployee]);
 
   // Helper function to toggle specific group
   const toggleGroup = (groupName) => {
@@ -272,6 +278,34 @@ const TaskList = ({ project, session, refetchSprint, incomingOutgoing, setIncomi
             className="w-4 h-4 text-muted-foreground"
           />
           Priority
+        </div>
+      ),
+      cell: (info) => info.getValue(),
+      enableHiding: true,
+    },
+    {
+      accessorKey: "departmentBy",
+      header: () => (
+        <div className="flex items-center gap-2 min-w-[60px]">
+          <Icon
+            icon="heroicons:arrow-path"
+            className="w-4 h-4 text-muted-foreground"
+          />
+          Department
+        </div>
+      ),
+      cell: (info) => info.getValue(),
+      enableHiding: true,
+    },
+    {
+      accessorKey: "forwardTo",
+      header: () => (
+        <div className="flex items-center gap-2 min-w-[60px]">
+          <Icon
+            icon="heroicons:arrow-path"
+            className="w-4 h-4 text-muted-foreground"
+          />
+          Forward
         </div>
       ),
       cell: (info) => info.getValue(),

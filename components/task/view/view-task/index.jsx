@@ -35,7 +35,14 @@ import { Textarea } from "@/components/ui/textarea";
 import { Input } from "@/components/ui/input";
 
 import dayjs from "dayjs";
-import { Loader2, Save, Check, ChevronDown } from "lucide-react";
+import {
+  Loader2,
+  Save,
+  Check,
+  ChevronDown,
+  ThumbsUp,
+  Reply,
+} from "lucide-react";
 
 import { Icon } from "@iconify/react";
 import { Button } from "@/components/ui/button";
@@ -182,12 +189,20 @@ const TaskSheet = ({
   const [editTaskMode, setEditTaskMode] = React.useState(false);
   const [editedTask, setEditedTask] = React.useState({});
   const [editingComment, setEditingComment] = React.useState(null);
+  const [replyComment, setReplyComment] = React.useState(null);
   const [editedCommentText, setEditedCommentText] = React.useState("");
   const [recordedAudio, setRecordedAudio] = useState(null);
   const [isRecording, setIsRecording] = useState(false);
   const [error, setError] = useState(null);
   const recorderRef = React.useRef(null);
   const [openBoard, setOpenBoard] = React.useState(false);
+
+  comments?.forEach((comment) => {
+    console.log(comment?.content);
+    // if (comment?.content?.isLiked) {
+    //   comment.content.isLiked = true;
+    // }
+  });
 
   // reset edit mode on close
   useEffect(() => {
@@ -270,6 +285,7 @@ const TaskSheet = ({
   const handleSaveEditTask = () => {
     startTransition(async () => {
       try {
+        setLoading(true);
         // Prepare the task data
         const taskData = {
           type: "editTask",
@@ -282,7 +298,6 @@ const TaskSheet = ({
             ...editedTask,
           },
         };
-        console.log("edited task data", taskData);
 
         // Call the API to create or update task
         const response = await updateTask(taskData, session);
@@ -295,15 +310,15 @@ const TaskSheet = ({
           setEditMode(false);
           setEditedTask({});
           setEditTaskMode(false);
+          setLoading(false);
           setOpen(false);
           refetchSprint();
-     
-        
         }
         if (response.status === "fail" || response.status === "error") {
           toast.error(response.message, {
             autoClose: 1000,
           });
+          setLoading(false);
         }
       } catch (error) {
         console.log(error);
@@ -318,6 +333,7 @@ const TaskSheet = ({
   const handleDeleteComment = (commentId) => {
     startTransition(async () => {
       try {
+        setLoading(true);
         // Prepare the task data
         const taskData = {
           type: "deleteComment",
@@ -338,12 +354,14 @@ const TaskSheet = ({
             duration: 1000,
           });
 
+          setLoading(false);
           setComments(comments.filter((comment) => comment.id !== commentId));
         }
         if (response.status === "fail" || response.status === "error") {
           toast.error(response.message, {
             autoClose: 1000,
           });
+          setLoading(false);
         }
       } catch (error) {
         console.log(error);
@@ -356,9 +374,10 @@ const TaskSheet = ({
 
   // Save edited comment
   const handleSaveComment = (commentId) => {
-    console.log("new text", editedCommentText, commentId);
+    
     startTransition(async () => {
       try {
+        setLoading(true);
         // Prepare the task data
         const taskData = {
           type: "editComment",
@@ -392,6 +411,7 @@ const TaskSheet = ({
           toast.error(response.message, {
             autoClose: 1000,
           });
+          setLoading(false);
         }
       } catch (error) {
         console.log(error);
@@ -415,15 +435,15 @@ const TaskSheet = ({
 
     const comment = {
       id: Date.now(),
-      type: "text",
-      data: {
-        blank: "",
+      type: "comment-text",
+      content: {
+        taskId: task._id,
       },
       tag: newTagComment,
       text: newComment,
       author: session?.user.name, // Replace with actual user info
       timestamp: new Date(),
-      avatar: "/path/to/avatar.jpg", // Replace with actual avatar path
+      avatar: "", // Replace with actual avatar path
     };
 
     startTransition(async () => {
@@ -460,6 +480,44 @@ const TaskSheet = ({
             autoClose: 1000,
           });
           setLoading(false);
+        }
+      } catch (error) {
+        console.log(error);
+        toast.error(error.message || "Something went wrong", {
+          duration: 3000,
+        });
+      }
+    });
+  };
+
+  const handleUpdateComment = (type, data) => {
+    startTransition(async () => {
+      try {
+        // Prepare the task data
+        const taskData = {
+          type: type,
+          task: {
+            _id: task._id,
+            boardId: task.boardId,
+            projectId: task.projectId,
+          },
+          data: data,
+        };
+
+        // Call the API to create or update task
+        const response = await updateTask(taskData, session);
+
+        if (response.status === "success") {
+          // Show success message
+          toast.success(response.message, {
+            duration: 1000,
+          });
+          refetchSprint();
+        }
+        if (response.status === "fail" || response.status === "error") {
+          toast.error(response.message, {
+            autoClose: 1000,
+          });
         }
       } catch (error) {
         console.log(error);
@@ -804,10 +862,10 @@ const TaskSheet = ({
                     Start Timer
                   </button>
                 </div>
-                <div className="flex items-center gap-2 text-gray-600 cursor-pointer text-sm mt-4">
+                {/* <div className="flex items-center gap-2 text-gray-600 cursor-pointer text-sm mt-4">
                   <Icon icon="heroicons:plus" className="h-4 w-4 " />
                   <span>Add subtask</span>
-                </div>
+                </div> */}
               </div>
               <div className="mt-6 text-xs text-gray-600 font-semibold mb-2">
                 Description
@@ -846,48 +904,70 @@ const TaskSheet = ({
                         key={activity?.id}
                       >
                         <div className="flex gap-3">
-                          <Avatar className="h-6 w-6">
-                            <AvatarImage src={avatar1?.src} />
-                            <AvatarFallback className="capitalize">
-                              {task?.createdByDepartment?.employeeName?.charAt(
-                                0
-                              ) || "U"}
-                            </AvatarFallback>
-                          </Avatar>
-                          <div className="text-sm">
-                            <div className="font-bold text-gray-900 leading-none capitalize">
-                              {activity?.by?.name}
-                              <span className="font-normal text-gray-500 ml-2">
-                                {activity?.action === "comment-text"
-                                  ? "commented"
-                                  : activity?.action === "delete-comment-text"
-                                  ? "deleted comment"
-                                  : activity?.action === "delete-comment-audio"
-                                  ? "deleted comment"
-                                  : activity?.action === "comment-audio"
-                                  ? "commented audio"
-                                  : "attached"}{" "}
-                                {dayjs(activity?.time).format(
-                                  "D-MMM-YYYY HH:mm"
-                                )}
-                              </span>
-                            </div>
-                            <div>
-                              {activity?.action === "comment-audio" ||
-                              activity?.action === "delete-comment-audio" ? (
-                                <audio
-                                  controls
-                                  src={activity?.content?.audio?.file}
-                                  className="h-6 rounded-md w-full/2 mt-2"
-                                />
-                              ) : activity?.action === "comment-text" ||
-                                activity?.action === "delete-comment-text" ? (
-                                activity?.content?.text
-                              ) : (
-                                ""
+                          {activity.action === "create-task" ? (
+                            <>
+                              {activity?.by?.name} created this task on{" "}
+                              {dayjs(activity?.time).format(
+                                "DD-MMM-YYYY HH:mm"
                               )}
-                            </div>
-                          </div>
+                            </>
+                          ) : activity.action === "edit-task" ? (
+                            <>
+                              {activity?.by?.name} edited this task on{" "}
+                              {dayjs(activity?.time).format(
+                                "DD-MMM-YYYY HH:mm"
+                              )}
+                            </>
+                          ) : (
+                            <>
+                              <Avatar className="h-6 w-6">
+                                <AvatarImage src={avatar1?.src} />
+                                <AvatarFallback className="capitalize">
+                                  {task?.createdByDepartment?.employeeName?.charAt(
+                                    0
+                                  ) || "U"}
+                                </AvatarFallback>
+                              </Avatar>
+                              <div className="text-sm">
+                                <div className="font-bold text-gray-900 leading-none capitalize">
+                                  {activity?.by?.name}
+                                  <span className="font-normal text-gray-500 ml-2">
+                                    {activity?.action === "comment-text"
+                                      ? "commented"
+                                      : activity?.action ===
+                                        "delete-comment-text"
+                                      ? "deleted comment"
+                                      : activity?.action ===
+                                        "delete-comment-audio"
+                                      ? "deleted comment"
+                                      : activity?.action === "comment-audio"
+                                      ? "commented audio"
+                                      : "attached"}{" "}
+                                    {dayjs(activity?.time).format(
+                                      "D-MMM-YYYY HH:mm"
+                                    )}
+                                  </span>
+                                </div>
+                                <div>
+                                  {activity?.action === "comment-audio" ||
+                                  activity?.action ===
+                                    "delete-comment-audio" ? (
+                                    <audio
+                                      controls
+                                      src={activity?.content?.audio?.file}
+                                      className="h-6 rounded-md w-full/2 mt-2"
+                                    />
+                                  ) : activity?.action === "comment-text" ||
+                                    activity?.action ===
+                                      "delete-comment-text" ? (
+                                    activity?.content?.text
+                                  ) : (
+                                    ""
+                                  )}
+                                </div>
+                              </div>
+                            </>
+                          )}
                         </div>
                       </div>
                     ))
@@ -909,7 +989,7 @@ const TaskSheet = ({
                 {comments?.length > 0 ? (
                   comments?.map((comment, index) => (
                     <div
-                      className="p-4 overflow-y-auto max-h-48"
+                      className="p-4 overflow-y-auto max-h-48 hover:bg-gray-100"
                       key={comment?.id}
                     >
                       <div className="flex gap-3">
@@ -923,13 +1003,16 @@ const TaskSheet = ({
                         </Avatar>
 
                         <div className="text-sm relative group w-full">
-                          <div className="font-bold text-gray-900 leading-none capitalize">
+                          <div className="font-bold text-gray-900 leading-none capitalize flex items-center">
                             {comment?.author}
                             <span className="font-normal text-gray-500 ml-2">
                               {dayjs(comment?.timestamp).format(
                                 "DD-MMM-YYYY HH:mm"
                               )}
                             </span>
+                            {comment?.content?.isLiked === true && (
+                              <ThumbsUp className="w-4 h-4 text-yellow-500 hover:text-yellow-600 cursor-pointer ml-2" />
+                            )}
                           </div>
 
                           <div className="pr-8">
@@ -959,22 +1042,40 @@ const TaskSheet = ({
                           </div>
 
                           {/* Edit & Delete icons (visible on hover) */}
-                          <div className="absolute top-0 right-0 flex gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
+                          <div className="absolute top-0 right-0 flex gap-2 opacity-0 group-hover:opacity-100 transition-opacity ">
                             {editMode && editingComment === comment.id ? (
                               <Check
                                 className="w-4 h-4 text-blue-500 hover:text-blue-600 cursor-pointer"
+                                disabled={loading}
                                 onClick={() => {
                                   handleSaveComment(comment.id);
                                 }}
                               />
                             ) : (
-                              <Edit
-                                className="w-4 h-4 text-blue-500 hover:text-blue-600 cursor-pointer"
-                                onClick={() => {
-                                  setEditMode(true);
-                                  setEditingComment(comment.id);
-                                }}
-                              />
+                              <>
+                                <ThumbsUp
+                                  className="w-4 h-4 text-yellow-500 hover:text-yellow-600 cursor-pointer"
+                                  onClick={() =>
+                                    handleUpdateComment("comment-like", {
+                                      commentId: comment.id,
+                                    })
+                                  }
+                                />
+                                <Reply
+                                  className="w-4 h-4 text-red-500 hover:text-red-600 cursor-pointer"
+                                  onClick={() => {
+                                    setEditMode(true);
+                                    setReplyComment(comment.id);
+                                  }}
+                                />
+                                <Edit
+                                  className="w-4 h-4 text-blue-500 hover:text-blue-600 cursor-pointer"
+                                  onClick={() => {
+                                    setEditMode(true);
+                                    setEditingComment(comment.id);
+                                  }}
+                                />
+                              </>
                             )}
                             {editMode && editingComment === comment.id ? (
                               <X
@@ -986,10 +1087,14 @@ const TaskSheet = ({
                                 }}
                               />
                             ) : (
-                              <Trash
-                                className="w-4 h-4 text-red-500 hover:text-red-600 cursor-pointer"
-                                onClick={() => handleDeleteComment(comment.id)}
-                              />
+                              <>
+                                <Trash
+                                  className="w-4 h-4 text-red-500 hover:text-red-600 cursor-pointer"
+                                  onClick={() =>
+                                    handleDeleteComment(comment.id)
+                                  }
+                                />
+                              </>
                             )}
                           </div>
                         </div>
