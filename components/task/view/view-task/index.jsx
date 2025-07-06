@@ -4,6 +4,8 @@ import React, { useTransition } from "react";
 import { toast } from "react-hot-toast";
 import { useEffect } from "react";
 
+import Attachments from "./attachments";
+
 import {
   Popover,
   PopoverClose,
@@ -17,6 +19,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { useRef } from "react";
 
 import {
   Command,
@@ -42,6 +45,7 @@ import {
   ChevronDown,
   ThumbsUp,
   Reply,
+  Newspaper,
 } from "lucide-react";
 
 import { Icon } from "@iconify/react";
@@ -176,6 +180,7 @@ const TaskSheet = ({
 
   // const [open, setOpen] = React.useState(false);
   const [comments, setComments] = React.useState(task?.data?.comments || []);
+  const [files, setFiles] = React.useState(task?.files || []);
   const [openTag, setOpenTag] = React.useState(false);
   const [activity, setActivity] = React.useState(task?.data?.activity || []);
   const [newComment, setNewComment] = React.useState("");
@@ -191,11 +196,33 @@ const TaskSheet = ({
   const [editingComment, setEditingComment] = React.useState(null);
   const [replyComment, setReplyComment] = React.useState(null);
   const [editedCommentText, setEditedCommentText] = React.useState("");
+  const [replyCommentText, setReplyCommentText] = React.useState("");
+  console.log("task in taskview", task);
+
+  useEffect(() => {
+    setComments(task?.data?.comments || []);
+    setActivity(task?.data?.activity || []);
+    setEditedTask({}); // Reset edited task when task prop changes
+  }, [task]);
+
   const [recordedAudio, setRecordedAudio] = useState(null);
   const [isRecording, setIsRecording] = useState(false);
   const [error, setError] = useState(null);
   const recorderRef = React.useRef(null);
   const [openBoard, setOpenBoard] = React.useState(false);
+
+  const scrollAreaRef = useRef(null); // Add ref for ScrollArea
+  // New useEffect to scroll to the bottom when comments change
+  useEffect(() => {
+    if (scrollAreaRef.current) {
+      const scrollContainer = scrollAreaRef.current.querySelector(
+        "[data-radix-scroll-area-viewport]"
+      );
+      if (scrollContainer) {
+        scrollContainer.scrollTop = scrollContainer.scrollHeight;
+      }
+    }
+  }, [comments]);
 
   comments?.forEach((comment) => {
     console.log(comment?.content);
@@ -374,21 +401,65 @@ const TaskSheet = ({
 
   // Save edited comment
   const handleSaveComment = (commentId) => {
-    
     startTransition(async () => {
       try {
         setLoading(true);
         // Prepare the task data
-        const taskData = {
-          type: "editComment",
-          task,
-          data: { commentId: commentId, text: editedCommentText },
-        };
+
+        let taskData = {};
+        if (editMode && editedCommentText !== "") {
+          taskData = {
+            type: "comment-edit",
+            task: {
+              _id: task._id,
+              boardId: task.boardId,
+              projectId: task.projectId,
+            },
+            commentId: commentId,
+            content: { newText: editedCommentText },
+          };
+        }
+        if (editMode && replyCommentText !== "") {
+          taskData = {
+            type: "comment-reply",
+            task: {
+              _id: task._id,
+              boardId: task.boardId,
+              projectId: task.projectId,
+            },
+            commentId: commentId,
+            content: { replyText: replyCommentText },
+          };
+        }
+
+        if (newComment !== "") {
+          taskData = {
+            type: "comment-text",
+            task: {
+              _id: task._id,
+              boardId: task.boardId,
+              projectId: task.projectId,
+            },
+            comment: {
+              id: Date.now(),
+              type: "comment-text",
+              content: {
+                taskId: task._id,
+              },
+              tag: newTagComment,
+              text: newComment,
+              author: session?.user.name, // Replace with actual user info
+              timestamp: new Date(),
+              avatar: "", // Replace with actual avatar path
+            },
+          };
+        }
 
         // Call the API to create or update task
         const response = await updateTask(taskData, session);
 
         if (response.status === "success") {
+          console.log("task response", response);
           // Show success message
           toast.success(response.message, {
             duration: 1000,
@@ -396,14 +467,11 @@ const TaskSheet = ({
 
           setEditingComment(null);
           setEditedCommentText("");
-          setComments(
-            comments.map((comment) => {
-              if (comment.id === commentId) {
-                return { ...comment, text: editedCommentText };
-              }
-              return comment;
-            })
-          );
+          setReplyCommentText("");
+          setReplyComment(null);
+          setNewComment("");
+          setNewTagComment([]);
+          setComments(response.data?.data?.comments);
           setLoading(false);
           await refetchSprint();
         }
@@ -427,67 +495,6 @@ const TaskSheet = ({
     setNewTagComment([...newTagComment, employee]);
     setNewComment(newComment + `${employee.name} `);
     setOpenTag(false);
-  };
-
-  //   Handle comment submission
-  const handleAddComment = () => {
-    if (!newComment.trim()) return;
-
-    const comment = {
-      id: Date.now(),
-      type: "comment-text",
-      content: {
-        taskId: task._id,
-      },
-      tag: newTagComment,
-      text: newComment,
-      author: session?.user.name, // Replace with actual user info
-      timestamp: new Date(),
-      avatar: "", // Replace with actual avatar path
-    };
-
-    startTransition(async () => {
-      try {
-        setLoading(true);
-        // Prepare the task data
-        const taskData = {
-          type: "comment",
-          task,
-          data: { comment },
-        };
-
-        // Call the API to create or update task
-        const response = await updateTask(taskData, session);
-
-        if (response.status === "success") {
-          // Show success message
-          toast.success("Comment added successfully", {
-            duration: 1000,
-          });
-          refetchSprint();
-
-          const sortedComments = [...comments, comment].sort((a, b) => {
-            return new Date(b?.timestamp) - new Date(a?.timestamp);
-          });
-          // console.log("sortedComments", sortedComments);
-          setComments(sortedComments);
-          setNewTagComment([]);
-          setNewComment("");
-          setLoading(false);
-        }
-        if (response.status === "fail" || response.status === "error") {
-          toast.error(response.message, {
-            autoClose: 1000,
-          });
-          setLoading(false);
-        }
-      } catch (error) {
-        console.log(error);
-        toast.error(error.message || "Something went wrong", {
-          duration: 3000,
-        });
-      }
-    });
   };
 
   const handleUpdateComment = (type, data) => {
@@ -580,6 +587,15 @@ const TaskSheet = ({
   const handleClose = () => {
     setOpen(false);
     setNewComment("");
+    setEditingComment(null);
+    setEditedCommentText("");
+    setReplyCommentText("");
+    setReplyComment(null);
+    setNewTagComment([]);
+    setRecordedAudio(null);
+    setIsRecording(false);
+    setError(null);
+    setOpenBoard(false);
   };
 
   const toggleFullScreen = () => {
@@ -706,6 +722,7 @@ const TaskSheet = ({
                     />
                     Complete
                   </Button>
+                  
                   <Button
                     color="secondary"
                     variant="outline"
@@ -732,10 +749,7 @@ const TaskSheet = ({
                   </AvatarFallback>
                 </Avatar>
                 <div className="h-6 border-l border-gray-300"></div>
-                <Icon
-                  icon="heroicons:paper-clip"
-                  className="size-5 text-gray-500 cursor-pointer"
-                />
+                <Attachments files={files} task={task} session={session} refetchSprint={refetchSprint} setFiles={setFiles}/>
 
                 {editTaskMode ? (
                   <div className="flex gap-2">
@@ -985,7 +999,7 @@ const TaskSheet = ({
               </ScrollArea>
             </TabsContent>
             <TabsContent value="comment">
-              <ScrollArea className="h-[200px]">
+              <ScrollArea className="h-[200px]" ref={scrollAreaRef}>
                 {comments?.length > 0 ? (
                   comments?.map((comment, index) => (
                     <div
@@ -1034,8 +1048,37 @@ const TaskSheet = ({
                                       setEditedCommentText(e.target.value)
                                     }
                                   />
+                                ) : editMode && replyComment === comment.id ? (
+                                  <Textarea
+                                    defaultValue={comment?.text}
+                                    className="w-full mt-1"
+                                    onChange={(e) =>
+                                      setReplyCommentText(e.target.value)
+                                    }
+                                  />
                                 ) : (
-                                  comment?.text
+                                  <div>
+                                    {/* Display main comment text */}
+                                    <div className="mt-1">{comment?.text}</div>
+                                    {/* Display old text if it exists (indicating an edit) */}
+                                    {comment?.content?.oldText && (
+                                      <div className="mt-2 text-gray-500 italic bg-gray-100 p-2 rounded-md">
+                                        <span className="font-semibold">
+                                          Previous version:{" "}
+                                        </span>
+                                        {comment?.content?.oldText}
+                                      </div>
+                                    )}
+                                    {/* Display reply text if it exists (indicating a reply) */}
+                                    {comment?.content?.replyText && (
+                                      <div className="mt-2 text-gray-700 bg-blue-50 p-2 rounded-md border-l-4 border-blue-500">
+                                        <span className="font-semibold">
+                                          Reply:{" "}
+                                        </span>
+                                        {comment?.content?.replyText}
+                                      </div>
+                                    )}
+                                  </div>
                                 )}
                               </div>
                             )}
@@ -1043,7 +1086,9 @@ const TaskSheet = ({
 
                           {/* Edit & Delete icons (visible on hover) */}
                           <div className="absolute top-0 right-0 flex gap-2 opacity-0 group-hover:opacity-100 transition-opacity ">
-                            {editMode && editingComment === comment.id ? (
+                            {editMode &&
+                            (editingComment === comment.id ||
+                              replyComment === comment.id) ? (
                               <Check
                                 className="w-4 h-4 text-blue-500 hover:text-blue-600 cursor-pointer"
                                 disabled={loading}
@@ -1077,13 +1122,17 @@ const TaskSheet = ({
                                 />
                               </>
                             )}
-                            {editMode && editingComment === comment.id ? (
+                            {editMode &&
+                            (editingComment === comment.id ||
+                              replyComment === comment.id) ? (
                               <X
                                 className="w-4 h-4 text-red-500 hover:text-red-600 cursor-pointer"
                                 onClick={() => {
                                   setEditMode(false);
                                   setEditingComment(null);
                                   setEditedCommentText("");
+                                  setReplyComment(null);
+                                  setReplyCommentText("");
                                 }}
                               />
                             ) : (
@@ -1155,7 +1204,7 @@ const TaskSheet = ({
                     onKeyDown={(e) => {
                       if (e.key === "Enter" && !e.shiftKey) {
                         e.preventDefault();
-                        handleAddComment();
+                        handleSaveComment();
                       }
                     }}
                   />
@@ -1241,7 +1290,7 @@ const TaskSheet = ({
                       if (recordedAudio) {
                         handleAddAudioComment();
                       } else {
-                        handleAddComment();
+                        handleSaveComment();
                       }
                     }}
                   >

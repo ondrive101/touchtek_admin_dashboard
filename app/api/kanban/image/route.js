@@ -138,7 +138,13 @@ export async function POST(request) {
         }
       }
 
-      const { route, folder, session: sessionString, resource_type, ...rest } = fields;
+      const {
+        route,
+        folder,
+        session: sessionString,
+        resource_type,
+        ...rest
+      } = fields;
 
       // Validate route
       if (!route) {
@@ -175,7 +181,7 @@ export async function POST(request) {
         );
       }
 
-      console.log('files', files)
+      console.log("files", files);
 
       // Validate file
       if (!files.file) {
@@ -193,16 +199,19 @@ export async function POST(request) {
       };
 
       // Upload file to Cloudinary
-      const options = { folder: folder,resource_type: resource_type || "auto"};
+      const options = {
+        folder: folder,
+        resource_type: resource_type || "auto",
+      };
       const result = await uploadToCloudinary(files.file.buffer, options);
-      console.log(result)
+      console.log(result);
       data.file = result.url;
       data.filePublicId = result.public_id;
 
       if (route === "addTaskFile") {
         const { file, filePublicId } = data;
 
-        console.log(filePublicId)
+        console.log(filePublicId);
 
         // Validate required fields
         if (!file || !filePublicId) {
@@ -224,13 +233,20 @@ export async function POST(request) {
             },
             tag: [],
             text: "",
-            author: sessionValidation.user.name, // Replace with actual user info
+            author: sessionValidation.user.name,
+            by: {
+              name: sessionValidation.user.name,
+              employeeCode: sessionValidation.user.employeeCode,
+              connectionID: sessionValidation.user.connectionID,
+              departmentId: sessionValidation.user.department.code,
+              departmentName: sessionValidation.user.department.name,
+            },
             timestamp: new Date(),
             avatar: "", // Replace with actual avatar path
           };
 
-          console.log('data',data)
-          console.log('id',data.source)
+          console.log("data", data);
+          console.log("id", data.source);
 
           //find task by id
           const task = await Task.findById(data.source);
@@ -263,7 +279,6 @@ export async function POST(request) {
           };
           task.data.timeline.push(commentEntry);
 
-
           //add activity
           const activityEntry = {
             id: Date.now(),
@@ -290,12 +305,68 @@ export async function POST(request) {
             {
               status: "success",
               message: "Product created successfully",
-              data: comment
+              data: comment,
             },
             { status: StatusCodes.OK }
           );
         }
-   
+
+        if (data.type === "task-attachment") {
+          const attachment = {
+            file_name: data.file_name,
+            id: Date.now(),
+            status: "active",
+            file: file,
+            filePublicId: filePublicId,
+            by: {
+              name: sessionValidation.user.name,
+              employeeCode: sessionValidation.user.employeeCode,
+              connectionID: sessionValidation.user.connectionID,
+              departmentId: sessionValidation.user.department.code,
+              departmentName: sessionValidation.user.department.name,
+            },
+          };
+
+          //find task by id
+          const task = await Task.findById(data.source);
+          if (!task) {
+            return NextResponse.json(
+              { status: "fail", message: "Task not found" },
+              { status: StatusCodes.BAD_REQUEST }
+            );
+          }
+
+          task.files.push(attachment);
+          const activityEntry = {
+            id: Date.now(),
+            action: "task-attachment",
+            time: new Date().toISOString(),
+            content: {
+              attachment: {
+                file: file,
+                filePublicId: filePublicId,
+              },
+            },
+            by: {
+              name: sessionValidation.user.name,
+              employeeCode: sessionValidation.user.employeeCode,
+              connectionID: sessionValidation.user.connectionID,
+              departmentId: sessionValidation.user.department.code,
+              departmentName: sessionValidation.user.department.name,
+            },
+          };
+          task.data.activity.push(activityEntry);
+          task.markModified("data");
+          await task.save();
+          return NextResponse.json(
+            {
+              status: "success",
+              message: "Product created successfully",
+              data: task,
+            },
+            { status: StatusCodes.OK }
+          );
+        }
       }
 
       // If no route is matched

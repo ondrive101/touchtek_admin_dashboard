@@ -1437,7 +1437,7 @@ export async function POST(request) {
   if (reqBody.route === "updateTask") {
     try {
       const { data } = reqBody;
-      console.log("data", data);
+   
 
       //find task by id
       const task = await Task.findById(data.task._id);
@@ -1501,16 +1501,17 @@ export async function POST(request) {
         await task.save();
       }
 
-      if (data.type === "comment") {
-        task.data.comments.push(data.data.comment);
+      if (data.type === "comment-text") {
+        console.log("calling comment-text", data);
+        task.data.comments.push(data.comment);
 
         //add activity
         const activityEntry = {
-          action: "comment-text",
+          action: data.type,
           id: Date.now(),
           time: new Date().toISOString(),
           content: {
-            text: data.data.comment.text,
+            text: data.comment.text,
           },
           by: {
             name: sessionValidation.user.name,
@@ -1525,21 +1526,35 @@ export async function POST(request) {
         task.markModified("data");
         await task.save();
       }
+      if (data.type === "comment-edit") {
+        const commentId = data.commentId;
 
-      if (data.type === "editComment") {
-        const oldComment = task.data.comments.find(
-          (comment) => comment.id === data.data.commentId
+        // Find the comment once
+        const commentToEdit = task.data.comments.find(
+          (comment) => comment.id === commentId
         );
-        task.data.comments = task.data.comments.map((comment) =>
-          comment.id === data.data.commentId
-            ? { ...comment, text: data.data.text }
-            : comment
-        );
-        //add timeline comment
-        const commentEntry = {
-          action: "edit-comment",
+
+        if (!commentToEdit) {
+          throw new Error("Comment not found");
+        }
+
+        //save new text in  text and old text in content
+        commentToEdit.content = {
+          ...commentToEdit.content,
+          oldText: commentToEdit.text,
+        };
+        commentToEdit.text = data.content.newText;
+
+        //add activity
+        const activityEntry = {
+          action: data.type,
+          id: Date.now(),
           time: new Date().toISOString(),
-          content: { oldText: oldComment.text, newText: data.data.text },
+          content: {
+            commentId,
+            newText: commentToEdit.text,
+            oldText: commentToEdit.content.oldText,
+          },
           by: {
             name: sessionValidation.user.name,
             employeeCode: sessionValidation.user.employeeCode,
@@ -1548,7 +1563,51 @@ export async function POST(request) {
             departmentName: sessionValidation.user.department.name,
           },
         };
-        task.data.timeline.push(commentEntry);
+
+        task.data.activity.push(activityEntry);
+
+        task.markModified("data");
+        await task.save();
+      }
+      if (data.type === "comment-reply") {
+        console.log("calling reply message", data);
+        const commentId = data.commentId;
+
+        // Find the comment once
+        const commentToEdit = task.data.comments.find(
+          (comment) => comment.id === commentId
+        );
+
+        if (!commentToEdit) {
+          throw new Error("Comment not found");
+        }
+
+        //save new text in  text and old text in content
+        commentToEdit.content = {
+          ...commentToEdit.content,
+          replyText: data.content.replyText,
+        };
+
+        //add activity
+        const activityEntry = {
+          action: data.type,
+          id: Date.now(),
+          time: new Date().toISOString(),
+          content: {
+            commentId,
+            replyText: data.content.replyText,
+            text: commentToEdit.text,
+          },
+          by: {
+            name: sessionValidation.user.name,
+            employeeCode: sessionValidation.user.employeeCode,
+            connectionID: sessionValidation.user.connectionID,
+            departmentId: sessionValidation.user.department.code,
+            departmentName: sessionValidation.user.department.name,
+          },
+        };
+
+        task.data.activity.push(activityEntry);
 
         task.markModified("data");
         await task.save();
@@ -1655,7 +1714,7 @@ export async function POST(request) {
       }
 
       if (data.type === "comment-like") {
-        console.log("calling likeing");
+       
         const commentId = data.data.commentId;
 
         // Find the comment once
@@ -1671,9 +1730,9 @@ export async function POST(request) {
             { status: "fail", message: "Comment already liked" },
             { status: StatusCodes.BAD_REQUEST }
           );
-        };
+        }
 
-        console.log(commentToLike);
+      
         commentToLike.content = {
           ...commentToLike.content,
           isLiked: true,
@@ -1701,9 +1760,54 @@ export async function POST(request) {
         await task.save();
       }
 
+      if (data.type === "remove-attachment") {
+        console.log('calling remove attachment', data)
+       
+        const attachmentId = data.attachmentId;
+
+        // Find the comment once
+        const attachmentToRemove= task.files.find(
+          (file) => file.id === attachmentId
+        );
+
+        if (!attachmentToRemove) {
+          throw new Error("Attachment not found");
+        }
+        console.log('deleting file', attachmentToRemove)
+
+        attachmentToRemove.status = "deleted";
+        
+      
+   
+
+
+        // //add activity
+        const activityEntry = {
+          action: data.type,
+          id: Date.now(),
+          time: new Date().toISOString(),
+          content: {
+            attachment:attachmentToRemove
+          },
+          by: {
+            name: sessionValidation.user.name,
+            employeeCode: sessionValidation.user.employeeCode,
+            connectionID: sessionValidation.user.connectionID,
+            departmentId: sessionValidation.user.department.code,
+            departmentName: sessionValidation.user.department.name,
+          },
+        };
+
+        task.data.activity.push(activityEntry);
+        task.markModified("files");
+        task.markModified("data");
+        await task.save();
+      }
+
       return NextResponse.json({
         status: "success",
         message: "return successfully",
+        data: task,
       });
     } catch (e) {
       return NextResponse.json(
