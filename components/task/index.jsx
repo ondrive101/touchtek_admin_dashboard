@@ -3,8 +3,8 @@ import * as React from "react";
 import { Folder, File, Briefcase, User, Users, Clock } from "lucide-react";
 import { Nav } from "./sidebar";
 import { cn } from "@/lib/utils";
-import { Loader2 } from "lucide-react";
-
+import { Loader2,Plus } from "lucide-react";
+import AddProject from "./add-project";
 import { Button } from "@/components/ui/button";
 
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -36,6 +36,8 @@ const Task = ({ session,navCollapsedSize }) => {
   const [sprint, setSprint] = useState();
   const [selectedSprintID, setSelectedSprintID] = useState();
   const [showSidebar, setShowSidebar] = React.useState(false);
+  const [showCreateProject, setShowCreateProject] = React.useState(false);
+  const [groupId, setGroupId] = React.useState('');
   const [loading, setLoading] = useState(false);
   const isDesktop = useMediaQuery("(max-width: 1280px)");
   const [filter, setFilter] = useState({
@@ -75,6 +77,13 @@ const Task = ({ session,navCollapsedSize }) => {
       setSprint(sprintData);
     }
   }, [sprintData]);
+
+  useEffect(() => {
+    if (groupId) {
+      console.log('groupId', groupId)
+      
+    }
+  }, [groupId]);
 
   useEffect(() => {
     if (selectedSprintID) {
@@ -186,6 +195,8 @@ const Task = ({ session,navCollapsedSize }) => {
     }
   };
 
+
+
   return (
     <>
       {taskGroups?.data?.length > 0 ? (
@@ -253,6 +264,9 @@ const Task = ({ session,navCollapsedSize }) => {
                         isCollapsed={isCollapsed}
                         data={groupNavigationData}
                         onSelect={handleSprintSelect}
+                        setGroupId={setGroupId}
+                        setShowCreateProject={setShowCreateProject}
+                        // handleCreateProject={handleCreateProject}
                       />
                     </CardContent>
                   </Card>
@@ -317,6 +331,18 @@ const Task = ({ session,navCollapsedSize }) => {
             </Button>
           )}
         </Blank>
+      )}
+
+
+
+      {showCreateProject && (
+        <AddProject
+          // project={project}
+          // refetchSprint={refetchSprint}
+          open={showCreateProject}
+          setOpen={setShowCreateProject}
+      
+        />
       )}
     </>
   );

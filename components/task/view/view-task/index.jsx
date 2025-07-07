@@ -428,7 +428,22 @@ const TaskSheet = ({
               projectId: task.projectId,
             },
             commentId: commentId,
-            content: { replyText: replyCommentText },
+            comment: {
+              id: Date.now(),
+              type: "comment-text",
+              content: {
+                taskId: task._id,
+                replyText: replyCommentText,
+                commentId: commentId
+              
+              },
+              tag: newTagComment,
+              text: newComment,
+              author: session?.user.name, // Replace with actual user info
+              timestamp: new Date(),
+              avatar: "", // Replace with actual avatar path
+            },
+            // content: { replyText: replyCommentText },
           };
         }
 
@@ -445,6 +460,7 @@ const TaskSheet = ({
               type: "comment-text",
               content: {
                 taskId: task._id,
+                previousEdits: []
               },
               tag: newTagComment,
               text: newComment,
@@ -937,26 +953,32 @@ const TaskSheet = ({
                               <Avatar className="h-6 w-6">
                                 <AvatarImage src={avatar1?.src} />
                                 <AvatarFallback className="capitalize">
-                                  {task?.createdByDepartment?.employeeName?.charAt(
-                                    0
-                                  ) || "U"}
+                                  {activity?.by?.name?.charAt(0) || "U"}
                                 </AvatarFallback>
                               </Avatar>
                               <div className="text-sm">
                                 <div className="font-bold text-gray-900 leading-none capitalize">
                                   {activity?.by?.name}
                                   <span className="font-normal text-gray-500 ml-2">
-                                    {activity?.action === "comment-text"
-                                      ? "commented"
-                                      : activity?.action ===
+                                    { activity?.action ===
                                         "delete-comment-text"
-                                      ? "deleted comment"
+                                      ? "deleted comment text on"
                                       : activity?.action ===
                                         "delete-comment-audio"
-                                      ? "deleted comment"
-                                      : activity?.action === "comment-audio"
-                                      ? "commented audio"
-                                      : "attached"}{" "}
+                                      ? "deleted comment audio on"
+                                      :activity?.action === "comment-text"
+                                      ? "commented a text on"
+                                      :activity?.action === "comment-audio"
+                                      ? "commented audio on"
+                                      :activity?.action === "comment-edit"
+                                      ? "edited comment on"
+                                      :activity?.action === "comment-reply"
+                                      ? "replied to comment on"
+                                      :activity?.action === "comment-like"
+                                      ? "liked comment on"
+                                      :activity?.action === "deleteComment"
+                                      ? "deleted comment on"
+                                      :  ""}{" "}
                                     {dayjs(activity?.time).format(
                                       "D-MMM-YYYY HH:mm"
                                     )}

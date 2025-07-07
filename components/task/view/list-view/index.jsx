@@ -7,6 +7,7 @@ import { Icon } from "@iconify/react";
 import TaskTable from "./task-table";
 import { Switch } from "@/components/ui/switch";
 import { Badge } from "@/components/ui/badge";
+import { ScrollArea } from "@/components/ui/scroll-area";
 // import AddTask from "./add-task";
 import AddTask from "./add-task";
 import TaskView from "../view-task";
@@ -41,7 +42,15 @@ import {
 import { Button } from "@/components/ui/button";
 import { ArrowBigDownDash, ArrowBigUpDash } from "lucide-react";
 
-const TaskList = ({ project, session, refetchSprint, incomingOutgoing, setIncomingOutgoing, selectedEmployee, setSelectedEmployee }) => {
+const TaskList = ({
+  project,
+  session,
+  refetchSprint,
+  incomingOutgoing,
+  setIncomingOutgoing,
+  selectedEmployee,
+  setSelectedEmployee,
+}) => {
   // console.log("projectintable", project);
   const [columnFilters, setColumnFilters] = React.useState([]);
   const [columnVisibility, setColumnVisibility] = React.useState({});
@@ -72,9 +81,9 @@ const TaskList = ({ project, session, refetchSprint, incomingOutgoing, setIncomi
     }
 
     if (selectedEmployee) {
-      tasks = tasks.filter((task) => task.assignedTo.some(
-        (emp) => emp === selectedEmployee.employeeCode
-      ));
+      tasks = tasks.filter((task) =>
+        task.assignedTo.some((emp) => emp === selectedEmployee.employeeCode)
+      );
     }
 
     if (!searchQuery) return tasks;
@@ -98,7 +107,7 @@ const TaskList = ({ project, session, refetchSprint, incomingOutgoing, setIncomi
       flatten(task);
       return flatValues.some((val) => val.includes(query));
     });
-  }, [project?.tasks, searchQuery, incomingOutgoing,selectedEmployee]);
+  }, [project?.tasks, searchQuery, incomingOutgoing, selectedEmployee]);
 
   // Helper function to toggle specific group
   const toggleGroup = (groupName) => {
@@ -381,7 +390,7 @@ const TaskList = ({ project, session, refetchSprint, incomingOutgoing, setIncomi
       cell: (info) => info.getValue(),
       enableHiding: true,
     },
-   
+
     {
       accessorKey: "estimatedTime",
       header: () => (
@@ -448,9 +457,9 @@ const TaskList = ({ project, session, refetchSprint, incomingOutgoing, setIncomi
   return (
     <>
       {/* Top Controls */}
-      <div className="flex flex-wrap items-center gap-2 mb-3 pl-4">
+      <div className="flex flex-wrap items-center gap-2 mb-3 pl-4 ">
         {/* Add Button */}
-        <AddTask project={project} refetchSprint={refetchSprint}/>
+        <AddTask project={project} refetchSprint={refetchSprint} />
 
         {/* //view task */}
         <TaskView
@@ -491,7 +500,7 @@ const TaskList = ({ project, session, refetchSprint, incomingOutgoing, setIncomi
               "createdBy",
               "priority",
               "type",
-            ].map((key,index) => (
+            ].map((key, index) => (
               <DropdownMenuItem
                 key={index}
                 onClick={() => setGroupBy(key)}
@@ -524,8 +533,11 @@ const TaskList = ({ project, session, refetchSprint, incomingOutgoing, setIncomi
             {table
               .getAllColumns()
               .filter((column) => column.getCanHide())
-              .map((column,index) => (
-                <DropdownMenuItem key={index} className="focus:bg-default-200 focus:text-default-950 text-default-500 cursor-pointer capitalize">
+              .map((column, index) => (
+                <DropdownMenuItem
+                  key={index}
+                  className="focus:bg-default-200 focus:text-default-950 text-default-500 cursor-pointer capitalize"
+                >
                   {/* <Icon icon="heroicons:chart-pie" className="w-4 h-4 mr-2 mt-1 " /> */}
                   <p className="text-sm leading-5 ">{column.id}</p>
                   <DropdownMenuShortcut>
@@ -582,12 +594,12 @@ const TaskList = ({ project, session, refetchSprint, incomingOutgoing, setIncomi
       </div>
 
       {/* Main Table with Header */}
-      <Card className="overflow-x-auto">
+      <Card className="overflow-x-auto ">
         <Table>
           <TableHeader>
-            {table.getHeaderGroups().map((headerGroup,index) => (
+            {table.getHeaderGroups().map((headerGroup, index) => (
               <TableRow key={index}>
-                {headerGroup.headers.map((header,index) => (
+                {headerGroup.headers.map((header, index) => (
                   <TableHead
                     key={index}
                     className={cn(
@@ -607,6 +619,7 @@ const TaskList = ({ project, session, refetchSprint, incomingOutgoing, setIncomi
           </TableHeader>
 
           {/* Task Groups */}
+
           <TableBody>
             {Object.entries(groupedTasks).map(([groupName, tasks]) => (
               <React.Fragment key={groupName}>
@@ -625,14 +638,15 @@ const TaskList = ({ project, session, refetchSprint, incomingOutgoing, setIncomi
                           collapsedGroups[groupName] ? "-rotate-90" : ""
                         }`}
                       />
-                      {groupName} 
+                      {groupName}
                       {(collapsedGroups[groupName] || tasks.length === 0) && (
-        <Badge variant="secondary" className="ml-2 w-4 h-4 p-0 text-xs  font-medium items-center justify-center">
-          {tasks.length}
-        </Badge>
-      )}
-           
-                     
+                        <Badge
+                          variant="secondary"
+                          className="ml-2 w-4 h-4 p-0 text-xs  font-medium items-center justify-center"
+                        >
+                          {tasks.length}
+                        </Badge>
+                      )}
                     </div>
                   </TableCell>
                 </TableRow>

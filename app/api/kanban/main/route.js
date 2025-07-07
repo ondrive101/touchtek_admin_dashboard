@@ -1084,7 +1084,7 @@ export async function POST(request) {
         //step 2: create defualt groups with name of projects, personal, shared, daily-task
         const groupsData = [
           {
-            title: "Projects",
+            title: "Personal",
             code: generatCode(4, 3),
             order: 1,
             data: {
@@ -1092,25 +1092,26 @@ export async function POST(request) {
             },
           },
           {
-            title: "Personal",
+            title: "Projects",
             code: generatCode(4, 3),
             order: 2,
             data: {
               base: "",
             },
           },
-          {
-            title: "Shared",
-            code: generatCode(4, 3),
-            order: 3,
-            data: {
-              base: "",
-            },
-          },
+
+          // {
+          //   title: "Shared",
+          //   code: generatCode(4, 3),
+          //   order: 3,
+          //   data: {
+          //     base: "",
+          //   },
+          // },
           {
             title: "Daily Task",
             code: generatCode(4, 3),
-            order: 4,
+            order: 3,
             data: {
               base: "",
             },
@@ -1169,7 +1170,18 @@ export async function POST(request) {
                 base: "",
               },
             },
+            {
+              name: "Verified",
+              boardId: generatCode(4, 3),
+              order: 4,
+              color: "#000000",
+              data: {
+                base: "",
+              },
+            },
           ],
+          startDate:dayjs().format("YYYY-MM-DD"),
+          endDate:null,
           createdByDepartment: {
             departmentId: sessionValidation.user.department.code,
             teamId: sessionValidation.user.team.teamID,
@@ -1179,6 +1191,8 @@ export async function POST(request) {
           members: employees,
           data: {
             base: "",
+            customColums:[],
+            defaultView:"list"
           },
         };
         // step 5: create project
@@ -1294,6 +1308,18 @@ export async function POST(request) {
             return emp.employeeCode === empCode;
           });
           return { name: employee?.name, employeeCode: empCode } || "N/A";
+        });
+
+        // add comment details in activity content because currently activity content only have commentId
+        task.data.activity.forEach((activity) => {
+          if (activity.source === "comment") {
+            const comment = task.data.comments.find(
+              (comment) => comment.id === activity.content.commentId
+            );
+            if (comment) {
+              activity.content.details = comment;
+            }
+          }
         });
       });
 
@@ -1437,7 +1463,6 @@ export async function POST(request) {
   if (reqBody.route === "updateTask") {
     try {
       const { data } = reqBody;
-   
 
       //find task by id
       const task = await Task.findById(data.task._id);
@@ -1501,14 +1526,26 @@ export async function POST(request) {
         await task.save();
       }
 
+      // ------------------------------------
       if (data.type === "comment-text") {
-        console.log("calling comment-text", data);
-        task.data.comments.push(data.comment);
+        const comment = {
+          ...data.comment,
+          status: "active",
+          by: {
+            name: sessionValidation.user.name,
+            employeeCode: sessionValidation.user.employeeCode,
+            connectionID: sessionValidation.user.connectionID,
+            departmentId: sessionValidation.user.department.code,
+            departmentName: sessionValidation.user.department.name,
+          },
+        };
+        task.data.comments.push(comment);
 
         //add activity
         const activityEntry = {
           action: data.type,
           id: Date.now(),
+          source: "comment",
           time: new Date().toISOString(),
           content: {
             text: data.comment.text,
@@ -1538,22 +1575,43 @@ export async function POST(request) {
           throw new Error("Comment not found");
         }
 
+        //check is comment created by same user or not
+        if (
+          commentToEdit.by.employeeCode !== sessionValidation.user.employeeCode
+        ) {
+          throw new Error("You are not authorized to edit this comment");
+        }
+
         //save new text in  text and old text in content
+        const editData = {
+          time: new Date().toISOString(),
+          editId: Date.now(),
+          oldText: commentToEdit.text,
+          newText: data.content.newText,
+          by: {
+            name: sessionValidation.user.name,
+            employeeCode: sessionValidation.user.employeeCode,
+            connectionID: sessionValidation.user.connectionID,
+            departmentId: sessionValidation.user.department.code,
+            departmentName: sessionValidation.user.department.name,
+          },
+        };
         commentToEdit.content = {
           ...commentToEdit.content,
           oldText: commentToEdit.text,
         };
+        commentToEdit.content.previousEdits.push(editData);
         commentToEdit.text = data.content.newText;
 
         //add activity
         const activityEntry = {
           action: data.type,
           id: Date.now(),
+          source: "comment",
           time: new Date().toISOString(),
           content: {
             commentId,
-            newText: commentToEdit.text,
-            oldText: commentToEdit.content.oldText,
+            editId: editData.editId,
           },
           by: {
             name: sessionValidation.user.name,
@@ -1570,33 +1628,41 @@ export async function POST(request) {
         await task.save();
       }
       if (data.type === "comment-reply") {
-        console.log("calling reply message", data);
         const commentId = data.commentId;
 
         // Find the comment once
-        const commentToEdit = task.data.comments.find(
+        const commentToReply = task.data.comments.find(
           (comment) => comment.id === commentId
         );
 
-        if (!commentToEdit) {
+        if (!commentToReply) {
           throw new Error("Comment not found");
         }
 
         //save new text in  text and old text in content
-        commentToEdit.content = {
-          ...commentToEdit.content,
-          replyText: data.content.replyText,
+        const comment = {
+          ...data.comment,
+          text: commentToReply.text,
+          by: {
+            name: sessionValidation.user.name,
+            employeeCode: sessionValidation.user.employeeCode,
+            connectionID: sessionValidation.user.connectionID,
+            departmentId: sessionValidation.user.department.code,
+            departmentName: sessionValidation.user.department.name,
+          },
         };
+        task.data.comments.push(comment);
+
+        console.log("comment", comment);
 
         //add activity
         const activityEntry = {
           action: data.type,
           id: Date.now(),
+          source: "comment",
           time: new Date().toISOString(),
           content: {
             commentId,
-            replyText: data.content.replyText,
-            text: commentToEdit.text,
           },
           by: {
             name: sessionValidation.user.name,
@@ -1612,7 +1678,58 @@ export async function POST(request) {
         task.markModified("data");
         await task.save();
       }
+      if (data.type === "comment-like") {
+        const commentId = data.data.commentId;
 
+        // Find the comment once
+        const commentToLike = task.data.comments.find(
+          (comment) => comment.id === commentId
+        );
+
+        if (!commentToLike) {
+          throw new Error("Comment not found");
+        }
+        if (commentToLike.content.isLiked) {
+          return NextResponse.json(
+            { status: "fail", message: "Comment already liked" },
+            { status: StatusCodes.BAD_REQUEST }
+          );
+        }
+
+        commentToLike.content = {
+          ...commentToLike.content,
+          isLiked: true,
+          likeBy: {
+            name: sessionValidation.user.name,
+            employeeCode: sessionValidation.user.employeeCode,
+            connectionID: sessionValidation.user.connectionID,
+            departmentId: sessionValidation.user.department.code,
+            departmentName: sessionValidation.user.department.name,
+          },
+        };
+
+        // //add activity
+        const activityEntry = {
+          action: data.type,
+          id: Date.now(),
+          source: "comment",
+          time: new Date().toISOString(),
+          content: {
+            commentId,
+          },
+          by: {
+            name: sessionValidation.user.name,
+            employeeCode: sessionValidation.user.employeeCode,
+            connectionID: sessionValidation.user.connectionID,
+            departmentId: sessionValidation.user.department.code,
+            departmentName: sessionValidation.user.department.name,
+          },
+        };
+
+        task.data.activity.push(activityEntry);
+        task.markModified("data");
+        await task.save();
+      }
       if (data.type === "deleteComment") {
         const commentId = data.data.commentId;
 
@@ -1625,27 +1742,17 @@ export async function POST(request) {
           throw new Error("Comment not found");
         }
 
-        const content =
-          commentToDelete.type === "text"
-            ? { text: commentToDelete.text, taskId: task.taskId }
-            : {
-                audio: {
-                  file: commentToDelete.data?.audio?.file || null,
-                  filePublicId:
-                    commentToDelete.data?.audio?.filePublicId || null,
-                },
-                taskId: task.taskId,
-              };
+        commentToDelete.status = "deleted";
 
         // Add to activity log
         const activityEntry = {
-          action:
-            commentToDelete.type === "text"
-              ? "delete-comment-text"
-              : "delete-comment-audio",
+          action: `delete-${commentToDelete.type}`,
           id: Date.now(),
+          source: "comment",
           time: new Date().toISOString(),
-          content: content,
+          content: {
+            commentId,
+          },
           by: {
             name: sessionValidation.user.name,
             employeeCode: sessionValidation.user.employeeCode,
@@ -1666,6 +1773,7 @@ export async function POST(request) {
         await task.save();
       }
 
+      // -------------------------------------
       if (data.type === "editTask") {
         //update task
         if (data.data.name !== undefined) task.name = data.data.name;
@@ -1712,74 +1820,22 @@ export async function POST(request) {
 
         await task.save();
       }
-
-      if (data.type === "comment-like") {
-       
-        const commentId = data.data.commentId;
-
-        // Find the comment once
-        const commentToLike = task.data.comments.find(
-          (comment) => comment.id === commentId
-        );
-
-        if (!commentToLike) {
-          throw new Error("Comment not found");
-        }
-        if (commentToLike.content.isLiked) {
-          return NextResponse.json(
-            { status: "fail", message: "Comment already liked" },
-            { status: StatusCodes.BAD_REQUEST }
-          );
-        }
-
-      
-        commentToLike.content = {
-          ...commentToLike.content,
-          isLiked: true,
-        };
-
-        // //add activity
-        const activityEntry = {
-          action: data.type,
-          id: Date.now(),
-          time: new Date().toISOString(),
-          content: {
-            commentId,
-          },
-          by: {
-            name: sessionValidation.user.name,
-            employeeCode: sessionValidation.user.employeeCode,
-            connectionID: sessionValidation.user.connectionID,
-            departmentId: sessionValidation.user.department.code,
-            departmentName: sessionValidation.user.department.name,
-          },
-        };
-
-        task.data.activity.push(activityEntry);
-        task.markModified("data");
-        await task.save();
-      }
-
       if (data.type === "remove-attachment") {
-        console.log('calling remove attachment', data)
-       
+        console.log("calling remove attachment", data);
+
         const attachmentId = data.attachmentId;
 
         // Find the comment once
-        const attachmentToRemove= task.files.find(
+        const attachmentToRemove = task.files.find(
           (file) => file.id === attachmentId
         );
 
         if (!attachmentToRemove) {
           throw new Error("Attachment not found");
         }
-        console.log('deleting file', attachmentToRemove)
+        console.log("deleting file", attachmentToRemove);
 
         attachmentToRemove.status = "deleted";
-        
-      
-   
-
 
         // //add activity
         const activityEntry = {
@@ -1787,7 +1843,7 @@ export async function POST(request) {
           id: Date.now(),
           time: new Date().toISOString(),
           content: {
-            attachment:attachmentToRemove
+            attachment: attachmentToRemove,
           },
           by: {
             name: sessionValidation.user.name,

@@ -224,12 +224,13 @@ export async function POST(request) {
         if (data.type === "comment-audio") {
           const comment = {
             id: Date.now(),
-            type: "audio",
-            data: {
+            type: "comment-audio",
+            content: {
               audio: {
                 file: file,
                 filePublicId: filePublicId,
               },
+              taskId: data.source,
             },
             tag: [],
             text: "",
@@ -245,8 +246,7 @@ export async function POST(request) {
             avatar: "", // Replace with actual avatar path
           };
 
-          console.log("data", data);
-          console.log("id", data.source);
+  
 
           //find task by id
           const task = await Task.findById(data.source);

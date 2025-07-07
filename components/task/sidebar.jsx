@@ -15,7 +15,7 @@ import { Tree } from "@/components/ui/tree";
 import { Input } from "@/components/ui/input";
 
 
-export function Nav({ isCollapsed = false,onSelect,data }) {
+export function Nav({ isCollapsed = false,onSelect,data,setGroupId,setShowCreateProject }) {
   const [searchQuery, setSearchQuery] = useState("");
   const [filteredData, setFilteredData] = useState(data);
 
@@ -67,6 +67,9 @@ export function Nav({ isCollapsed = false,onSelect,data }) {
           data={filteredData}
           onSelect={onSelect}
           defaultExpandedKeys={["projects"]}
+          setGroupId={setGroupId}
+          setShowCreateProject={setShowCreateProject}
+          // handleCreateProject={handleCreateProject}
           className="data-[open=true]:bg-primary data-[open=true]:text-primary-foreground"
         />
         {searchQuery && filteredData.length === 0 && (
