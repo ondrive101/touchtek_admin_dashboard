@@ -11,7 +11,9 @@ import Employee from "@/lib/models/Employee";
 import ToDo from "@/lib/models/ToDo";
 import { nanoid } from "nanoid";
 import Task from "@/lib/models/Task";
-
+import dayjs from "dayjs";
+import isSameOrBefore from "dayjs/plugin/isSameOrBefore";
+dayjs.extend(isSameOrBefore);
 // Session validation function
 const validateSession = async (session) => {
   console.log("Validating session...");
