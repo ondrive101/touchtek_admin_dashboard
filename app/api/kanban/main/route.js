@@ -1022,27 +1022,47 @@ export async function POST(request) {
 
   if (reqBody.route === "getTaskGroups") {
     try {
+      const userId = sessionValidation.user.employeeCode;
+      console.log("userId", userId);
+  
       const groups = await TaskGroup.find({}).sort({ order: 1 });
+  
       const projects = await TaskProject.find()
-        .select("title folderId createdAt code") // space-separated field names
+        .select("title folderId createdAt code createdByDepartment members")
         .sort({ createdAt: -1 });
-
+  
       if (!groups) {
         return NextResponse.json(
           { status: "fail", message: "unable to get groups" },
           { status: StatusCodes.BAD_REQUEST }
         );
       }
-      const list = groups.map((group) => {
-        const groupProjects = projects.filter(
-          (project) => project.folderId?.toString() === group._id.toString()
+  
+      // Only include projects where user is creator or member
+      const filteredProjects = projects.filter((project) => {
+        const isCreator = project.createdByDepartment?.employeeId === userId;
+        const isMember = project.members?.some(
+          (member) => member?.employeeCode === userId
         );
+        return isCreator || isMember;
+      });
+  
+      const list = groups.map((group) => {
+        const groupProjects = filteredProjects
+          .filter((project) => project.folderId?.toString() === group._id.toString())
+          .map((project) => {
+            const p = project.toObject();
+            p.user =
+              p.createdByDepartment?.employeeId === userId ? "creator" : "member";
+            return p;
+          });
+  
         return {
-          ...group.toObject(), // Ensure Mongoose document is converted to plain object
+          ...group.toObject(),
           projects: groupProjects,
         };
       });
-
+  
       return NextResponse.json({
         status: "success",
         message: "return successfully",
@@ -1058,8 +1078,10 @@ export async function POST(request) {
       );
     }
   }
-
+  
+  
   if (reqBody.route === "createTaskProject") {
+    console.log('body received', reqBody)
     try {
       if (reqBody.data.type === "main") {
         //step 1: fetch all departments employees
@@ -1193,7 +1215,9 @@ export async function POST(request) {
           members: employees,
           data: {
             base: "",
-            customColums:[],
+            customColums:{
+              base:"",
+            },
             defaultView:"list"
           },
         };
@@ -1208,6 +1232,99 @@ export async function POST(request) {
       }
 
       if (reqBody.data.type === "main-after") {
+        console.log('body received', reqBody.data)
+             //step 1: fetch all departments employees
+             const departments = await Department.find({});
+
+             const deptWithEmployees = departments.map((dept) => {
+               const allEmployees = dept.teams.flatMap(
+                 (team) => team.attachedEmployees || []
+               );
+               return {
+                 departmentId: dept._id,
+                 departmentName: dept.name,
+                 employees: allEmployees,
+               };
+             });
+     
+             const employees = deptWithEmployees.flatMap((dept) =>
+               dept.employees
+                 .filter((emp) => emp.status === "active")
+                 .map((emp) => ({
+                   employeeCode: emp.employeeCode,
+                 }))
+             );
+
+
+             const payload = {
+              title: reqBody.data.name,
+              description: "",
+              folderId: reqBody.data.groupId,
+              color: "#000000",
+              code: generatCode(4, 3),
+              boards: [
+                {
+                  name: "To-do",
+                  boardId: generatCode(4, 3),
+                  order: 1,
+                  color: "#000000",
+                  data: {
+                    base: "",
+                  },
+                },
+                {
+                  name: "In-Progress",
+                  boardId: generatCode(4, 3),
+                  order: 2,
+                  color: "#000000",
+                  data: {
+                    base: "",
+                  },
+                },
+                {
+                  name: "Completed",
+                  boardId: generatCode(4, 3),
+                  order: 3,
+                  color: "#000000",
+                  data: {
+                    base: "",
+                  },
+                },
+                {
+                  name: "Verified",
+                  boardId: generatCode(4, 3),
+                  order: 4,
+                  color: "#000000",
+                  data: {
+                    base: "",
+                  },
+                },
+              ],
+              startDate:reqBody.data.startDate,
+              endDate:reqBody.data.endDate,
+              createdByDepartment: {
+                departmentId: sessionValidation.user.department.code,
+                teamId: sessionValidation.user.team.teamID,
+                employeeId: sessionValidation.user.employeeCode,
+                connectionID: sessionValidation.user.connectionID,
+              },
+              members: reqBody.data.members,
+              data: {
+                base: "",
+                customColums:{
+                  base:"",
+                },
+                defaultView:reqBody.data.defaultView
+              },
+            };
+            // step 5: create project
+            const project = await TaskProject.create(payload);
+            if (!project) {
+              return NextResponse.json(
+                { status: "fail", message: "unable to create new project" },
+                { status: StatusCodes.BAD_REQUEST }
+              );
+            }
       }
       return NextResponse.json({
         status: "success",

@@ -11,7 +11,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { useForm, Controller } from "react-hook-form";
-
+import { useEffect } from "react";
 import {
   Dialog,
   DialogContent,
@@ -83,6 +83,9 @@ const Attachments = ({ task, session, refetchSprint }) => {
     setPendingFile(null);
     setShowPreview(false);
   };
+  useEffect(() => {
+    setFiles(task?.files || []);
+  }, [task?.files]);
 
   const handleFileUpload = (uploadedFile) => {
     if (!uploadedFile) return;
@@ -430,10 +433,10 @@ const Attachments = ({ task, session, refetchSprint }) => {
                       Cancel
                     </Button>
 
-                    {loading ? (
+                    {loading || isPending ? (
                       <Button>
                         <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                        Loading ...
+                        Uploading ...
                       </Button>
                     ) : (
                       <Button

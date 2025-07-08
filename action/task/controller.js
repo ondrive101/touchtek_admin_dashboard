@@ -234,7 +234,7 @@ export async function createTaskProject(data,session) {
       session: sessionNew,
     };
 
-    // console.log("Payload action:", payload);
+    console.log("Payload action:", payload);
     const response = await api.post("/kanban/main", payload);
     return response.data;
   } catch (error) {

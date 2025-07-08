@@ -1064,7 +1064,7 @@ const TaskSheet = ({
                               <div>
                                 {editMode && editingComment === comment.id ? (
                                   <Textarea
-                                    defaultValue={comment?.text}
+                                    defaultValue={''}
                                     className="w-full mt-1"
                                     onChange={(e) =>
                                       setEditedCommentText(e.target.value)
@@ -1072,7 +1072,7 @@ const TaskSheet = ({
                                   />
                                 ) : editMode && replyComment === comment.id ? (
                                   <Textarea
-                                    defaultValue={comment?.text}
+                                    defaultValue={''}
                                     className="w-full mt-1"
                                     onChange={(e) =>
                                       setReplyCommentText(e.target.value)

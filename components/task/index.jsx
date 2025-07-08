@@ -38,6 +38,7 @@ const Task = ({ session,navCollapsedSize }) => {
   const [showSidebar, setShowSidebar] = React.useState(false);
   const [showCreateProject, setShowCreateProject] = React.useState(false);
   const [groupId, setGroupId] = React.useState('');
+  const [groupClicked, setGroupClicked] = React.useState('');
   const [loading, setLoading] = useState(false);
   const isDesktop = useMediaQuery("(max-width: 1280px)");
   const [filter, setFilter] = useState({
@@ -266,6 +267,7 @@ const Task = ({ session,navCollapsedSize }) => {
                         onSelect={handleSprintSelect}
                         setGroupId={setGroupId}
                         setShowCreateProject={setShowCreateProject}
+                        setGroupClicked={setGroupClicked}
                         // handleCreateProject={handleCreateProject}
                       />
                     </CardContent>
@@ -339,6 +341,10 @@ const Task = ({ session,navCollapsedSize }) => {
         <AddProject
           // project={project}
           // refetchSprint={refetchSprint}
+          taskGroupsRefetch={taskGroupsRefetch}
+          groupClicked={groupClicked}
+          groupId={groupId}
+          session={session}
           open={showCreateProject}
           setOpen={setShowCreateProject}
       

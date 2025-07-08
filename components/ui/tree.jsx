@@ -167,7 +167,8 @@ const Tree = ({
   className,
   showLine = false,
   setGroupId,
-  setShowCreateProject
+  setShowCreateProject,
+  setGroupClicked
 }) => {
   const [treeData, setTreeData] = useState(data);
   const [expandedKeys, setExpandedKeys] = useState(defaultExpandedKeys);
@@ -253,9 +254,9 @@ const Tree = ({
      selectedKeys={selectedKeys}
      isRootNode={true} // This adds group divider
      onAddClick={(folderNode) => {
-      // ✅ Your custom logic for adding files
-      // console.log("Add file to folder:", folderNode);
+ 
       setShowCreateProject(true);
+      setGroupClicked(folderNode)
       setGroupId(folderNode.id)
 
     }}
