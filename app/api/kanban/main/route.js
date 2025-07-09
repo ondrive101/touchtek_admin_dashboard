@@ -1024,20 +1024,20 @@ export async function POST(request) {
     try {
       const userId = sessionValidation.user.employeeCode;
       console.log("userId", userId);
-  
+
       const groups = await TaskGroup.find({}).sort({ order: 1 });
-  
+
       const projects = await TaskProject.find()
         .select("title folderId createdAt code createdByDepartment members")
         .sort({ createdAt: -1 });
-  
+
       if (!groups) {
         return NextResponse.json(
           { status: "fail", message: "unable to get groups" },
           { status: StatusCodes.BAD_REQUEST }
         );
       }
-  
+
       // Only include projects where user is creator or member
       const filteredProjects = projects.filter((project) => {
         const isCreator = project.createdByDepartment?.employeeId === userId;
@@ -1046,23 +1046,27 @@ export async function POST(request) {
         );
         return isCreator || isMember;
       });
-  
+
       const list = groups.map((group) => {
         const groupProjects = filteredProjects
-          .filter((project) => project.folderId?.toString() === group._id.toString())
+          .filter(
+            (project) => project.folderId?.toString() === group._id.toString()
+          )
           .map((project) => {
             const p = project.toObject();
             p.user =
-              p.createdByDepartment?.employeeId === userId ? "creator" : "member";
+              p.createdByDepartment?.employeeId === userId
+                ? "creator"
+                : "member";
             return p;
           });
-  
+
         return {
           ...group.toObject(),
           projects: groupProjects,
         };
       });
-  
+
       return NextResponse.json({
         status: "success",
         message: "return successfully",
@@ -1078,10 +1082,9 @@ export async function POST(request) {
       );
     }
   }
-  
-  
+
   if (reqBody.route === "createTaskProject") {
-    console.log('body received', reqBody)
+    console.log("body received", reqBody);
     try {
       if (reqBody.data.type === "main") {
         //step 1: fetch all departments employees
@@ -1204,8 +1207,8 @@ export async function POST(request) {
               },
             },
           ],
-          startDate:dayjs().format("YYYY-MM-DD"),
-          endDate:null,
+          startDate: dayjs().format("YYYY-MM-DD"),
+          endDate: null,
           createdByDepartment: {
             departmentId: sessionValidation.user.department.code,
             teamId: sessionValidation.user.team.teamID,
@@ -1215,10 +1218,10 @@ export async function POST(request) {
           members: employees,
           data: {
             base: "",
-            customColums:{
-              base:"",
+            customColums: {
+              base: "",
             },
-            defaultView:"list"
+            defaultView: "list",
           },
         };
         // step 5: create project
@@ -1232,99 +1235,98 @@ export async function POST(request) {
       }
 
       if (reqBody.data.type === "main-after") {
-        console.log('body received', reqBody.data)
-             //step 1: fetch all departments employees
-             const departments = await Department.find({});
+        console.log("body received", reqBody.data);
+        //step 1: fetch all departments employees
+        const departments = await Department.find({});
 
-             const deptWithEmployees = departments.map((dept) => {
-               const allEmployees = dept.teams.flatMap(
-                 (team) => team.attachedEmployees || []
-               );
-               return {
-                 departmentId: dept._id,
-                 departmentName: dept.name,
-                 employees: allEmployees,
-               };
-             });
-     
-             const employees = deptWithEmployees.flatMap((dept) =>
-               dept.employees
-                 .filter((emp) => emp.status === "active")
-                 .map((emp) => ({
-                   employeeCode: emp.employeeCode,
-                 }))
-             );
+        const deptWithEmployees = departments.map((dept) => {
+          const allEmployees = dept.teams.flatMap(
+            (team) => team.attachedEmployees || []
+          );
+          return {
+            departmentId: dept._id,
+            departmentName: dept.name,
+            employees: allEmployees,
+          };
+        });
 
+        const employees = deptWithEmployees.flatMap((dept) =>
+          dept.employees
+            .filter((emp) => emp.status === "active")
+            .map((emp) => ({
+              employeeCode: emp.employeeCode,
+            }))
+        );
 
-             const payload = {
-              title: reqBody.data.name,
-              description: "",
-              folderId: reqBody.data.groupId,
+        const payload = {
+          title: reqBody.data.name,
+          description: "",
+          folderId: reqBody.data.groupId,
+          color: "#000000",
+          code: generatCode(4, 3),
+          boards: [
+            {
+              name: "To-do",
+              boardId: generatCode(4, 3),
+              order: 1,
               color: "#000000",
-              code: generatCode(4, 3),
-              boards: [
-                {
-                  name: "To-do",
-                  boardId: generatCode(4, 3),
-                  order: 1,
-                  color: "#000000",
-                  data: {
-                    base: "",
-                  },
-                },
-                {
-                  name: "In-Progress",
-                  boardId: generatCode(4, 3),
-                  order: 2,
-                  color: "#000000",
-                  data: {
-                    base: "",
-                  },
-                },
-                {
-                  name: "Completed",
-                  boardId: generatCode(4, 3),
-                  order: 3,
-                  color: "#000000",
-                  data: {
-                    base: "",
-                  },
-                },
-                {
-                  name: "Verified",
-                  boardId: generatCode(4, 3),
-                  order: 4,
-                  color: "#000000",
-                  data: {
-                    base: "",
-                  },
-                },
-              ],
-              startDate:reqBody.data.startDate,
-              endDate:reqBody.data.endDate,
-              createdByDepartment: {
-                departmentId: sessionValidation.user.department.code,
-                teamId: sessionValidation.user.team.teamID,
-                employeeId: sessionValidation.user.employeeCode,
-                connectionID: sessionValidation.user.connectionID,
-              },
-              members: reqBody.data.members,
               data: {
                 base: "",
-                customColums:{
-                  base:"",
-                },
-                defaultView:reqBody.data.defaultView
               },
-            };
-            // step 5: create project
-            const project = await TaskProject.create(payload);
-            if (!project) {
-              return NextResponse.json(
-                { status: "fail", message: "unable to create new project" },
-                { status: StatusCodes.BAD_REQUEST }
-              );
-            }
+            },
+            {
+              name: "In-Progress",
+              boardId: generatCode(4, 3),
+              order: 2,
+              color: "#000000",
+              data: {
+                base: "",
+              },
+            },
+            {
+              name: "Completed",
+              boardId: generatCode(4, 3),
+              order: 3,
+              color: "#000000",
+              data: {
+                base: "",
+              },
+            },
+            {
+              name: "Verified",
+              boardId: generatCode(4, 3),
+              order: 4,
+              color: "#000000",
+              data: {
+                base: "",
+              },
+            },
+          ],
+          startDate: reqBody.data.startDate,
+          endDate: reqBody.data.endDate,
+          createdByDepartment: {
+            departmentId: sessionValidation.user.department.code,
+            teamId: sessionValidation.user.team.teamID,
+            employeeId: sessionValidation.user.employeeCode,
+            connectionID: sessionValidation.user.connectionID,
+          },
+          members: reqBody.data.members,
+          data: {
+            base: "",
+            customColums: {
+              base: "",
+            },
+            defaultView: reqBody.data.defaultView,
+          },
+        };
+        // step 5: create project
+        const project = await TaskProject.create(payload);
+        if (!project) {
+          return NextResponse.json(
+            { status: "fail", message: "unable to create new project" },
+            { status: StatusCodes.BAD_REQUEST }
+          );
+        }
       }
       return NextResponse.json({
         status: "success",
@@ -1658,7 +1660,15 @@ export async function POST(request) {
             departmentName: sessionValidation.user.department.name,
           },
         };
+
         task.data.comments.push(comment);
+
+        //  uniquely collect tag members
+        for (const member of data.comment.tag) {
+          if (member?.employeeCode && !task.tag.includes(member.employeeCode)) {
+            task.tag.push(member.employeeCode);
+          }
+        }
 
         //add activity
         const activityEntry = {
@@ -1772,7 +1782,12 @@ export async function POST(request) {
         };
         task.data.comments.push(comment);
 
-        console.log("comment", comment);
+       
+        for (const member of data.comment.tag) {
+          if (member?.employeeCode && !task.tag.includes(member.employeeCode)) {
+            task.tag.push(member.employeeCode);
+          }
+        }
 
         //add activity
         const activityEntry = {
@@ -1862,6 +1877,10 @@ export async function POST(request) {
         }
 
         commentToDelete.status = "deleted";
+
+
+     
+
 
         // Add to activity log
         const activityEntry = {

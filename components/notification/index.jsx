@@ -13,6 +13,7 @@ import dayjs from "dayjs";
 import relativeTime from "dayjs/plugin/relativeTime";
 import isToday from "dayjs/plugin/isToday";
 import isYesterday from "dayjs/plugin/isYesterday";
+import { useQuery } from "@tanstack/react-query";
 
 dayjs.extend(relativeTime);
 dayjs.extend(isToday);
@@ -69,13 +70,30 @@ function insertDateDividers(messagesRaw) {
   return finalMessages;
 }
 
-
 const Notification = () => {
   const [activeChannel, setActiveChannel] = useState("tasks");
   const [activeChannelMessages, setActiveChannelMessages] = useState([]);
   const [loading, setLoading] = useState(false);
   const [messages, setMessages] = useState([]);
   const session = useSession();
+
+  const {
+    data: notificationData,
+    isLoading: notificationLoading,
+    error: notificationError,
+    refetch: notificationRefetch,
+  } = useQuery({
+    queryKey: ["notification-Query", session],
+    queryFn: () => getNotificationMessages(activeChannel, session?.data),
+    enabled: !!activeChannel,
+  });
+
+  useEffect(() => {
+    if (notificationData) {
+      console.log("notificationData", notificationData?.data);
+      setActiveChannelMessages(notificationData?.data);
+    }
+  }, [notificationData]);
 
   useEffect(() => {
     const fetchNotificationMessages = async () => {
@@ -85,9 +103,12 @@ const Notification = () => {
           channel: activeChannel,
         };
 
-        const response = await getNotificationMessages(payload, session?.data);
+        const response = await getNotificationMessages(
+          activeChannel,
+          session?.data
+        );
         if (response.status === "success") {
-          setMessages(insertDateDividers(response.data));
+          setActiveChannelMessages(response?.data);
         } else {
           toast.error(response.message, {
             autoClose: 1000,
@@ -108,7 +129,6 @@ const Notification = () => {
     }
   }, [activeChannel]);
 
-
   const handleChannelChange = (channelId) => {
     setActiveChannel(channelId);
   };
@@ -126,7 +146,7 @@ const Notification = () => {
             activeChannel={activeChannel}
             onChannelChange={handleChannelChange}
           />
-          <NotificationMain activeChannel={activeChannel} messages={messages} />
+          <NotificationMain activeChannel={activeChannel} messages={activeChannelMessages} />
           <aside className="w-full md:w-[320px] p-6 flex flex-col space-y-6 bg-white rounded-tr-2xl rounded-br-2xl">
             <NotificationPracticeBox />
           </aside>

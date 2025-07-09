@@ -78,6 +78,11 @@ const ProfileInfo = () => {
               icon: "heroicons:paper-airplane",
               href:"#"
             },
+            {
+              name: "Hierarchy",
+              icon: "heroicons:paper-airplane",
+              href:"#"
+            },
         
           ].map((item, index) => (
             <Link

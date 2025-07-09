@@ -110,7 +110,6 @@ export async function POST(request) {
         // createdAt: -1,
       });
 
-
       return NextResponse.json({
         status: "success",
         message: "return successfully",
@@ -129,44 +128,49 @@ export async function POST(request) {
 
   if (reqBody.route === "getNotificationMessages") {
     try {
-      const employeeList = await Employee.find({}).sort({
-      });
+      const employeeList = await Employee.find({}).sort({});
 
       const today = dayjs().startOf("day");
 
-   
       // calculation birthday notifications
       const BirthdayEmployee = (daysAhead = 5) => {
         const today = dayjs().startOf("day");
         const endDate = today.add(daysAhead, "day");
-    
-        return employeeList?.filter((employee) => {
-    
-          const dob = dayjs(employee.dateOfBirth);
-          let birthdayThisYear = dayjs(`${today.year()}-${dob.format("MM-DD")}`);
-          if (dob.format("MM-DD") === "02-29" && !dayjs().isLeapYear()) {
-            birthdayThisYear = dayjs(`${today.year()}-03-01`);
-          }
-          
-          return (
-            birthdayThisYear.isSame(today, "day") ||
-            (birthdayThisYear.isAfter(today, "day") &&
-              birthdayThisYear.isSameOrBefore(endDate, "day"))
-          );
-        }) || [];
-      }
+
+        return (
+          employeeList?.filter((employee) => {
+            const dob = dayjs(employee.dateOfBirth);
+            let birthdayThisYear = dayjs(
+              `${today.year()}-${dob.format("MM-DD")}`
+            );
+            if (dob.format("MM-DD") === "02-29" && !dayjs().isLeapYear()) {
+              birthdayThisYear = dayjs(`${today.year()}-03-01`);
+            }
+
+            return (
+              birthdayThisYear.isSame(today, "day") ||
+              (birthdayThisYear.isAfter(today, "day") &&
+                birthdayThisYear.isSameOrBefore(endDate, "day"))
+            );
+          }) || []
+        );
+      };
       const birthdayWishes = BirthdayEmployee(30).map((emp) => {
         const dob = dayjs(emp.dateOfBirth);
         let birthdayThisYear = dayjs(`${today.year()}-${dob.format("MM-DD")}`);
-        if (dob.format("MM-DD") === "02-29" && !dayjs(`${today.year()}-02-29`).isValid()) {
+        if (
+          dob.format("MM-DD") === "02-29" &&
+          !dayjs(`${today.year()}-02-29`).isValid()
+        ) {
           birthdayThisYear = dayjs(`${today.year()}-03-01`);
         }
-  
+
         const daysLeft = birthdayThisYear.diff(today, "day");
-  
+
         return {
           channel: "birthdays",
-          avatar: "https://storage.googleapis.com/a1aa/image/f3c9338b-28a9-4910-f132-57b0bcbd2caa.jpg",
+          avatar:
+            "https://storage.googleapis.com/a1aa/image/f3c9338b-28a9-4910-f132-57b0bcbd2caa.jpg",
           username: emp.name,
           level: 21,
           time: dayjs().format("YYYY-MM-DD HH:mm:ss"),
@@ -174,37 +178,84 @@ export async function POST(request) {
         };
       });
 
-      //calculation task notifications
+      
+      // Only include projects where user is creator or member
       let tasks = await Task.find({}).lean();
-      let allTimelineEvents = tasks.flatMap(task => 
-        (task.data?.timeline || []).map(event => ({
-          ...event,
-          content: event.content 
-            ? typeof event.content === 'string'
-              ? { description: event.content, taskName: task.name, taskId: task.taskId }
-              : { ...event.content, taskName: task.name, taskId: task.taskId }
-            : { taskName: task.name, taskId: task.taskId }
-        }))
-      );
+      const userId = sessionValidation.user.employeeCode;
 
-
-
-      //prepare all events in defined Format
-      let allTaskEvents = allTimelineEvents.map(event => {
-        return {
-          channel: "tasks",
-          avatar: "https://storage.googleapis.com/a1aa/image/f3c9338b-28a9-4910-f132-57b0bcbd2caa.jpg",
-          username: event.by.name,
-          level: 21,
-          time: dayjs(event.time).format("YYYY-MM-DD HH:mm:ss"),  
-          message: {...event.content, action: event.action},
-        };
+      const filteredTasks = tasks.filter((task) => {
+        const isCreator = task.createdByDepartment?.employeeId === userId;
+        const isAssignTo = task.assignedTo?.includes(userId);
+      
+        if (isCreator || isAssignTo) return true;
+      
+        // Check if user is tagged in any comment
+        return task.data?.comments?.some((comment) =>
+          (comment.tag || []).some((member) => member?.employeeCode === userId)
+        );
+      });
+      
+      const taskList = filteredTasks.map((task) => {
+        const isCreator = task.createdByDepartment?.employeeId === userId;
+        const isAssignTo = task.assignedTo?.includes(userId);
+        const isTagged = task.data?.comments?.some((comment) =>
+          (comment.tag || []).some((member) => member?.employeeCode === userId)
+        );
+      
+        const p = task;
+        p.user = isCreator
+          ? "creator"
+          : isAssignTo
+          ? "assignTo"
+          : isTagged
+          ? "tagged"
+          : "";
+      
+        return p;
       });
 
 
-  
-      const payload =  [...birthdayWishes,...allTaskEvents] ;
-      console.log("payload",payload)
+
+
+      // let allTimelineEvents = tasks.flatMap((task) =>
+      //   (task.data?.timeline || []).map((event) => ({
+      //     ...event,
+      //     content: event.content
+      //       ? typeof event.content === "string"
+      //         ? {
+      //             description: event.content,
+      //             taskName: task.name,
+      //             taskId: task.taskId,
+      //           }
+      //         : { ...event.content, taskName: task.name, taskId: task.taskId }
+      //       : { taskName: task.name, taskId: task.taskId },
+      //   }))
+      // );
+
+      //prepare all events in defined Format
+      // let allTaskEvents = allTimelineEvents.map((event) => {
+      //   return {
+      //     channel: "tasks",
+      //     avatar:
+      //       "https://storage.googleapis.com/a1aa/image/f3c9338b-28a9-4910-f132-57b0bcbd2caa.jpg",
+      //     username: event.by.name,
+      //     level: 21,
+      //     time: dayjs(event.time).format("YYYY-MM-DD HH:mm:ss"),
+      //     message: { ...event.content, action: event.action },
+      //   };
+      // });
+
+      const payload = [];
+
+
+      if(reqBody.data === "tasks"){
+        payload.push(...taskList);
+      }
+
+      if(reqBody.data === "birthdays"){
+        payload.push(...birthdayWishes);
+      }
+
 
 
       return NextResponse.json({
@@ -222,7 +273,6 @@ export async function POST(request) {
       );
     }
   }
-
 
   // If no route is matched
   return NextResponse.json(

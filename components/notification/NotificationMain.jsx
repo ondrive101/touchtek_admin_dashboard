@@ -3,7 +3,7 @@ import React, { useState } from 'react';
 const NotificationMain = ({ activeChannel, messages }) => {
   // State for navigation tabs
   const [activeTab, setActiveTab] = useState('notifications');
-  const [activeSubTab, setActiveSubTab] = useState('assigned');
+  const [activeSubTab, setActiveSubTab] = useState('all');
 
   const channelInfo = {
     tasks: {
@@ -26,7 +26,7 @@ const NotificationMain = ({ activeChannel, messages }) => {
   const currentChannel = channelInfo[activeChannel] || channelInfo.tasks;
 
   // Filter messages based on active channel
-  const filteredMessages = messages.filter(msg => msg.channel === activeChannel || msg.isDateDivider);
+  // const filteredMessages = messages.filter(msg => msg.channel === activeChannel || msg.isDateDivider);
 
   return (
     <div className="flex-1 flex flex-col border-r border-gray-200 px-6 py-4 space-y-6 text-sm text-[#334155]">
@@ -116,11 +116,14 @@ const NotificationMain = ({ activeChannel, messages }) => {
       </div>
 
       {/* Notification Card */}
-      <div className="mt-6 bg-[#f8fafc] rounded-md border border-gray-200 p-5">
-        <div className="flex justify-between items-start">
-          <div className="flex items-center space-x-2 text-gray-500 text-xs">
-            <i className="far fa-clock"></i>
-            <span>Task</span>
+
+
+      {messages?.map((message, index) => (
+        <div className="mt-6 bg-[#f8fafc] rounded-md border border-gray-200 p-5">
+          <div className="flex justify-between items-start">
+            <div className="flex items-center space-x-2 text-gray-500 text-xs">
+              <i className="far fa-clock"></i>
+              <span>Task</span>
           </div>
           <button className="flex items-center space-x-1 border border-gray-300 rounded-md px-3 py-1 text-xs text-gray-700 hover:bg-gray-100 transition-colors duration-200" type="button">
             <i className="far fa-folder-open"></i>
@@ -241,6 +244,7 @@ const NotificationMain = ({ activeChannel, messages }) => {
           </div>
         </div>
       </div>
+      ))}
     </div>
   );
 };
