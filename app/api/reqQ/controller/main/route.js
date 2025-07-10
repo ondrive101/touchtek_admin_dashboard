@@ -274,6 +274,32 @@ export async function POST(request) {
     }
   }
 
+  if (reqBody.route === "getUserProfile") {
+    try {
+
+      console.log(user)
+      const profile = await Employee.findOne({
+        employeeCode: user.employeeCode,
+      });
+
+      console.log(profile)
+
+      return NextResponse.json({
+        status: "success",
+        message: "return successfully",
+        data: profile,
+      });
+    } catch (e) {
+      return NextResponse.json(
+        {
+          status: "fail",
+          message: e.message || "An error occurred...",
+        },
+        { status: StatusCodes.BAD_REQUEST }
+      );
+    }
+  }
+
   // If no route is matched
   return NextResponse.json(
     {

@@ -3,7 +3,7 @@ import { Dialog, DialogContent, DialogTrigger } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Icon } from "@iconify/react";
 import NotificationSidebar from "./NotificationSidebar";
-import NotificationMain from "./NotificationMain";
+import NotificationTask  from "./NotificationTask";
 import NotificationPracticeBox from "./NotificationPracticeBox";
 import { getNotificationMessages } from "@/action/reqQ/controller";
 import { useSession } from "next-auth/react";
@@ -146,7 +146,12 @@ const Notification = () => {
             activeChannel={activeChannel}
             onChannelChange={handleChannelChange}
           />
-          <NotificationMain activeChannel={activeChannel} messages={activeChannelMessages} />
+
+          {
+            activeChannel === "tasks" && (
+              <NotificationTask activeChannel={activeChannel} messages={activeChannelMessages} />
+            )
+          }
           <aside className="w-full md:w-[320px] p-6 flex flex-col space-y-6 bg-white rounded-tr-2xl rounded-br-2xl">
             <NotificationPracticeBox />
           </aside>

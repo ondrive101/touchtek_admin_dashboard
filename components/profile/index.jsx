@@ -1,5 +1,6 @@
 "use client";
 import * as React from "react";
+import { useEffect, useState } from "react";
 import { useSession, signOut } from "next-auth/react";
 import Image from "next/image";
 import Link from "next/link";
@@ -9,10 +10,35 @@ import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import ProfileInformation from "./personal-information";
 import { Card, CardContent } from "@/components/ui/card";
+import { useQuery } from "@tanstack/react-query";
+import { getUserProfile } from "@/action/reqQ/controller";
 
 const Profile = () => {
   const isActive = true;
-  const { data: session } = useSession();
+  const session = useSession();
+  const [profile, setProfile] = useState(null);
+
+
+  console.log(session)
+
+
+  const {
+    data: profileData,
+    isLoading: profileLoading,
+    error: profileError,
+    refetch: profileRefetch,
+  } = useQuery({
+    queryKey: ["profile-Query", session],
+    queryFn: () => getUserProfile(session?.data),
+    enabled: !!session,
+  });
+
+  useEffect(() => {
+    if (profileData) {
+      console.log("profileData", profileData?.data);
+      // setProfile(profileData?.data);
+    }
+  }, [profileData]);
 
   return (
     <>

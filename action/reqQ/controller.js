@@ -63,3 +63,33 @@ export async function getNotificationMessages(data, session) {
     };
   }
 }
+
+
+
+export async function getUserProfile(session) {
+  try {
+    const sessionNew = {
+      user: (({ image, ...rest }) => rest)(session.user),
+    };
+
+    const payload = {
+      route: "getUserProfile",
+      session: sessionNew,
+    };
+
+
+    const response = await api.post("/reqQ/controller/main", payload);
+    return response.data;
+  } catch (error) {
+    console.error("Error getting user profile:", error);
+    return {
+      status: "fail",
+      success: false,
+      message:
+        error.response?.data?.message ||
+        error.message ||
+        error.response?.data?.error ||
+        "Something went wrong!",
+    };
+  }
+}
