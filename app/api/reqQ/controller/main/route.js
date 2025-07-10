@@ -3,6 +3,7 @@ import { StatusCodes } from "http-status-codes";
 import dbConnect from "@/lib/mongoose";
 import dayjs from "dayjs";
 import isSameOrBefore from "dayjs/plugin/isSameOrBefore";
+import { comparePassword } from "@/lib/utils/password";
 dayjs.extend(isSameOrBefore);
 import User from "@/lib/models/User";
 import Product from "@/lib/models/Product";
@@ -10,6 +11,7 @@ import Supplier from "@/lib/models/Supplier";
 import { hashPassword } from "@/lib/utils/password";
 import { generatCode } from "@/lib/utils/required";
 import Department from "@/lib/models/Department";
+
 import Series from "@/lib/models/Series";
 import Purchase from "@/lib/models/Purchase";
 import multer from "multer";
@@ -178,7 +180,6 @@ export async function POST(request) {
         };
       });
 
-      
       // Only include projects where user is creator or member
       let tasks = await Task.find({}).lean();
       const userId = sessionValidation.user.employeeCode;
@@ -186,22 +187,22 @@ export async function POST(request) {
       const filteredTasks = tasks.filter((task) => {
         const isCreator = task.createdByDepartment?.employeeId === userId;
         const isAssignTo = task.assignedTo?.includes(userId);
-      
+
         if (isCreator || isAssignTo) return true;
-      
+
         // Check if user is tagged in any comment
         return task.data?.comments?.some((comment) =>
           (comment.tag || []).some((member) => member?.employeeCode === userId)
         );
       });
-      
+
       const taskList = filteredTasks.map((task) => {
         const isCreator = task.createdByDepartment?.employeeId === userId;
         const isAssignTo = task.assignedTo?.includes(userId);
         const isTagged = task.data?.comments?.some((comment) =>
           (comment.tag || []).some((member) => member?.employeeCode === userId)
         );
-      
+
         const p = task;
         p.user = isCreator
           ? "creator"
@@ -210,12 +211,9 @@ export async function POST(request) {
           : isTagged
           ? "tagged"
           : "";
-      
+
         return p;
       });
-
-
-
 
       // let allTimelineEvents = tasks.flatMap((task) =>
       //   (task.data?.timeline || []).map((event) => ({
@@ -247,16 +245,13 @@ export async function POST(request) {
 
       const payload = [];
 
-
-      if(reqBody.data === "tasks"){
+      if (reqBody.data === "tasks") {
         payload.push(...taskList);
       }
 
-      if(reqBody.data === "birthdays"){
+      if (reqBody.data === "birthdays") {
         payload.push(...birthdayWishes);
       }
-
-
 
       return NextResponse.json({
         status: "success",
@@ -276,13 +271,19 @@ export async function POST(request) {
 
   if (reqBody.route === "getUserProfile") {
     try {
-
-      console.log(user)
-      const profile = await Employee.findOne({
+      const employee = await Employee.findOne({
         employeeCode: user.employeeCode,
       });
 
-      console.log(profile)
+      const profile = {
+        gender: employee.gender,
+        name: employee.name,
+        email: employee.email,
+        department: employee.department,
+        address: employee.currentAddress,
+        contactNumber: employee.contactNumber,
+        dateOfBirth: employee.dateOfBirth,
+      };
 
       return NextResponse.json({
         status: "success",
@@ -300,6 +301,94 @@ export async function POST(request) {
     }
   }
 
+  if (reqBody.route === "editProfile") {
+    console.log("payload received", user);
+    try {
+      if (reqBody.data.type === "profile") {
+        const data = reqBody.data.data;
+
+        // Only include defined fields in update
+        const updatedFields = {};
+        if (data.name !== undefined) updatedFields.name = data.name;
+        if (data.email !== undefined) updatedFields.email = data.email;
+        if (data.address !== undefined) updatedFields.address = data.address;
+        if (data.phone !== undefined) updatedFields.contactNumber = data.phone;
+        if (data.dob !== undefined) updatedFields.dateOfBirth = data.dob;
+        if (data.gender !== undefined) updatedFields.gender = data.gender;
+        if (data.currentPassword !== undefined)
+          updatedFields.currentPassword = data.currentPassword;
+        if (data.newPassword !== undefined)
+          updatedFields.newPassword = data.newPassword;
+        if (data.confirmNewPassword !== undefined)
+          updatedFields.confirmNewPassword = data.confirmNewPassword;
+
+        // Update nested department employee
+        if (updatedFields.name || updatedFields.email) {
+          const department = await Department.findOne({
+            code: user.department.code,
+          });
+          const team = department?.teams.find(
+            (team) => team.teamID === user.team.teamID
+          );
+          const employee = team?.attachedEmployees.find(
+            (emp) => emp.employeeCode === user.employeeCode
+          );
+
+          if (employee) {
+            if (updatedFields.name) employee.name = updatedFields.name;
+            if (updatedFields.currentPassword) {
+              const isMatch = await comparePassword(
+                updatedFields.currentPassword,
+                employee.password
+              );
+              if (!isMatch) {
+                return NextResponse.json(
+                  { status: "fail", message: "Invalid current password" },
+                  { status: StatusCodes.UNAUTHORIZED }
+                );
+              }
+
+              const hashedPassword = await hashPassword(
+                updatedFields.newPassword
+              );
+              if (!hashedPassword) {
+                return NextResponse.json(
+                  { status: "fail", message: "Failed to hash password" },
+                  { status: StatusCodes.BAD_REQUEST }
+                );
+              }
+              employee.password = hashedPassword;
+            }
+
+            department.markModified("teams");
+            await department.save();
+          }
+
+          //update in main
+          const updatedEmployee = await Employee.findOneAndUpdate(
+            { employeeCode: user.employeeCode },
+            { $set: updatedFields },
+            { new: true }
+          );
+          if (!updatedEmployee) throw new Error("Employee not found");
+        }
+      }
+
+      return NextResponse.json({
+        status: "success",
+        message: "return successfully",
+        // data: profile,
+      });
+    } catch (e) {
+      return NextResponse.json(
+        {
+          status: "fail",
+          message: e.message || "An error occurred...",
+        },
+        { status: StatusCodes.BAD_REQUEST }
+      );
+    }
+  }
   // If no route is matched
   return NextResponse.json(
     {

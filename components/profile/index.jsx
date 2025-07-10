@@ -6,17 +6,19 @@ import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { User, Lock, LogOut, Pencil, Network } from "lucide-react";
+import { toast } from "react-hot-toast";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import ProfileInformation from "./personal-information";
 import { Card, CardContent } from "@/components/ui/card";
 import { useQuery } from "@tanstack/react-query";
-import { getUserProfile } from "@/action/reqQ/controller";
+import { getUserProfile, editProfile } from "@/action/reqQ/controller";
 
 const Profile = () => {
   const isActive = true;
   const session = useSession();
   const [profile, setProfile] = useState(null);
+  const [loading, setLoading] = useState(false);
 
 
   console.log(session)
@@ -30,15 +32,59 @@ const Profile = () => {
   } = useQuery({
     queryKey: ["profile-Query", session],
     queryFn: () => getUserProfile(session?.data),
-    enabled: !!session,
+    enabled: session.status === "authenticated",
   });
 
   useEffect(() => {
     if (profileData) {
       console.log("profileData", profileData?.data);
-      // setProfile(profileData?.data);
+      setProfile(profileData?.data);
     }
   }, [profileData]);
+
+
+  const handleSaveProfile = async (data) => {
+  console.log('called save function')
+      try {
+        setLoading(true);
+        const payload = {
+          type: data.type,
+          data: data.data,
+        };
+
+
+        console.log('payload send', payload)
+  
+        const response = await editProfile(payload, session?.data);
+        if (response.status === "success") {
+          toast.success("updated successfully", {
+            autoClose: 1000,
+          });
+          setLoading(false);
+
+
+          // setTimeout(() => {
+          //   signOut();
+            
+          // }, 3000);
+          
+          
+         
+        }
+        if (response.status === "fail" || response.status === "error") {
+          toast.error(response.message, {
+            autoClose: 1000,
+          });
+          setLoading(false);
+        }
+      } catch (error) {
+        console.log(error);
+        setLoading(false);
+        toast.error(error.message, {
+          autoClose: 1000,
+        });
+      }
+    };
 
   return (
     <>
@@ -49,8 +95,8 @@ const Profile = () => {
     <div className="w-full md:w-64 flex flex-col items-center py-10 space-y-6 flex-shrink-0 border-b md:border-b-0 md:border-r">
       <div className="relative">
         <Image
-          src={session?.user?.image}
-          alt={session?.user?.name ?? ""}
+          src={session?.data?.user?.image}
+          alt={session?.data?.user?.name ?? ""}
           width={96}
           height={96}
           className="rounded-full object-cover"
@@ -60,8 +106,8 @@ const Profile = () => {
         </div>
       </div>
       <div className="text-center">
-        <p className="font-bold text-sm text-gray-900">Roland Donald</p>
-        <p className="text-xs text-gray-500 mt-1">Cashier</p>
+        <p className="font-bold text-sm text-gray-900 capitalize">{profile?.name}</p>
+        <p className="text-xs text-gray-500 mt-1 capitalize">{profile?.department?.name}</p>
       </div>
       <nav className="w-full mt-6 space-y-3 px-6">
         <Button
@@ -84,7 +130,7 @@ const Profile = () => {
 
     {/* 👇 Wrap ProfileInformation inside the same div */}
     <div className="flex-1">
-      <ProfileInformation />
+      <ProfileInformation profile={profile} handleSaveProfile={handleSaveProfile}/>
     </div>
   </div>
 </CardContent>

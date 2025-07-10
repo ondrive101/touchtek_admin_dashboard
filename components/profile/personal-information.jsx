@@ -1,59 +1,49 @@
-
 import { Calendar, CheckCircle } from "lucide-react";
-import { zodResolver } from "@hookform/resolvers/zod";
-import { z } from "zod";
-import { useForm } from "react-hook-form";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import Loader from "@/components/loading";
+import { useState } from "react";
 
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import {
-  Form,
-  FormControl,
-  FormField,
-  FormItem,
-  FormLabel,
-  FormMessage,
-} from "@/components/ui/form";
-import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+export default function ProfileForm({ profile = {}, handleSaveProfile }) {
+  console.log('profile', profile);
 
-const profileSchema = z.object({
-  gender: z.enum(["male", "female"]),
-  firstName: z.string().min(1, "First name is required"),
-  lastName: z.string().min(1, "Last name is required"),
-  email: z.string().email("Invalid email address"),
-  address: z.string().min(1, "Address is required"),
-  phone: z.string().min(1, "Phone number is required"),
-  dob: z.string().min(1, "Date of birth is required"),
-  location: z.string().min(1, "Location is required"),
-  postalCode: z.string().min(1, "Postal code is required"),
-});
+  if (!profile) {
+    return <Loader />;
+  }
 
-export default function ProfileForm() {
-  const form = useForm({
-    resolver: zodResolver(profileSchema),
-    defaultValues: {
-      gender: "male",
-      firstName: "Roland",
-      lastName: "Donald",
-      email: "rolandDonald@mail.com",
-      address: "3605 Parker Rd.",
-      phone: "(405) 555-0128",
-      dob: "1 Feb, 1995",
-      location: "atlanta",
-      postalCode: "30301",
-    },
-  });
+  // Store initial profile data for reset functionality
+  const initialProfile = {
+    gender: (profile?.gender?.toLowerCase() || "male"),
+    name: (profile?.name || ""),
+    email: (profile?.email || ""),
+    address: (profile?.address || ""),
+    phone: (profile?.contactNumber || ""),
+    dob: (profile?.dateOfBirth || ""),
+    currentPassword: "",
+    newPassword: "",
+    confirmNewPassword: "",
+  };
 
-  const onSubmit = (data) => {
-    console.log(data);
+  const [formData, setFormData] = useState(initialProfile);
+
+  const handleChange = (e) => {
+    const { name, value } = e.target;
+    setFormData((prev) => ({
+      ...prev,
+      [name]: value,
+    }));
+  };
+
+  const handleGenderChange = (value) => {
+    setFormData((prev) => ({
+      ...prev,
+      gender: value,
+    }));
+  };
+
+  const handleDiscard = () => {
+    setFormData(initialProfile); // Reset to initial profile values
   };
 
   return (
@@ -61,173 +51,160 @@ export default function ProfileForm() {
       <h2 className="font-semibold text-gray-900 text-sm mb-6">
         Personal Information
       </h2>
-      <Form {...form}>
-        <form className="space-y-6" onSubmit={form.handleSubmit(onSubmit)}>
-          <FormField
-            control={form.control}
-            name="gender"
-            render={({ field }) => (
-              <FormItem>
-                <FormControl>
-                  <RadioGroup
-                    onValueChange={field.onChange}
-                    defaultValue={field.value}
-                    className="flex items-center space-x-6 text-xs text-gray-700 font-semibold"
-                  >
-                    <FormItem className="flex items-center space-x-2">
-                      <FormControl>
-                        <RadioGroupItem value="male" id="male" />
-                      </FormControl>
-                      <Label htmlFor="male" className="font-semibold cursor-pointer">
-                        Male
-                      </Label>
-                    </FormItem>
-                    <FormItem className="flex items-center space-x-2">
-                      <FormControl>
-                        <RadioGroupItem value="female" id="female" />
-                      </FormControl>
-                      <Label htmlFor="female" className="font-semibold cursor-pointer">
-                        Female
-                      </Label>
-                    </FormItem>
-                  </RadioGroup>
-                </FormControl>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
+      <form className="space-y-6">
+        <div>
+          <div className="flex items-center space-x-6 text-xs text-gray-700 font-semibold">
+            <div className="flex items-center space-x-2">
+              <input
+                type="radio"
+                id="male"
+                name="gender"
+                value="male"
+                checked={formData.gender === "male"}
+                onChange={() => handleGenderChange("male")}
+              />
+              <Label htmlFor="male" className="font-semibold cursor-pointer">
+                Male
+              </Label>
+            </div>
+            <div className="flex items-center space-x-2">
+              <input
+                type="radio"
+                id="female"
+                name="gender"
+                value="female"
+                checked={formData.gender === "female"}
+                onChange={() => handleGenderChange("female")}
+              />
+              <Label htmlFor="female" className="font-semibold cursor-pointer">
+                Female
+              </Label>
+            </div>
+          </div>
+        </div>
 
-          <div className="flex flex-col sm:flex-row sm:space-x-6 space-y-6 sm:space-y-0">
-            <FormField
-              control={form.control}
-              name="firstName"
-              render={({ field }) => (
-                <FormItem className="flex-1">
-                  <FormLabel className="block text-xs text-gray-500 font-semibold mb-1">First Name</FormLabel>
-                  <FormControl>
-                    <Input className="w-full bg-gray-100 text-gray-700 text-xs rounded-lg py-2 px-3 focus:outline-none border-transparent focus:border-orange-400 focus:ring-0 h-auto" {...field} />
-                  </FormControl>
-                </FormItem>
-              )}
-            />
-            <FormField
-              control={form.control}
-              name="lastName"
-              render={({ field }) => (
-                <FormItem className="flex-1">
-                  <FormLabel className="block text-xs text-gray-500 font-semibold mb-1">Last Name</FormLabel>
-                  <FormControl>
-                    <Input className="w-full bg-gray-100 text-gray-700 text-xs rounded-lg py-2 px-3 focus:outline-none border-transparent focus:border-orange-400 focus:ring-0 h-auto" {...field} />
-                  </FormControl>
-                </FormItem>
-              )}
+        <div className="flex flex-col sm:flex-row sm:space-x-6 space-y-6 sm:space-y-0">
+          <div className="flex-1">
+            <Label className="block text-xs text-gray-500 font-semibold mb-1">Name</Label>
+            <Input
+              name="name"
+              value={formData.name || ""}
+              onChange={handleChange}
+              className="w-full bg-gray-100 text-gray-700 text-xs rounded-lg py-2 px-3 focus:outline-none border-transparent focus:border-orange-400 focus:ring-0 h-auto"
             />
           </div>
+        </div>
 
-          <FormField
-            control={form.control}
-            name="email"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel className="block text-xs text-gray-500 font-semibold mb-1">Email</FormLabel>
-                <div className="flex items-center space-x-3">
-                  <FormControl>
-                    <Input type="email" className="flex-1 bg-gray-100 text-gray-700 text-xs rounded-lg py-2 px-3 focus:outline-none border-transparent focus:border-orange-400 focus:ring-0 h-auto" {...field} />
-                  </FormControl>
-                  <div className="flex items-center space-x-1 text-green-500 text-xs font-semibold">
-                    <CheckCircle className="h-4 w-4" />
-                    <span>Verified</span>
-                  </div>
-                </div>
-              </FormItem>
-            )}
-          />
+        <div>
+          <Label className="block text-xs text-gray-500 font-semibold mb-1">Email</Label>
+          <div className="flex items-center space-x-3">
+            <Input
+              type="email"
+              name="email"
+              value={formData.email || ""}
+              onChange={handleChange}
+              disabled
+              className="flex-1 bg-gray-200 text-gray-700 text-xs rounded-lg py-2 px-3 focus:outline-none border-transparent h-auto cursor-not-allowed"
+            />
+            <div className="flex items-center space-x-1 text-green-500 text-xs font-semibold">
+              <CheckCircle className="h-4 w-4" />
+              <span>Verified</span>
+            </div>
+          </div>
+        </div>
 
-          <FormField
-            control={form.control}
+        <div>
+          <Label className="block text-xs text-gray-500 font-semibold mb-1">Address</Label>
+          <Input
             name="address"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel className="block text-xs text-gray-500 font-semibold mb-1">Address</FormLabel>
-                <FormControl>
-                  <Input className="w-full bg-gray-100 text-gray-700 text-xs rounded-lg py-2 px-3 focus:outline-none border-transparent focus:border-orange-400 focus:ring-0 h-auto" {...field} />
-                </FormControl>
-              </FormItem>
-            )}
+            value={formData.address || ""}
+            onChange={handleChange}
+            className="w-full bg-gray-100 text-gray-700 text-xs rounded-lg py-2 px-3 focus:outline-none border-transparent focus:border-orange-400 focus:ring-0 h-auto"
           />
+        </div>
 
-          <div className="flex flex-col sm:flex-row sm:space-x-6 space-y-6 sm:space-y-0">
-            <FormField
-              control={form.control}
+        <div className="flex flex-col sm:flex-row sm:space-x-6 space-y-6 sm:space-y-0">
+          <div className="flex-1">
+            <Label className="block text-xs text-gray-500 font-semibold mb-1">Phone Number</Label>
+            <Input
+              type="tel"
               name="phone"
-              render={({ field }) => (
-                <FormItem className="flex-1">
-                  <FormLabel className="block text-xs text-gray-500 font-semibold mb-1">Phone Number</FormLabel>
-                  <FormControl>
-                    <Input type="tel" className="w-full bg-gray-100 text-gray-700 text-xs rounded-lg py-2 px-3 focus:outline-none border-transparent focus:border-orange-400 focus:ring-0 h-auto" {...field} />
-                  </FormControl>
-                </FormItem>
-              )}
-            />
-            <FormField
-              control={form.control}
-              name="dob"
-              render={({ field }) => (
-                <FormItem className="flex-1">
-                  <FormLabel className="block text-xs text-gray-500 font-semibold mb-1">Date of Birth</FormLabel>
-                  <div className="relative">
-                    <FormControl>
-                      <Input readOnly className="w-full bg-gray-100 text-gray-700 text-xs rounded-lg py-2 px-3 pr-8 focus:outline-none border-transparent focus:border-orange-400 focus:ring-0 h-auto" {...field} />
-                    </FormControl>
-                    <Calendar className="absolute right-3 top-1/2 -translate-y-1/2 transform text-gray-400 h-4 w-4 pointer-events-none" />
-                  </div>
-                </FormItem>
-              )}
+              value={formData.phone || ""}
+              onChange={handleChange}
+              className="w-full bg-gray-100 text-gray-700 text-xs rounded-lg py-2 px-3 focus:outline-none border-transparent focus:border-orange-400 focus:ring-0 h-auto"
             />
           </div>
+          <div className="flex-1">
+            <Label className="block text-xs text-gray-500 font-semibold mb-1">Date of Birth</Label>
+            <div className="relative">
+              <Input
+                type="date"
+                name="dob"
+                value={formData.dob || ""}
+                onChange={handleChange}
+                className="w-full bg-gray-100 text-gray-700 text-xs rounded-lg py-2 px-3 pr-8 focus:outline-none border-transparent focus:border-orange-400 focus:ring-0 h-auto"
+              />
+            </div>
+          </div>
+        </div>
 
-          <div className="flex flex-col sm:flex-row sm:space-x-6 space-y-6 sm:space-y-0">
-            <FormField
-              control={form.control}
-              name="location"
-              render={({ field }) => (
-                <FormItem className="flex-1">
-                  <FormLabel className="block text-xs text-gray-500 font-semibold mb-1">Location</FormLabel>
-                  <Select onValueChange={field.onChange} defaultValue={field.value}>
-                    <FormControl>
-                      <SelectTrigger className="w-full bg-gray-100 text-gray-700 text-xs rounded-lg py-2 px-3 focus:outline-none border-transparent focus:border-orange-400 focus:ring-0 h-auto text-left">
-                        <SelectValue placeholder="Select a location" />
-                      </SelectTrigger>
-                    </FormControl>
-                    <SelectContent>
-                      <SelectItem value="atlanta">Atlanta, USA</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </FormItem>
-              )}
-            />
-            <FormField
-              control={form.control}
-              name="postalCode"
-              render={({ field }) => (
-                <FormItem className="flex-1">
-                  <FormLabel className="block text-xs text-gray-500 font-semibold mb-1">Postal Code</FormLabel>
-                  <FormControl>
-                    <Input className="w-full bg-gray-100 text-gray-700 text-xs rounded-lg py-2 px-3 focus:outline-none border-transparent focus:border-orange-400 focus:ring-0 h-auto" {...field} />
-                  </FormControl>
-                </FormItem>
-              )}
+        <div className="space-y-6">
+          <h2 className="font-semibold text-gray-900 text-sm mt-6">
+            Reset Password
+          </h2>
+          <div>
+            <Label className="block text-xs text-gray-500 font-semibold mb-1">Current Password</Label>
+            <Input
+              type="password"
+              name="currentPassword"
+              value={formData.currentPassword || ""}
+              onChange={handleChange}
+              className="w-full bg-gray-100 text-gray-700 text-xs rounded-lg py-2 px-3 focus:outline-none border-transparent focus:border-orange-400 focus:ring-0 h-auto"
             />
           </div>
-          
-          <div className="flex space-x-4 pt-2">
-            <Button type="button" variant="outline" className="flex-1 border-orange-400 text-orange-500 text-xs font-semibold rounded-lg py-2 hover:bg-orange-50 hover:text-orange-600 transition h-auto">Discard Changes</Button>
-            <Button type="submit" className="flex-1 bg-orange-500 text-white text-xs font-semibold rounded-lg py-2 hover:bg-orange-600 transition h-auto">
-              Save Changes
-            </Button>
+          <div>
+            <Label className="block text-xs text-gray-500 font-semibold mb-1">New Password</Label>
+            <Input
+              type="password"
+              name="newPassword"
+              value={formData.newPassword || ""}
+              onChange={handleChange}
+              className="w-full bg-gray-100 text-gray-700 text-xs rounded-lg py-2 px-3 focus:outline-none border-transparent focus:border-orange-400 focus:ring-0 h-auto"
+            />
           </div>
-        </form>
-      </Form>
+          <div>
+            <Label className="block text-xs text-gray-500 font-semibold mb-1">Confirm New Password</Label>
+            <Input
+              type="password"
+              name="confirmNewPassword"
+              value={formData.confirmNewPassword || ""}
+              onChange={handleChange}
+              className="w-full bg-gray-100 text-gray-700 text-xs rounded-lg py-2 px-3 focus:outline-none border-transparent focus:border-orange-400 focus:ring-0 h-auto"
+            />
+          </div>
+        </div>
+
+        <div className="flex space-x-4 pt-2">
+          <Button
+            type="button"
+            variant="outline"
+            onClick={handleDiscard}
+            className="flex-1 border-orange-400 text-orange-500 text-xs font-semibold rounded-lg py-2 hover:bg-orange-50 hover:text-orange-600 transition h-auto"
+          >
+            Discard Changes
+          </Button>
+          <Button
+            type="button"
+            className="flex-1 bg-orange-500 text-white text-xs font-semibold rounded-lg py-2 hover:bg-orange-600 transition h-auto"
+            onClick={() => handleSaveProfile({
+              type: 'profile',
+              data: formData
+            })}
+          >
+            Save Changes
+          </Button>
+        </div>
+      </form>
     </div>
   );
 }
