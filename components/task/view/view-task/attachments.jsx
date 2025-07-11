@@ -281,7 +281,7 @@ const Attachments = ({ task, session, refetchSprint }) => {
     startTransition(async () => {
       try {
         setLoading(true);
-        // Prepare the task data
+        
 
         let taskData = {};
         if (id) {
@@ -322,9 +322,7 @@ const Attachments = ({ task, session, refetchSprint }) => {
       }
     });
   };
-
-
-  const handlePreviewFile = (fileUrl) => {
+ const handlePreviewFile = (fileUrl) => {
     // Open file in new tab for preview
     window.open(fileUrl, "_blank");
   };
@@ -332,14 +330,18 @@ const Attachments = ({ task, session, refetchSprint }) => {
   return (
     <>
       <div className="relative">
-        <Icon
-          icon="heroicons:paper-clip"
-          className="size-5 text-gray-500 cursor-pointer hover:text-gray-700 transition-colors"
+        <Button
+          type="button"
+          size="icon"
+          className="h-8 w-8 bg-default-100 rounded-full hover:bg-default-200"
           onClick={() => setOpen(true)}
-        />
-        {files.length > 0 && (
+        >
+          <Icon icon="heroicons:paper-clip" className="w-5 h-5 text-primary" />
+        </Button>
+
+        {files.filter((file) => file.status !== "deleted").length > 0 && (
           <div className="absolute -top-2 -right-2 bg-primary text-white text-xs rounded-full w-5 h-5 flex items-center justify-center">
-            {files.length}
+            {files.filter((file) => file.status !== "deleted").length}
           </div>
         )}
       </div>
@@ -359,7 +361,11 @@ const Attachments = ({ task, session, refetchSprint }) => {
                         Task Attachments
                       </DialogTitle>
                       <p className="text-sm text-gray-500 mt-1">
-                        {files.length} file(s) attached
+                        {
+                          files.filter((file) => file.status !== "deleted")
+                            .length
+                        }{" "}
+                        file(s) attached
                       </p>
                     </div>
                   </div>
@@ -433,7 +439,7 @@ const Attachments = ({ task, session, refetchSprint }) => {
                       Cancel
                     </Button>
 
-                    {loading || isPending ? (
+                    {loading === true || isPending ? (
                       <Button>
                         <Loader2 className="mr-2 h-4 w-4 animate-spin" />
                         Uploading ...
@@ -508,65 +514,67 @@ const Attachments = ({ task, session, refetchSprint }) => {
                   </div>
 
                   <div className="grid gap-3">
-                    {files.filter((file) => file.status !== "deleted").map((file, index) => {
-                      const fileName = getFileNameFromUrl(file.file);
-                      const isImage = isImageFile(file.file);
+                    {files
+                      .filter((file) => file.status !== "deleted")
+                      .map((file, index) => {
+                        const fileName = getFileNameFromUrl(file.file);
+                        const isImage = isImageFile(file.file);
 
-                      return (
-                        <div
-                          key={index}
-                          className="flex items-center justify-between p-4 bg-gray-50 rounded-lg border hover:bg-gray-100 transition-colors"
-                        >
-                          <div className="flex items-center gap-3 flex-1 min-w-0">
-                            {isImage ? (
-                              <div className="w-10 h-10 rounded-lg overflow-hidden border">
-                                <img
-                                  src={file.file}
-                                  alt={fileName}
-                                  className="w-full h-full object-cover"
-                                />
+                        return (
+                          <div
+                            key={index}
+                            className="flex items-center justify-between p-4 bg-gray-50 rounded-lg border hover:bg-gray-100 transition-colors"
+                          >
+                            <div className="flex items-center gap-3 flex-1 min-w-0">
+                              {isImage ? (
+                                <div className="w-10 h-10 rounded-lg overflow-hidden border">
+                                  <img
+                                    src={file.file}
+                                    alt={fileName}
+                                    className="w-full h-full object-cover"
+                                  />
+                                </div>
+                              ) : (
+                                <div className="w-10 h-10 bg-gray-200 rounded-lg flex items-center justify-center">
+                                  {getFileIcon(file.file)}
+                                </div>
+                              )}
+                              <div className="flex-1 min-w-0">
+                                <p className="text-sm font-medium text-gray-800 truncate">
+                                  {file.file_name}
+                                </p>
+                                <p className="text-xs text-gray-500">
+                                  {isImage
+                                    ? "Image"
+                                    : isVideoFile(file.file)
+                                    ? "Video"
+                                    : "File"}
+                                </p>
                               </div>
-                            ) : (
-                              <div className="w-10 h-10 bg-gray-200 rounded-lg flex items-center justify-center">
-                                {getFileIcon(file.file)}
-                              </div>
-                            )}
-                            <div className="flex-1 min-w-0">
-                              <p className="text-sm font-medium text-gray-800 truncate">
-                                {file.file_name}
-                              </p>
-                              <p className="text-xs text-gray-500">
-                                {isImage
-                                  ? "Image"
-                                  : isVideoFile(file.file)
-                                  ? "Video"
-                                  : "File"}
-                              </p>
+                            </div>
+
+                            <div className="flex items-center gap-2">
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                className="h-8 w-8 p-0"
+                                onClick={() => handlePreviewFile(file.file)}
+                              >
+                                <Eye className="w-4 h-4" />
+                              </Button>
+
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                className="h-8 w-8 p-0 text-red-500 hover:text-red-700"
+                                onClick={() => handleRemoveFile(file.id)}
+                              >
+                                <Trash2 className="w-4 h-4" />
+                              </Button>
                             </div>
                           </div>
-
-                          <div className="flex items-center gap-2">
-                            <Button
-                              variant="ghost"
-                              size="sm"
-                              className="h-8 w-8 p-0"
-                              onClick={() => handlePreviewFile(file.file)}
-                            >
-                              <Eye className="w-4 h-4" />
-                            </Button>
-                         
-                            <Button
-                              variant="ghost"
-                              size="sm"
-                              className="h-8 w-8 p-0 text-red-500 hover:text-red-700"
-                              onClick={() => handleRemoveFile(file.id)}
-                            >
-                              <Trash2 className="w-4 h-4" />
-                            </Button>
-                          </div>
-                        </div>
-                      );
-                    })}
+                        );
+                      })}
                   </div>
                 </div>
               )}

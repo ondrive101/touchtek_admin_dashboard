@@ -178,6 +178,8 @@ const TaskSheet = ({
     (board) => board?.boardId === task?.boardId
   );
 
+  console.log('open sheet view')
+
   // const [open, setOpen] = React.useState(false);
   const [comments, setComments] = React.useState(task?.data?.comments || []);
   const [files, setFiles] = React.useState(task?.files || []);
@@ -647,7 +649,7 @@ const TaskSheet = ({
         side="right"
         onClose={() => handleClose()}
         closeIcon={<X className="h-4 w-4 relative top-4" />}
-        className={cn("w-[85%] md:max-w-[600px] p-0")}
+        className={cn("w-[85%] md:max-w-[600px] p-0 z-[1000]")}
       >
         <ScrollArea className="h-[90%]">
           <SheetHeader className="sm:flex-row justify-between gap-3 space-y-0 border-b border-default-200  px-2 xl:px-5 py-5">
@@ -757,6 +759,7 @@ const TaskSheet = ({
                 <Icon
                   icon="heroicons:eye"
                   className="size-5 text-gray-500 cursor-pointer"
+                  onClick={()=> toast.error("This functionality not ready yet")}
                 />
                 <Avatar className="h-5 w-5">
                   <AvatarImage src={avatar1?.src} />
@@ -796,6 +799,7 @@ const TaskSheet = ({
                 <Icon
                   icon="heroicons:ellipsis-horizontal"
                   className="size-5 text-gray-500 cursor-pointer"
+                  onClick={()=> toast.error("This functionality not ready yet")}
                 />
                 <Icon
                   icon="heroicons:arrows-pointing-out"

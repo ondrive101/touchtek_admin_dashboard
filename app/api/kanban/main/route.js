@@ -1782,7 +1782,6 @@ export async function POST(request) {
         };
         task.data.comments.push(comment);
 
-       
         for (const member of data.comment.tag) {
           if (member?.employeeCode && !task.tag.includes(member.employeeCode)) {
             task.tag.push(member.employeeCode);
@@ -1878,10 +1877,6 @@ export async function POST(request) {
 
         commentToDelete.status = "deleted";
 
-
-     
-
-
         // Add to activity log
         const activityEntry = {
           action: `delete-${commentToDelete.type}`,
@@ -1920,12 +1915,93 @@ export async function POST(request) {
         if (data.data.priority !== undefined)
           task.priority = data.data.priority;
         if (data.data.boardId !== undefined) {
-          task.boardId = data.data.boardId;
-          task.status = project.boards.find(
+          const board = project.boards.find(
             (board) => board.boardId === data.data.boardId
-          ).name;
+          );
+
+          if (board.name === "Verified") {
+            // check is this request cretaed by task creator
+
+            if (
+              sessionValidation.user.employeeCode !==
+              task.createdByDepartment.employeeId
+            ) {
+              return NextResponse.json(
+                {
+                  status: "fail",
+                  message: "Only Creator can move this task to verified",
+                },
+                { status: StatusCodes.UNAUTHORIZED }
+              );
+            }
+
+            if (task.status !== "Completed") {
+              task.completedAt = dayjs().toISOString();
+            }
+
+            task.verifiedAt = dayjs().toISOString();
+          }
+
+          if (board.name === "Completed") {
+            task.completedAt = dayjs().toISOString();
+          }
+
+          task.boardId = data.data.boardId;
+          task.status = board.name;
         }
-        if (data.data.dueDate !== undefined) task.dueDate = data.data.dueDate;
+        if (data.data.dueDate !== undefined) {
+          if (
+            task.dueDate !== null &&
+            sessionValidation.user.employeeCode !==
+              task.createdByDepartment.employeeId
+          ) {
+            return NextResponse.json(
+              {
+                status: "fail",
+                message: "Only Creator can update due date",
+              },
+              { status: StatusCodes.UNAUTHORIZED }
+            );
+          }
+          task.dueDate = data.data.dueDate;
+        }
+        if (data.data.forwardTo !== undefined) {
+          if (task.forwardTo.length === 3) {
+            return NextResponse.json(
+              { status: "fail", message: "Forward to limit reached" },
+              { status: StatusCodes.BAD_REQUEST }
+            );
+          }
+
+          // console.log("forwardTo", data.data.forwardTo);
+          const forwardData = {
+            to: data.data.forwardTo,
+            by: {
+              name: sessionValidation.user.name,
+              employeeCode: sessionValidation.user.employeeCode,
+              connectionID: sessionValidation.user.connectionID,
+              departmentId: sessionValidation.user.department.code,
+              departmentName: sessionValidation.user.department.name,
+            },
+            status: "",
+          };
+
+          // find if that employee already in forwardTo Array
+          const isForwardToExist = task.forwardTo.find(
+            (forwardTo) =>
+              forwardTo.to.employeeCode === data.data.forwardTo.employeeCode
+          );
+          if (isForwardToExist) {
+            return NextResponse.json(
+              { status: "fail", message: "Employee already in forwardTo" },
+              { status: StatusCodes.BAD_REQUEST }
+            );
+          }
+
+          task.forwardTo.push(forwardData);
+        }
+        if (data.data.name !== undefined) {
+        }
 
         // Add to activity log
         const activityEntry = {

@@ -70,12 +70,12 @@ export const NotificationBirthdayMessage = ({
 //   );
 // };
 
-export const NotificationTaskMessage = ({ message }) => {
-  // const formattedMessage = message?.action === "created" ? `created task ${message?.taskName}` : message?.action === "accepted" ? `accepted task ${message?.taskName}` : message?.action === "comment" ? `commented on task ${message?.taskName}` :message?.action === "edit-comment" ? `edited comment on task ${message?.taskName}` :message?.action === "edit-task" ? `edited task ${message?.taskName}` : "";
+export const NotificationTaskMessage = ({ message,handleTaskClick }) => {
+
 
   return (
-    <div className="mt-6 bg-[#f8fafc] rounded-md border border-gray-200 p-5">
-      <div className="flex justify-between items-start">
+    <div className="mt-6 bg-[#f8fafc] rounded-md border border-gray-200 p-5" onClick={() => handleTaskClick(message)}>
+      <div className="flex justify-between items-start" >
         <div className="flex items-center space-x-2 text-gray-500 text-xs">
           <i className="far fa-clock"></i>
           <span>Task</span>
@@ -83,6 +83,7 @@ export const NotificationTaskMessage = ({ message }) => {
         <button
           className="flex items-center space-x-1 border border-gray-300 rounded-md px-3 py-1 text-xs text-gray-700 hover:bg-gray-100 transition-colors duration-200"
           type="button"
+          // onClick={() => handleTaskClick(message)}
         >
           <i className="far fa-folder-open"></i>
           <span>Unarchive</span>

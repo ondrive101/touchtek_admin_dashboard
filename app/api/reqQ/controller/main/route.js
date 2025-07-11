@@ -28,6 +28,7 @@ import {
   processReturnOrders,
 } from "@/app/utils/stockUtils";
 import { revalidatePath } from "next/cache";
+import TaskProject from "@/lib/models/TaskProject";
 
 // Session validation function
 const validateSession = async (session) => {
@@ -131,6 +132,7 @@ export async function POST(request) {
   if (reqBody.route === "getNotificationMessages") {
     try {
       const employeeList = await Employee.find({}).sort({});
+      const projects = await TaskProject.find({}).sort({})
 
       const today = dayjs().startOf("day");
 
@@ -197,19 +199,29 @@ export async function POST(request) {
       });
 
       const taskList = filteredTasks.map((task) => {
+  
+        const project = projects.find((p) => p._id.toString() === task.projectId);
+        // console.log('project', project)
+  
+      
+          
         const isCreator = task.createdByDepartment?.employeeId === userId;
         const isAssignTo = task.assignedTo?.includes(userId);
         const isTagged = task.data?.comments?.some((comment) =>
           (comment.tag || []).some((member) => member?.employeeCode === userId)
         );
+        const isForwardTo = task.forwardTo?.includes(userId)
 
         const p = task;
+        p.project = project
         p.user = isCreator
           ? "creator"
           : isAssignTo
           ? "assignTo"
           : isTagged
           ? "tagged"
+          :isForwardTo
+          ? "forward"
           : "";
 
         return p;

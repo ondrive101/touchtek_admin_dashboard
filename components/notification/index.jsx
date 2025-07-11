@@ -5,6 +5,7 @@ import { Icon } from "@iconify/react";
 import NotificationSidebar from "./NotificationSidebar";
 import NotificationTask  from "./NotificationTask";
 import NotificationPracticeBox from "./NotificationPracticeBox";
+import TaskView from "@/components/task/view/view-task";
 import { getNotificationMessages } from "@/action/reqQ/controller";
 import { useSession } from "next-auth/react";
 import { toast } from "react-hot-toast";
@@ -73,6 +74,8 @@ function insertDateDividers(messagesRaw) {
 const Notification = () => {
   const [activeChannel, setActiveChannel] = useState("tasks");
   const [activeChannelMessages, setActiveChannelMessages] = useState([]);
+    const [taskDetailOpen, setTaskDetailOpen] = React.useState(false);
+    const [selectedTask, setSelectedTask] = React.useState(null);
   const [loading, setLoading] = useState(false);
   const [messages, setMessages] = useState([]);
   const session = useSession();
@@ -134,7 +137,7 @@ const Notification = () => {
   };
 
   return (
-    <Dialog>
+    <Dialog >
       <DialogTrigger asChild>
         <Button size="icon" variant="soft" className="h-7 w-7">
           <Icon icon="heroicons:shopping-cart" className="h-4 w-4" />
@@ -149,7 +152,7 @@ const Notification = () => {
 
           {
             activeChannel === "tasks" && (
-              <NotificationTask activeChannel={activeChannel} messages={activeChannelMessages} />
+              <NotificationTask activeChannel={activeChannel} messages={activeChannelMessages}  setSelectedTask={setSelectedTask} setTaskDetailOpen={setTaskDetailOpen}/>
             )
           }
           <aside className="w-full md:w-[320px] p-6 flex flex-col space-y-6 bg-white rounded-tr-2xl rounded-br-2xl">
@@ -157,6 +160,17 @@ const Notification = () => {
           </aside>
         </div>
       </DialogContent>
+
+
+
+      <TaskView
+        task={selectedTask}
+        open={taskDetailOpen}
+        setOpen={setTaskDetailOpen}
+        project={selectedTask?.project}
+        session={session?.data}
+        refetchSprint={notificationRefetch}
+      />
     </Dialog>
   );
 };
