@@ -50,6 +50,7 @@ const TaskList = ({
   setIncomingOutgoing,
   selectedEmployee,
   setSelectedEmployee,
+  departmentEmployees,
 }) => {
   // console.log("projectintable", project);
   const [columnFilters, setColumnFilters] = React.useState([]);
@@ -59,6 +60,17 @@ const TaskList = ({
   const [sorting, setSorting] = React.useState([]);
   const [taskDetailOpen, setTaskDetailOpen] = React.useState(false);
   const [selectedTask, setSelectedTask] = React.useState(null);
+
+  console.log("departmentEmployees", departmentEmployees);
+   
+// filter out the current user
+const employeeList = departmentEmployees?.filter(
+  (employee) =>{
+    return employee.employeeCode !== session?.user?.id
+  }
+);
+
+console.log("employeeList", employeeList);
 
   const handleTaskClick = (task) => {
     // console.log('task in list', task)
@@ -250,6 +262,20 @@ const TaskList = ({
       enableHiding: true,
     },
     {
+      accessorKey: "assignedTo",
+      header: () => (
+        <div className="flex items-center gap-2 min-w-[130px]">
+          <Icon
+            icon="heroicons:users"
+            className="w-4 h-4 text-muted-foreground"
+          />
+          Assigned To
+        </div>
+      ),
+      cell: (info) => info.getValue(),
+      enableHiding: true,
+    },
+    {
       accessorKey: "status",
       header: () => (
         <div className="flex items-center gap-2 min-w-[80px]">
@@ -292,20 +318,7 @@ const TaskList = ({
       cell: (info) => info.getValue(),
       enableHiding: true,
     },
-    {
-      accessorKey: "departmentBy",
-      header: () => (
-        <div className="flex items-center gap-2 min-w-[60px]">
-          <Icon
-            icon="heroicons:arrow-path"
-            className="w-4 h-4 text-muted-foreground"
-          />
-          Department
-        </div>
-      ),
-      cell: (info) => info.getValue(),
-      enableHiding: true,
-    },
+  
     {
       accessorKey: "forwardTo",
       header: () => (
@@ -321,6 +334,20 @@ const TaskList = ({
       enableHiding: true,
     },
     {
+      accessorKey: "departmentBy",
+      header: () => (
+        <div className="flex items-center gap-2 min-w-[60px]">
+          <Icon
+            icon="heroicons:arrow-path"
+            className="w-4 h-4 text-muted-foreground"
+          />
+          Department
+        </div>
+      ),
+      cell: (info) => info.getValue(),
+      enableHiding: true,
+    },
+    {
       accessorKey: "dueDate",
       header: () => (
         <div className="flex items-center gap-2 min-w-[140px]">
@@ -328,7 +355,7 @@ const TaskList = ({
             icon="heroicons:calendar"
             className="w-4 h-4 text-muted-foreground"
           />
-          Dates
+          Due Date
         </div>
       ),
       cell: (info) => info.getValue(),
@@ -405,34 +432,21 @@ const TaskList = ({
       cell: (info) => info.getValue(),
       enableHiding: true,
     },
-    {
-      accessorKey: "assignedTo",
-      header: () => (
-        <div className="flex items-center gap-2 min-w-[130px]">
-          <Icon
-            icon="heroicons:users"
-            className="w-4 h-4 text-muted-foreground"
-          />
-          Assigned To
-        </div>
-      ),
-      cell: (info) => info.getValue(),
-      enableHiding: true,
-    },
-    {
-      accessorKey: "actions",
-      header: () => (
-        <div className="flex items-center gap-2 min-w-[65px]">
-          <Icon
-            icon="heroicons:ellipsis-horizontal-16-solid"
-            className="w-4 h-4 text-muted-foreground"
-          />
-          Actions
-        </div>
-      ),
-      cell: (info) => info.getValue(),
-      enableHiding: true,
-    },
+  
+    // {
+    //   accessorKey: "actions",
+    //   header: () => (
+    //     <div className="flex items-center gap-2 min-w-[65px]">
+    //       <Icon
+    //         icon="heroicons:ellipsis-horizontal-16-solid"
+    //         className="w-4 h-4 text-muted-foreground"
+    //       />
+    //       Actions
+    //     </div>
+    //   ),
+    //   cell: (info) => info.getValue(),
+    //   enableHiding: true,
+    // },
   ];
 
   const table = useReactTable({
@@ -453,6 +467,9 @@ const TaskList = ({
       rowSelection,
     },
   });
+
+
+  
 
   return (
     <>
@@ -655,6 +672,10 @@ const TaskList = ({
                 {!collapsedGroups[groupName] && tasks.length > 0 && (
                   <TaskTable
                     tasks={tasks}
+                    refetchSprint={refetchSprint}
+                    session={session}
+                    project={project}
+                    departmentEmployees={employeeList}
                     columns={table.getVisibleFlatColumns()}
                     handleTaskClick={handleTaskClick}
                   />

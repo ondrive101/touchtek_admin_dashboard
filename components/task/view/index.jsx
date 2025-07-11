@@ -10,7 +10,14 @@ import Board from "./board";
 import Overview from "./overview";
 import { Button } from "@/components/ui/button";
 import { ArrowBigDownDash, ArrowBigUpDash } from "lucide-react";
+import { useQuery } from "@tanstack/react-query";
+import {
+
+  getDepartmentEmployees,
+} from "@/action/task/controller";
 import { cn } from "@/lib/utils";
+import { Loader2 } from "lucide-react";
+
 
 const ProjectLayout = ({
   project,
@@ -22,6 +29,24 @@ const ProjectLayout = ({
   const [incomingOutgoing, setIncomingOutgoing] = React.useState("");
   const [activeTab, setActiveTab] = useState("list");
   const [selectedEmployee, setSelectedEmployee] = useState(null);
+    const {
+      data: departmentEmployees,
+      isLoading: departmentEmployeesLoading,
+      error: departmentEmployeesError,
+      refetch: departmentEmployeesRefetch,
+    } = useQuery({
+      queryKey: ["department-employee", session],
+      queryFn: () => getDepartmentEmployees(session),
+      enabled: !!session,
+    });
+  
+    if (departmentEmployeesLoading) {
+      return <Loader2 className="animate-spin" />;
+    }
+  
+    if (departmentEmployeesError) {
+      return <div>Error fetching department employees</div>;
+    }
   console.log("selectedEmployee", selectedEmployee);
   const handleDeselectEmployee = () => {
     setSelectedEmployee(null);
@@ -125,6 +150,7 @@ const ProjectLayout = ({
           incomingOutgoing={incomingOutgoing}
           setIncomingOutgoing={setIncomingOutgoing}
           selectedEmployee={selectedEmployee}
+          departmentEmployees={departmentEmployees?.data}
           setSelectedEmployee={setSelectedEmployee}
         />
       )}

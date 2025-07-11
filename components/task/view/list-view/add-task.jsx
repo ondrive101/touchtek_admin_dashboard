@@ -250,22 +250,6 @@ const AddTask = ({project, refetchSprint}) => {
                 </div>
               </div>
 
-              {/* <div className="flex items-center justify-between px-1 pt-6 pb-3 border-b">
-                <h3 className="text-base font-medium text-gray-700 flex items-center gap-2">
-                  <FileText className="h-5 w-5 text-primary" />
-                  Task Information
-                </h3>
-                <div className="flex items-center gap-3 text-xs text-gray-500">
-                  <div className="flex items-center">
-                    <CalendarIcon className="h-3.5 w-3.5 mr-1 text-gray-400" />
-                    {new Date().toLocaleDateString("en-US", {
-                      month: "short",
-                      day: "numeric",
-                      year: "numeric",
-                    })}
-                  </div>
-                </div>
-              </div> */}
             </div>
             <DialogDescription className="py-0 px-1">
               <form
@@ -373,7 +357,7 @@ const AddTask = ({project, refetchSprint}) => {
                     <Label className="text-default-600 mb-1.5 font-medium">
                       Due Date
                     </Label>
-
+                      {/* only after date allowed */}
                     <Input
                       type="datetime-local"
                       {...register("dueDate")}

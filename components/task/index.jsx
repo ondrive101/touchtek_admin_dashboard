@@ -6,6 +6,7 @@ import { cn } from "@/lib/utils";
 import { Loader2,Plus } from "lucide-react";
 import AddProject from "./add-project";
 import { Button } from "@/components/ui/button";
+import Loader from "@/components/loading";
 
 import { TooltipProvider } from "@/components/ui/tooltip";
 import SprintView from "./view";
@@ -102,6 +103,18 @@ const Task = ({ session,navCollapsedSize }) => {
     return (
       <div className="text-red-500 text-center mt-4">
         Failed to load projects
+      </div>
+    );
+  }
+
+  if (sprintLoading) {
+    return <LayoutLoader />;
+  }
+
+  if (sprintError) {
+    return (
+      <div className="text-red-500 text-center mt-4">
+        Failed to load sprints
       </div>
     );
   }
