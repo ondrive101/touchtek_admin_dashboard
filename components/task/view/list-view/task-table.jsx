@@ -316,7 +316,7 @@ const TaskTable = ({
                               </Avatar>
                             </TooltipTrigger>
                             <TooltipContent color="primary">
-                              <p>{user.forwardTo.name}</p>
+                              <p>{user.to?.name}</p>
                               <TooltipArrow className=" fill-primary" />
                             </TooltipContent>
                           </Tooltip>
