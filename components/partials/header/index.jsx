@@ -5,6 +5,7 @@ import ThemeButton from "./theme-button";
 import { useSidebar, useThemeStore } from "@/store";
 import ProfileInfo from "./profile-info";
 import VerticalHeader from "./vertical-header";
+import Notification from "@/components/notification";
 import AddTask from "./add-task";
 
 import HorizontalMenu from "./horizontal-menu";
@@ -26,7 +27,8 @@ const NavTools = ({ isDesktop, isMobile, sidebarType }) => {
 
       <ThemeButton />
 
-      <NotificationMessage />
+      {/* <NotificationMessage /> */}
+      <Notification/>
 
 
       <div className="ltr:pl-2 rtl:pr-2">

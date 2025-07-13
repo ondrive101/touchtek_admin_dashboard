@@ -189,6 +189,10 @@ export async function POST(request) {
       const filteredTasks = tasks.filter((task) => {
         const isCreator = task.createdByDepartment?.employeeId === userId;
         const isAssignTo = task.assignedTo?.includes(userId);
+        const isTagged = task.data?.comments?.some((comment) =>
+          (comment.tag || []).some((member) => member?.employeeCode === userId)
+        );
+        // const isForwardTo = task.forwardTo.find()
 
         if (isCreator || isAssignTo) return true;
 

@@ -145,14 +145,14 @@ const taskBoard = ({
 
 
         <div className="flex-none flex items-center justify-end">
-          {showButton && session?.user?.department !== "" && (
+          {/* {showButton && session?.user?.department !== "" && (
             <Button
               className="flex justify-center items-center gap-1 w-full bg-transparent hover:bg-transparent"
               onClick={() => taskHandler(board.boardId)}
             >
               <Plus className="w-5 h-5 text-primary" />
             </Button>
-          )}
+          )} */}
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button

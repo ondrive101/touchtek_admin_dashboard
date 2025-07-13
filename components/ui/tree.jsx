@@ -65,7 +65,7 @@ const TreeNode = ({
   return (
     <div className={cn("relative z-[1]", isRootNode && "pt-2 border-b border-default-200")}>
       <div className="flex items-center gap-1.5 group">
-        {checkable && (
+        {/* {checkable && (
           <label className="block flex-none relative top-1" onClick={(e) => e.stopPropagation()}>
             <input
               type="checkbox"
@@ -84,7 +84,7 @@ const TreeNode = ({
               {isIndeterminate && <Minus className="h-3.5 w-3.5 stroke-primary-foreground" />}
             </span>
           </label>
-        )}
+        )} */}
 
         <div
           onClick={hasChildren ? handleExpand : handleSelect}
@@ -108,7 +108,7 @@ const TreeNode = ({
             {isRootNode && type === "folder" && (
               <button
                 onClick={handleAddClick}
-                className="p-1 rounded hover:bg-muted/30 transition-opacity opacity-0 group-hover:opacity-100"
+                className="p-1 rounded hover:bg-primary/30 transition-opacity opacity-0 group-hover:opacity-100"
                 title="Add File"
               >
                 <Plus className="w-4 h-4 text-muted-foreground" />

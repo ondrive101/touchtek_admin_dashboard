@@ -3,12 +3,13 @@ import { Dialog, DialogContent, DialogTrigger } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Icon } from "@iconify/react";
 import NotificationSidebar from "./NotificationSidebar";
-import NotificationTask  from "./NotificationTask";
+import NotificationTask from "./NotificationTask";
 import NotificationPracticeBox from "./NotificationPracticeBox";
 import TaskView from "@/components/task/view/view-task";
 import { getNotificationMessages } from "@/action/reqQ/controller";
 import { useSession } from "next-auth/react";
 import { toast } from "react-hot-toast";
+import { Bell } from "@/components/svg";
 
 import dayjs from "dayjs";
 import relativeTime from "dayjs/plugin/relativeTime";
@@ -74,8 +75,8 @@ function insertDateDividers(messagesRaw) {
 const Notification = () => {
   const [activeChannel, setActiveChannel] = useState("tasks");
   const [activeChannelMessages, setActiveChannelMessages] = useState([]);
-    const [taskDetailOpen, setTaskDetailOpen] = React.useState(false);
-    const [selectedTask, setSelectedTask] = React.useState(null);
+  const [taskDetailOpen, setTaskDetailOpen] = React.useState(false);
+  const [selectedTask, setSelectedTask] = React.useState(null);
   const [loading, setLoading] = useState(false);
   const [messages, setMessages] = useState([]);
   const session = useSession();
@@ -93,7 +94,6 @@ const Notification = () => {
 
   useEffect(() => {
     if (notificationData) {
-      console.log("notificationData", notificationData?.data);
       setActiveChannelMessages(notificationData?.data);
     }
   }, [notificationData]);
@@ -137,10 +137,16 @@ const Notification = () => {
   };
 
   return (
-    <Dialog >
+    <Dialog>
       <DialogTrigger asChild>
-        <Button size="icon" variant="soft" className="h-7 w-7">
-          <Icon icon="heroicons:shopping-cart" className="h-4 w-4" />
+        <Button
+          variant="ghost"
+          size="icon"
+          className="relative md:h-9 md:w-9 h-8 w-8 hover:bg-default-100 dark:hover:bg-default-200 
+                data-[state=open]:bg-default-100  dark:data-[state=open]:bg-default-200 
+                 hover:text-primary text-default-500 dark:text-default-800  rounded-full  "
+        >
+          <Bell className="h-5 w-5 " />
         </Button>
       </DialogTrigger>
       <DialogContent size="full">
@@ -150,18 +156,19 @@ const Notification = () => {
             onChannelChange={handleChannelChange}
           />
 
-          {
-            activeChannel === "tasks" && (
-              <NotificationTask activeChannel={activeChannel} messages={activeChannelMessages}  setSelectedTask={setSelectedTask} setTaskDetailOpen={setTaskDetailOpen}/>
-            )
-          }
+          {activeChannel === "tasks" && (
+            <NotificationTask
+              activeChannel={activeChannel}
+              messages={activeChannelMessages}
+              setSelectedTask={setSelectedTask}
+              setTaskDetailOpen={setTaskDetailOpen}
+            />
+          )}
           <aside className="w-full md:w-[320px] p-6 flex flex-col space-y-6 bg-white rounded-tr-2xl rounded-br-2xl">
             <NotificationPracticeBox />
           </aside>
         </div>
       </DialogContent>
-
-
 
       <TaskView
         task={selectedTask}

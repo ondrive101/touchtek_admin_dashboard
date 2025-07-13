@@ -70,7 +70,7 @@ const employeeList = departmentEmployees?.filter(
   }
 );
 
-console.log("employeeList", employeeList);
+
 
   const handleTaskClick = (task) => {
     // console.log('task in list', task)
@@ -200,10 +200,7 @@ console.log("employeeList", employeeList);
             else groupKey = "Upcoming";
           }
           break;
-        // case "board":
-        //   const board = project.boards.find((b) => b.boardId === task.boardId);
-        //   groupKey = board?.name || "No Board";
-        //   break;
+       
         case "board":
   const currentUser = session?.user?.id;
   const userBoardId =
@@ -270,6 +267,20 @@ console.log("employeeList", employeeList);
       enableHiding: true,
     },
     {
+      accessorKey: "departmentBy",
+      header: () => (
+        <div className="flex items-center gap-2 min-w-[60px]">
+          <Icon
+            icon="heroicons:arrow-path"
+            className="w-4 h-4 text-muted-foreground"
+          />
+          Department
+        </div>
+      ),
+      cell: (info) => info.getValue(),
+      enableHiding: true,
+    },
+    {
       accessorKey: "assignedTo",
       header: () => (
         <div className="flex items-center gap-2 min-w-[130px]">
@@ -284,29 +295,14 @@ console.log("employeeList", employeeList);
       enableHiding: true,
     },
     {
-      accessorKey: "status",
+      accessorKey: "dueDate",
       header: () => (
-        <div className="flex items-center gap-2 min-w-[80px]">
+        <div className="flex items-center gap-2 min-w-[150px]">
           <Icon
-            icon="heroicons:users"
+            icon="heroicons:calendar"
             className="w-4 h-4 text-muted-foreground"
           />
-          Status
-        </div>
-      ),
-      cell: (info) => info.getValue(),
-      enableHiding: true,
-    },
-
-    {
-      accessorKey: "type",
-      header: () => (
-        <div className="flex items-center gap-2 min-w-[70px]">
-          <Icon
-            icon="heroicons:users"
-            className="w-4 h-4 text-muted-foreground"
-          />
-          Type
+          Due Date
         </div>
       ),
       cell: (info) => info.getValue(),
@@ -326,86 +322,15 @@ console.log("employeeList", employeeList);
       cell: (info) => info.getValue(),
       enableHiding: true,
     },
-  
     {
-      accessorKey: "forwardTo",
+      accessorKey: "status",
       header: () => (
-        <div className="flex items-center gap-2 min-w-[100px]">
+        <div className="flex items-center gap-2 min-w-[80px]">
           <Icon
-            icon="heroicons:arrow-path"
+            icon="heroicons:users"
             className="w-4 h-4 text-muted-foreground"
           />
-          Forward
-        </div>
-      ),
-      cell: (info) => info.getValue(),
-      enableHiding: true,
-    },
-    {
-      accessorKey: "departmentBy",
-      header: () => (
-        <div className="flex items-center gap-2 min-w-[60px]">
-          <Icon
-            icon="heroicons:arrow-path"
-            className="w-4 h-4 text-muted-foreground"
-          />
-          Department
-        </div>
-      ),
-      cell: (info) => info.getValue(),
-      enableHiding: true,
-    },
-    {
-      accessorKey: "dueDate",
-      header: () => (
-        <div className="flex items-center gap-2 min-w-[140px]">
-          <Icon
-            icon="heroicons:calendar"
-            className="w-4 h-4 text-muted-foreground"
-          />
-          Due Date
-        </div>
-      ),
-      cell: (info) => info.getValue(),
-      enableHiding: true,
-    },
-    {
-      accessorKey: "verifiedAt",
-      header: () => (
-        <div className="flex items-center gap-2 min-w-[140px]">
-          <Icon
-            icon="heroicons:calendar"
-            className="w-4 h-4 text-muted-foreground"
-          />
-          Verified At
-        </div>
-      ),
-      cell: (info) => info.getValue(),
-      enableHiding: true,
-    },
-    {
-      accessorKey: "completedAt",
-      header: () => (
-        <div className="flex items-center gap-2 min-w-[140px]">
-          <Icon
-            icon="heroicons:calendar"
-            className="w-4 h-4 text-muted-foreground"
-          />
-          Completed At
-        </div>
-      ),
-      cell: (info) => info.getValue(),
-      enableHiding: true,
-    },
-    {
-      accessorKey: "files",
-      header: () => (
-        <div className="flex items-center gap-2 min-w-[50px]">
-          <Icon
-            icon="heroicons:calendar"
-            className="w-4 h-4 text-muted-foreground"
-          />
-          Files
+          Status
         </div>
       ),
       cell: (info) => info.getValue(),
@@ -425,6 +350,87 @@ console.log("employeeList", employeeList);
       cell: (info) => info.getValue(),
       enableHiding: true,
     },
+    {
+      accessorKey: "forwardTo",
+      header: () => (
+        <div className="flex items-center gap-2 min-w-[100px]">
+          <Icon
+            icon="heroicons:arrow-path"
+            className="w-4 h-4 text-muted-foreground"
+          />
+          Forward
+        </div>
+      ),
+      cell: (info) => info.getValue(),
+      enableHiding: true,
+    },
+    {
+      accessorKey: "files",
+      header: () => (
+        <div className="flex items-center gap-2 min-w-[50px]">
+          <Icon
+            icon="heroicons:calendar"
+            className="w-4 h-4 text-muted-foreground"
+          />
+          Prove
+        </div>
+      ),
+      cell: (info) => info.getValue(),
+      enableHiding: true,
+    },
+        
+    {
+      accessorKey: "verifiedAt",
+      header: () => (
+        <div className="flex items-center gap-2 min-w-[160px]">
+          <Icon
+            icon="heroicons:calendar"
+            className="w-4 h-4 text-muted-foreground"
+          />
+          Verified At
+        </div>
+      ),
+      cell: (info) => info.getValue(),
+      enableHiding: true,
+    },
+    {
+      accessorKey: "completedAt",
+      header: () => (
+        <div className="flex items-center gap-2 min-w-[160px]">
+          <Icon
+            icon="heroicons:calendar"
+            className="w-4 h-4 text-muted-foreground"
+          />
+          Completed At
+        </div>
+      ),
+      cell: (info) => info.getValue(),
+      enableHiding: true,
+    },
+  
+
+
+    {
+      accessorKey: "type",
+      header: () => (
+        <div className="flex items-center gap-2 min-w-[70px]">
+          <Icon
+            icon="heroicons:users"
+            className="w-4 h-4 text-muted-foreground"
+          />
+          Type
+        </div>
+      ),
+      cell: (info) => info.getValue(),
+      enableHiding: true,
+    },
+   
+  
+
+ 
+ 
+
+   
     // {
     //   accessorKey: "actualTime",
     //   header: () => (

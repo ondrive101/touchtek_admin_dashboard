@@ -2047,85 +2047,90 @@ export const menusConfig = {
         title: "main",
       },
 
-      {
-        title: "Dashboard",
-        icon: DashBoard,
-        href: "/super/dashboard",
+      // {
+      //   title: "Dashboard",
+      //   icon: DashBoard,
+      //   href: "/super/dashboard",
+      // },
+         {
+        title: "Tasks",
+        icon: User,
+        href: "/super/kanban",
       },
-      {
-        title: "Departments",
-        icon: MenuBar,
-        child: [
-          {
-            title: "Inventory",
-            multi_menu: [
-              {
-                title: "Stock",
-                href: "/super/multi-level/inventory/stock/main",
-              },
-            ],
-          },
-          {
-            title: "Purchase",
-            multi_menu: [
-              {
-                title: "Suppliers",
-                href: "/super/multi-level/purchase/vendors/main",
-              },
-            ],
-          },
-          {
-            title: "Sales",
-            multi_menu: [
-              {
-                title: "Customers",
-                href: "/super/multi-level/sales/customers/main",
-              },
-            ],
-          },
-          {
-            title: "CRM",
-            multi_menu: [
-              {
-                title: "Orders",
-                href: "/super/dummy4",
-              },
-            ],
-          },
-        ],
-      },
-      {
-        title: "Orders",
-        icon: MenuBar,
-        child: [
-          {
-            title: "Purchase",
-            multi_menu: [
-              {
-                title: "Inwards",
-                href: "/super/multi-level/purchase/orders/inward/main",
-              },
-              {
-                title: "Outwards",
-                href: "/super/dummy3",
-              },
-            ],
-          },
-          {
-            title: "Sales",
-            multi_menu: [
-              {
-                title: "Inwards",
-                href: "/super/dummy1",
-              },
-              {
-                title: "Outwards",
-                href: "/super/dummy2",
-              },
-            ],
-          },
-        ],
-      },
+      // {
+      //   title: "Departments",
+      //   icon: MenuBar,
+      //   child: [
+      //     {
+      //       title: "Inventory",
+      //       multi_menu: [
+      //         {
+      //           title: "Stock",
+      //           href: "/super/multi-level/inventory/stock/main",
+      //         },
+      //       ],
+      //     },
+      //     {
+      //       title: "Purchase",
+      //       multi_menu: [
+      //         {
+      //           title: "Suppliers",
+      //           href: "/super/multi-level/purchase/vendors/main",
+      //         },
+      //       ],
+      //     },
+      //     {
+      //       title: "Sales",
+      //       multi_menu: [
+      //         {
+      //           title: "Customers",
+      //           href: "/super/multi-level/sales/customers/main",
+      //         },
+      //       ],
+      //     },
+      //     {
+      //       title: "CRM",
+      //       multi_menu: [
+      //         {
+      //           title: "Orders",
+      //           href: "/super/dummy4",
+      //         },
+      //       ],
+      //     },
+      //   ],
+      // },
+      // {
+      //   title: "Orders",
+      //   icon: MenuBar,
+      //   child: [
+      //     {
+      //       title: "Purchase",
+      //       multi_menu: [
+      //         {
+      //           title: "Inwards",
+      //           href: "/super/multi-level/purchase/orders/inward/main",
+      //         },
+      //         {
+      //           title: "Outwards",
+      //           href: "/super/dummy3",
+      //         },
+      //       ],
+      //     },
+      //     {
+      //       title: "Sales",
+      //       multi_menu: [
+      //         {
+      //           title: "Inwards",
+      //           href: "/super/dummy1",
+      //         },
+      //         {
+      //           title: "Outwards",
+      //           href: "/super/dummy2",
+      //         },
+      //       ],
+      //     },
+      //   ],
+      // },
 
       {
         isHeader: true,
@@ -2141,35 +2146,35 @@ export const menusConfig = {
         icon: UserPlus,
         href: "/super/employee",
       },
-      {
-        title: "Stock Management",
-        icon: Messages,
-        href: "/super/dummy2",
-      },
-      {
-        title: "Supplier Management",
-        icon: Messages,
-        href: "/super/dummy3",
-      },
-      {
-        isHeader: true,
-        title: "Analysis",
-      },
-      {
-        title: "Order Tracking",
-        icon: Messages,
-        href: "/super/dummy4",
-      },
-      {
-        title: "Alert and Notification",
-        icon: Messages,
-        href: "/super/dummy5",
-      },
-      {
-        title: "360 Report",
-        icon: Files,
-        href: "/super/dummy6",
-      },
+      // {
+      //   title: "Stock Management",
+      //   icon: Messages,
+      //   href: "/super/dummy2",
+      // },
+      // {
+      //   title: "Supplier Management",
+      //   icon: Messages,
+      //   href: "/super/dummy3",
+      // },
+      // {
+      //   isHeader: true,
+      //   title: "Analysis",
+      // },
+      // {
+      //   title: "Order Tracking",
+      //   icon: Messages,
+      //   href: "/super/dummy4",
+      // },
+      // {
+      //   title: "Alert and Notification",
+      //   icon: Messages,
+      //   href: "/super/dummy5",
+      // },
+      // {
+      //   title: "360 Report",
+      //   icon: Files,
+      //   href: "/super/dummy6",
+      // },
       {
         isHeader: true,
         title: "Application",
@@ -2180,11 +2185,11 @@ export const menusConfig = {
         icon: Messages,
         href: "/super/chat",
       },
-      {
-        title: "Tasks",
-        icon: User,
-        href: "/super/kanban",
-      },
+      // {
+      //   title: "Tasks",
+      //   icon: User,
+      //   href: "/super/kanban",
+      // },
       {
         title: "email",
         icon: Envelope,

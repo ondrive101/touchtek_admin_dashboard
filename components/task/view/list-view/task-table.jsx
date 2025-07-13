@@ -77,6 +77,7 @@ const TaskTable = ({
   const [editValue, setEditValue] = useState(""); // Store the current input value
   const [isPending, startTransition] = useTransition();
   const [loading, setLoading] = React.useState(false);
+
   // console.log('taskinh', tasks)
 
   const startEditing = (taskId, columnKey, initialValue) => {
@@ -149,6 +150,11 @@ const TaskTable = ({
         <TableRow key={task._id || task.id} className="!p-0 text-sm">
           {columns.map((column) => {
             const key = column?.columnDef?.accessorKey;
+
+            const userForward = task.forwardTo.find(
+              (forwardTo) => forwardTo.to.employeeCode === session.user.id
+            );
+            const userBoardMap = task.perUserBoardMap?.[session.user.id];
             let cellValue;
 
             // Check if the current cell is being edited
@@ -181,7 +187,6 @@ const TaskTable = ({
                   </div>
                 );
                 break;
-
               case "createdBy":
                 cellValue = (
                   <div className="flex items-center gap-2">
@@ -193,9 +198,21 @@ const TaskTable = ({
                       </AvatarFallback>
                     </Avatar>
                     <span className="font-medium capitalize">
-                      {task.createdByDepartment?.employeeName}
+                      {/* {task.createdByDepartment?.employeeName} */}
+                      {userForward
+                        ? userForward?.by?.name
+                        : task.createdByDepartment?.employeeName}
                     </span>
                   </div>
+                );
+                break;
+              case "departmentBy":
+                cellValue = task.createdByDepartment ? (
+                  <span className="capitalize">
+                    {task.createdByDepartment.departmentName}
+                  </span>
+                ) : (
+                  "----"
                 );
                 break;
               case "assignedTo":
@@ -208,58 +225,46 @@ const TaskTable = ({
                       </AvatarFallback>
                     </Avatar>
                     <span className="font-medium capitalize">
-                      {task.assignedToFull[0]?.name}
+                      {/* {task.assignedToFull[0]?.name} */}
+                      {userForward
+                        ? userForward?.to?.name
+                        : task.assignedToFull[0]?.name}
                     </span>
                   </div>
                 );
                 break;
-
-              case "status":
-                const userBoardId =
-                  task.perUserBoardMap?.[session.user.id]?.boardId ||
-                  task.boardId;
-                const currentBoard = project?.boards?.find(
-                  (b) => b.boardId === userBoardId
-                );
-                cellValue = (
-                  <DropdownMenu>
-                    <DropdownMenuTrigger asChild>
-                      <Button
-                        type="button"
-                        variant="soft"
-                        className="flex items-center gap-1 text-sm font-medium  h-6 whitespace-nowrap"
-                      >
-                        {currentBoard.name}
-                        <ChevronDown className="w-4 h-4" />
-                      </Button>
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent className="w-[50px]" align="start">
-                      {project?.boards?.map((board) => (
-                        <DropdownMenuItem
-                          onSelect={() => {
-                            handleSaveEditTask(task, {
-                              boardId: board.boardId,
-                            });
-                          }}
-                          className="text-[10px] leading-[14px] font-semibold  text-default-600 py-1"
-                          key={`key-dropdown-${board}`}
-                        >
-                          {board?.name}
-                        </DropdownMenuItem>
-                      ))}
-                    </DropdownMenuContent>
-                  </DropdownMenu>
-                );
-                break;
-
-              case "type":
-                cellValue = (
-                  <Badge
-                    color="secondary"
-                    onClick={() => startEditing(task._id, key, task.type)}
+              case "dueDate":
+                cellValue = isEditing ? (
+                  <Input
+                    type="datetime-local"
+                    value={editValue}
+                    onChange={(e) => setEditValue(e.target.value)}
+                    onBlur={() =>
+                      handleSaveEditTask(task, { dueDate: editValue })
+                    }
+                    onKeyPress={(e) => {
+                      if (e.key === "Enter")
+                        handleSaveEditTask(task, { dueDate: editValue });
+                    }}
+                    autoFocus
+                    className="w-full"
+                  />
+                ) : (
+                  <span
+                    onClick={() =>
+                      startEditing(
+                        task._id,
+                        key,
+                        task.dueDate
+                          ? dayjs(task.dueDate).format("YYYY-MM-DDTHH:mm")
+                          : ""
+                      )
+                    }
                   >
-                    <span className="capitalize">{task.type}</span>
-                  </Badge>
+                    {task.dueDate
+                      ? dayjs(task.dueDate).format("DD-MM-YYYY hh:mm A")
+                      : "----"}
+                  </span>
                 );
                 break;
               case "priority":
@@ -289,6 +294,53 @@ const TaskTable = ({
                       ))}
                     </DropdownMenuContent>
                   </DropdownMenu>
+                );
+                break;
+                case "status":
+                  const userBoardId =
+                    task.perUserBoardMap?.[session.user.id]?.boardId ||
+                    task.boardId;
+                  const currentBoard = project?.boards?.find(
+                    (b) => b.boardId === userBoardId
+                  );
+                  cellValue = (
+                    <DropdownMenu>
+                      <DropdownMenuTrigger asChild>
+                        <Button
+                          type="button"
+                          variant="soft"
+                          className="flex items-center gap-1 text-sm font-medium  h-6 whitespace-nowrap"
+                        >
+                          {currentBoard.name}
+                          <ChevronDown className="w-4 h-4" />
+                        </Button>
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent className="w-[50px]" align="start">
+                        {project?.boards?.map((board) => (
+                          <DropdownMenuItem
+                            onSelect={() => {
+                              handleSaveEditTask(task, {
+                                boardId: board.boardId,
+                              });
+                            }}
+                            className="text-[10px] leading-[14px] font-semibold  text-default-600 py-1"
+                            key={`key-dropdown-${board}`}
+                          >
+                            {board?.name}
+                          </DropdownMenuItem>
+                        ))}
+                      </DropdownMenuContent>
+                    </DropdownMenu>
+                  );
+                  break;
+              case "frequency":
+                cellValue = (
+                  <Badge
+                    color="secondary"
+                    onClick={() => startEditing(task._id, key, task.type)}
+                  >
+                    <span className="capitalize">{"one-time"}</span>
+                  </Badge>
                 );
                 break;
               case "forwardTo":
@@ -390,59 +442,6 @@ const TaskTable = ({
                   </div>
                 );
                 break;
-              case "departmentBy":
-                cellValue = task.createdByDepartment ? (
-                  <span className="capitalize">
-                    {task.createdByDepartment.departmentName}
-                  </span>
-                ) : (
-                  "----"
-                );
-                break;
-              case "dueDate":
-                cellValue = isEditing ? (
-                  <Input
-                    type="datetime-local"
-                    value={editValue}
-                    onChange={(e) => setEditValue(e.target.value)}
-                    onBlur={() =>
-                      handleSaveEditTask(task, { dueDate: editValue })
-                    }
-                    onKeyPress={(e) => {
-                      if (e.key === "Enter")
-                        handleSaveEditTask(task, { dueDate: editValue });
-                    }}
-                    autoFocus
-                    className="w-full"
-                  />
-                ) : (
-                  <span
-                    onClick={() =>
-                      startEditing(
-                        task._id,
-                        key,
-                        task.dueDate
-                          ? dayjs(task.dueDate).format("YYYY-MM-DDTHH:mm")
-                          : ""
-                      )
-                    }
-                  >
-                    {task.dueDate
-                      ? dayjs(task.dueDate).format("DD-MM-YYYY hh:mm A")
-                      : "----"}
-                  </span>
-                );
-                break;
-              case "verifiedAt":
-                cellValue = task.verifiedAt
-                  ? dayjs(task.verifiedAt).format("DD-MM-YYYY hh:mm A")
-                  : "";
-                break;
-              case "completedAt":
-                cellValue = task.completedAt
-                  ? dayjs(task.completedAt).format("DD-MM-YYYY hh:mm A")
-                  : "";
-                break;
               case "files":
                 cellValue = (
                   <div className="flex items-center gap-3">
@@ -454,16 +453,31 @@ const TaskTable = ({
                   </div>
                 );
                 break;
-              case "frequency":
+              case "verifiedAt":
+                cellValue = userBoardMap?.verifiedAt
+                  ? dayjs(userBoardMap?.verifiedAt).format("DD-MM-YYYY hh:mm A")
+                  : "";
+                break;
+              case "completedAt":
+                cellValue = userBoardMap?.completedAt
+                  ? dayjs(userBoardMap?.completedAt).format(
+                      "DD-MM-YYYY hh:mm A"
+                    )
+                  : "";
+                break;
+
+           
+              case "type":
                 cellValue = (
                   <Badge
                     color="secondary"
                     onClick={() => startEditing(task._id, key, task.type)}
                   >
-                    <span className="capitalize">{'one-time'}</span>
+                    <span className="capitalize">{task.type}</span>
                   </Badge>
                 );
                 break;
+
               case "actions":
                 cellValue = (
                   <div className="flex gap-2 justify-center">
@@ -473,7 +487,15 @@ const TaskTable = ({
                       className="h-7 w-7"
                       onClick={() => handleTaskClick(task)}
                     >
-                      <Icon icon="heroicons:eye" className="h-4 w-4" />
+                      <Icon icon="heroicons:trash" className="h-4 w-4" />
+                    </Button>
+                    <Button
+                      size="icon"
+                      variant="ghost"
+                      className="h-7 w-7"
+                      onClick={() => handleTaskClick(task)}
+                    >
+                      <Icon icon="heroicons:bell" className="h-4 w-4" />
                     </Button>
                   </div>
                 );

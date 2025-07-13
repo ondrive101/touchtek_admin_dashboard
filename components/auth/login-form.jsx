@@ -76,7 +76,7 @@ const LogInForm = () => {
         ) {
           // If login is successful, display success message
           toast.success("Login Successful");
-          window.location.assign("/super/dashboard");
+          window.location.assign("/super/kanban");
           reset();
         } else if (
           (session !== null || session !== undefined) &&

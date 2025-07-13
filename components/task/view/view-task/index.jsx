@@ -228,9 +228,7 @@ const TaskSheet = ({
 
   comments?.forEach((comment) => {
     console.log(comment?.content);
-    // if (comment?.content?.isLiked) {
-    //   comment.content.isLiked = true;
-    // }
+
   });
 
   // reset edit mode on close
@@ -651,7 +649,7 @@ const TaskSheet = ({
         closeIcon={<X className="h-4 w-4 relative top-4" />}
         className={cn("w-[85%] md:max-w-[600px] p-0 z-[1000]")}
       >
-        <ScrollArea className="h-[90%]">
+        <ScrollArea className="h-[90%]" ref={scrollAreaRef}>
           <SheetHeader className="sm:flex-row justify-between gap-3 space-y-0 border-b border-default-200  px-2 xl:px-5 py-5">
             <div className="flex items-center gap-4 ">
               {editTaskMode ? (
@@ -671,7 +669,7 @@ const TaskSheet = ({
                         <ChevronDown className="w-4 h-4" />
                       </Button>
                     </PopoverTrigger>
-                    <PopoverContent className="p-0">
+                    <PopoverContent className="p-0 z-[1001]">
                       {/* Header */}
                       <Command>
                         <div className="p-2">
@@ -711,7 +709,7 @@ const TaskSheet = ({
                     <SelectTrigger className="border-input/50 rounded-md">
                       <SelectValue placeholder="Select priority" />
                     </SelectTrigger>
-                    <SelectContent className="z-[1000]">
+                    <SelectContent className="z-[1001]">
                       <SelectItem value="low" className="flex items-center">
                         <span className="w-2 h-2 rounded-full bg-green-500 mr-2"></span>
                         Low
@@ -928,7 +926,7 @@ const TaskSheet = ({
               </TabsTrigger>
             </TabsList>
             <TabsContent value="activity">
-              <ScrollArea className="h-[200px]">
+              {/* <ScrollArea className="h-[200px]"> */}
                 {task?.data?.activity?.length > 0 ? (
                   task?.data?.activity
                     ?.sort((a, b) => new Date(b.time) - new Date(a.time))
@@ -1022,10 +1020,10 @@ const TaskSheet = ({
                     </div>
                   </div>
                 )}
-              </ScrollArea>
+              {/* </ScrollArea> */}
             </TabsContent>
             <TabsContent value="comment">
-              <ScrollArea className="h-[200px]" ref={scrollAreaRef}>
+              {/* <ScrollArea className="h-[200px]" ref={scrollAreaRef}> */}
                 {comments?.length > 0 ? (
                   comments?.map((comment, index) => (
                     <div
@@ -1187,7 +1185,7 @@ const TaskSheet = ({
                     </div>
                   </div>
                 )}
-              </ScrollArea>
+              {/* </ScrollArea> */}
               {/* Comment input */}
               <div className=" border border-gray-200 my-4 mx-2 rounded-md">
                 {isRecording && (

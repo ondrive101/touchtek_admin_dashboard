@@ -59,7 +59,7 @@ export function Nav({ isCollapsed = false,onSelect,data,setGroupId,setShowCreate
       {/* Header */}
       <div className="p-4 border-b border-default-200 flex items-center justify-between">
         <h2 className="text-lg font-semibold text-default-800">Groups</h2>
-        <Notification />
+        {/* <Notification /> */}
       </div>
       {/* Tree Navigation */}
       <div className="flex-1 overflow-auto pb-4 pt-2">

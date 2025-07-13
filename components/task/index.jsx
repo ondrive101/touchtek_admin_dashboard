@@ -139,7 +139,7 @@ const Task = ({ session,navCollapsedSize }) => {
 
       const fontMap = {
         folder: "font-semibold text-[15px]",
-        item: "font-normal text-[14px]",
+        item: "font-semibold text-[15px]",
       };
 
       // Handle Daily Task separately (flattened as items)

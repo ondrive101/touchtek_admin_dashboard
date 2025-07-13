@@ -1,4 +1,4 @@
-import { SiteLogo } from "@/components/svg";
+import { SiteLogo, TouchtekLogo } from "@/components/svg";
 import { useSidebar } from "@/store";
 import React from "react";
 
@@ -6,14 +6,11 @@ const SidebarLogo = ({ hovered }) => {
   const { sidebarType, setCollapsed, collapsed } = useSidebar();
   return (
     <div className="px-4 py-4 ">
-      <div className=" flex items-center">
-        <div className="flex flex-1 items-center gap-x-3  ">
-          {/* <SiteLogo className="text-primary h-6 w-12 " /> */}
-          {(!collapsed || hovered) && (
-            <div className="flex-1  text-xl text-dark  font-semibold">
-              Touchtek
-            </div>
-          )}
+      <div className=" flex items-start">
+        <div className="flex flex-1 items-start gap-x-3  ">
+    
+          {(collapsed || hovered) && <SiteLogo className="h-6 w-12 " />}
+          {(!collapsed || hovered) && <TouchtekLogo className="w-full h-8" />}
         </div>
         {sidebarType === "classic" && (!collapsed || hovered) && (
           <div className="flex-none lg:block hidden">
