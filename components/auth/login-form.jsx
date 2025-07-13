@@ -85,6 +85,13 @@ const LogInForm = () => {
           toast.success("Login Successful");
           window.location.assign("/crm/dashboard");
           reset();
+        }else if (
+          (session !== null || session !== undefined) &&
+          session?.user.department === "employee"
+        ) {
+          toast.success("Login Successful");
+          window.location.assign("/employee/kanban");
+          reset();
         } else if (
           (session !== null || session !== undefined) &&
           session?.user.department === "purchase"
@@ -223,7 +230,7 @@ const LogInForm = () => {
       <div className="mt-6 text-center text-base text-default-600">
         Don't have an account?{" "}
         <Link href="/auth/register" className="text-primary">
-          Sign Up{" "}
+          Sign Up{" "} 
         </Link>
       </div>
     </div>

@@ -200,10 +200,18 @@ console.log("employeeList", employeeList);
             else groupKey = "Upcoming";
           }
           break;
+        // case "board":
+        //   const board = project.boards.find((b) => b.boardId === task.boardId);
+        //   groupKey = board?.name || "No Board";
+        //   break;
         case "board":
-          const board = project.boards.find((b) => b.boardId === task.boardId);
-          groupKey = board?.name || "No Board";
-          break;
+  const currentUser = session?.user?.id;
+  const userBoardId =
+    task.perUserBoardMap?.[currentUser]?.boardId || task.boardId;
+    console.log('userBoardId', userBoardId, task.perUserBoardMap)
+  const board = project.boards.find((b) => b.boardId === userBoardId);
+  groupKey = board?.name || "No Board";
+  break;
         case "createdBy":
           groupKey =
             task.createdByDepartment?.employeeName || "No Creator Info";
@@ -322,7 +330,7 @@ console.log("employeeList", employeeList);
     {
       accessorKey: "forwardTo",
       header: () => (
-        <div className="flex items-center gap-2 min-w-[60px]">
+        <div className="flex items-center gap-2 min-w-[100px]">
           <Icon
             icon="heroicons:arrow-path"
             className="w-4 h-4 text-muted-foreground"
@@ -392,7 +400,7 @@ console.log("employeeList", employeeList);
     {
       accessorKey: "files",
       header: () => (
-        <div className="flex items-center gap-2 min-w-[140px]">
+        <div className="flex items-center gap-2 min-w-[50px]">
           <Icon
             icon="heroicons:calendar"
             className="w-4 h-4 text-muted-foreground"
@@ -404,49 +412,63 @@ console.log("employeeList", employeeList);
       enableHiding: true,
     },
     {
-      accessorKey: "actualTime",
+      accessorKey: "frequency",
       header: () => (
-        <div className="flex items-center gap-2 min-w-[140px]">
-          <Icon
-            icon="heroicons:calendar"
-            className="w-4 h-4 text-muted-foreground"
-          />
-          Actual Time
-        </div>
-      ),
-      cell: (info) => info.getValue(),
-      enableHiding: true,
-    },
-
-    {
-      accessorKey: "estimatedTime",
-      header: () => (
-        <div className="flex items-center gap-2 min-w-[130px]">
+        <div className="flex items-center gap-2 min-w-[70px]">
           <Icon
             icon="heroicons:users"
             className="w-4 h-4 text-muted-foreground"
           />
-          Estimated Time
+          Frequency
         </div>
       ),
       cell: (info) => info.getValue(),
       enableHiding: true,
     },
-  
     // {
-    //   accessorKey: "actions",
+    //   accessorKey: "actualTime",
     //   header: () => (
-    //     <div className="flex items-center gap-2 min-w-[65px]">
+    //     <div className="flex items-center gap-2 min-w-[140px]">
     //       <Icon
-    //         icon="heroicons:ellipsis-horizontal-16-solid"
+    //         icon="heroicons:calendar"
     //         className="w-4 h-4 text-muted-foreground"
     //       />
-    //       Actions
+    //       Actual Time
     //     </div>
     //   ),
     //   cell: (info) => info.getValue(),
     //   enableHiding: true,
     // },
+
+    // {
+    //   accessorKey: "estimatedTime",
+    //   header: () => (
+    //     <div className="flex items-center gap-2 min-w-[130px]">
+    //       <Icon
+    //         icon="heroicons:users"
+    //         className="w-4 h-4 text-muted-foreground"
+    //       />
+    //       Estimated Time
+    //     </div>
+    //   ),
+    //   cell: (info) => info.getValue(),
+    //   enableHiding: true,
+    // },
+  
+    {
+      accessorKey: "actions",
+      header: () => (
+        <div className="flex items-center gap-2 min-w-[65px]">
+          <Icon
+            icon="heroicons:ellipsis-horizontal-16-solid"
+            className="w-4 h-4 text-muted-foreground"
+          />
+          Actions
+        </div>
+      ),
+      cell: (info) => info.getValue(),
+      enableHiding: true,
+    },
   ];
 
   const table = useReactTable({

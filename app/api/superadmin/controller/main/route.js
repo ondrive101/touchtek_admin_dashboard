@@ -1052,9 +1052,27 @@ export async function POST(request) {
         );
       }
       // Step 2: find department and delete
-      const department = await Department.findByIdAndDelete(departmentId);
-
+      // find department and if it admin then dont delete show error
+      const department = await Department.findById(departmentId);
       if (!department) {
+        return NextResponse.json({
+          status: "fail",
+          message: "Department not found",
+        });
+      }
+      if (department.name === "admin") {
+        return NextResponse.json({
+          status: "fail",
+          message: "Cannot delete admin department",
+        });
+      }
+
+
+
+
+      const reponse = await Department.findByIdAndDelete(departmentId);
+
+      if (!reponse) {
         return NextResponse.json({
           status: "fail",
           message: "Department not found",

@@ -54,6 +54,8 @@ setIncomingOutgoing
   const [taskView, setTaskView] = useState("kanban");
   const [incomingOutgoingView, setIncomingOutgoingView] = useState("all");
 
+  // console.log('project', project)
+
   const [open, setOpen] = useState(false);
   const [open2, setOpen2] = useState(false);
   const [open3, setOpen3] = useState(false);
@@ -80,7 +82,7 @@ setIncomingOutgoing
 
   const handleDragStart = (event) => {
 
-    console.log("eventstart", event);
+    // console.log("eventstart", event);
    
     if (event.active.data.current?.type === "Column") {
       setActiveBoard(event.active.data.current.board);
@@ -94,7 +96,7 @@ setIncomingOutgoing
 
   const processTaskMove = async ({ activeTaskId, activeBoardId, overBoardId, projectId }) => {
 
-    console.log('calling moving to the board')
+    // console.log('calling moving to the board')
     startTransition(async () => {
       try {
         const payload = { activeTaskId, activeBoardId, overBoardId, projectId };
@@ -118,12 +120,12 @@ setIncomingOutgoing
 
 
   const handleDragEnd = (event) => {
-    console.log('handleDragEnd called',event)
-    console.log(boardsId)
+    // console.log('handleDragEnd called',event)
+    // console.log(boardsId)
     const { active, over } = event;
     
     if (!over) {
-      console.log('no over')
+      // console.log('no over')
       setActiveBoard(null);
       // setActiveTask(null);
       return;
@@ -215,8 +217,8 @@ setIncomingOutgoing
   );
 
   const onDragOver = (event) => {
-    console.log("drag over");
-    console.log(event);
+    // console.log("drag over");
+    // console.log(event);
   };
 
   const openCreateBoard = () => {
@@ -321,7 +323,20 @@ setIncomingOutgoing
                       <Board
                         key={board?.boardId}
                         board={board}
-                        tasks={project?.tasks?.filter((task) => task.boardId === board.boardId)}
+                        // tasks={project?.tasks?.filter((task) => task.boardId === board.boardId)}
+                        tasks={project?.tasks?.filter((task) => {
+                          const employeeCode = session?.user?.id;
+                        
+                        
+                          const perUserMap = task.perUserBoardMap || {};
+                       
+                          const userMapEntry = perUserMap[employeeCode];
+                   
+                          
+                          const userBoardId = userMapEntry?.boardId || task.boardId;
+                        
+                          return userBoardId === board.boardId;
+                        })}
                         onEdit={openEdit}
                         taskHandler={handleTaskOpener}
                         isTaskOpen={open2}
@@ -344,7 +359,20 @@ setIncomingOutgoing
                   {activeBoard && (
                     <Board
                       board={activeBoard}
-                      tasks={project?.tasks?.filter((task) => task.boardId === activeBoard.boardId)}
+                      // tasks={project?.tasks?.filter((task) => task.boardId === activeBoard.boardId)}
+                      tasks={project?.tasks?.filter((task) => {
+                        const employeeCode = session?.user?.id;
+                      
+                      
+                        const perUserMap = task.perUserBoardMap || {};
+                     
+                        const userMapEntry = perUserMap[employeeCode];
+                 
+                        
+                        const userBoardId = userMapEntry?.boardId || task.boardId;
+                      
+                        return userBoardId === board.boardId;
+                      })}
                       onEdit={openEdit}
                       taskHandler={handleTaskOpener}
                       isTaskOpen={open2}

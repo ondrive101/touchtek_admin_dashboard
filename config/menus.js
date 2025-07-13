@@ -2469,6 +2469,43 @@ export const menusConfig = {
         href: "/accounts/kanban",
       },
     ],
+    employee: [
+      {
+        isHeader: true,
+        title: "main",
+      },
+
+      {
+        title: "tasks",
+        icon: Envelope,
+        href: "/employee/kanban",
+      },
+
+
+
+      {
+        isHeader: true,
+        title: "Application",
+      },
+
+      {
+        title: "chat",
+        icon: Messages,
+        href: "/employee/chat",
+      },
+      {
+        title: "email",
+        icon: Envelope,
+        href: "/employee/email",
+      },
+      // {
+      //   title: "tasks",
+      //   icon: Envelope,
+      //   href: "/employee/kanban",
+      // },
+
+    ],
+
   },
 };
 
@@ -2477,15 +2514,17 @@ export const getMenu = (session) => {
     session?.user?.department === "admin" && session?.user?.team === "admin"
       ? menusConfig?.sidebarNav?.superAdmin
       : session?.user?.department === "crm"
-      ? menusConfig?.sidebarNav?.crm
-      : session?.user?.department === "purchase"
-      ? menusConfig?.sidebarNav?.purchase
-      : session?.user?.department === "inventory"
-      ? menusConfig?.sidebarNav?.inventory
-      : session?.user?.department === "sales"
-      ? menusConfig?.sidebarNav?.sales
-      : session?.user?.department === "account"
-      ? menusConfig?.sidebarNav?.account
-      :[];
+        ? menusConfig?.sidebarNav?.crm
+        : session?.user?.department === "purchase"
+          ? menusConfig?.sidebarNav?.purchase
+          : session?.user?.department === "inventory"
+            ? menusConfig?.sidebarNav?.inventory
+            : session?.user?.department === "sales"
+              ? menusConfig?.sidebarNav?.sales
+              : session?.user?.department === "account"
+                ? menusConfig?.sidebarNav?.account
+                :session?.user?.department === "employee"
+                ? menusConfig?.sidebarNav?.employee
+                : [];
   return menus;
 };

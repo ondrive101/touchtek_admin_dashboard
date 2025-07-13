@@ -4,6 +4,7 @@ import dbConnect from "@/lib/mongoose";
 import { generatCode } from "@/lib/utils/required";
 import Department from "@/lib/models/Department";
 import Kanban from "@/lib/models/Kanban";
+import User from "@/lib/models/User";
 import Series from "@/lib/models/Series";
 import TaskProject from "@/lib/models/TaskProject";
 import TaskGroup from "@/lib/models/TaskGroup";
@@ -282,84 +283,84 @@ export async function POST(request) {
   }
 
   // --edit board
-  if (reqBody.route === "editBoard") {
-    try {
-      const { id, name, status, color } = reqBody.data;
+  // if (reqBody.route === "editBoard") {
+  //   try {
+  //     const { id, name, status, color } = reqBody.data;
 
-      // Validate required fields
-      if (!id || !name || !status || !color) {
-        return NextResponse.json(
-          { status: "fail", message: "Missing required fields" },
-          { status: StatusCodes.BAD_REQUEST }
-        );
-      }
+  //     // Validate required fields
+  //     if (!id || !name || !status || !color) {
+  //       return NextResponse.json(
+  //         { status: "fail", message: "Missing required fields" },
+  //         { status: StatusCodes.BAD_REQUEST }
+  //       );
+  //     }
 
-      const obj = {
-        name,
-        status,
-        color,
-      };
+  //     const obj = {
+  //       name,
+  //       status,
+  //       color,
+  //     };
 
-      const board = await Kanban.findByIdAndUpdate(id, obj);
-      if (!board) {
-        return NextResponse.json(
-          { status: "fail", message: "unable to edit board" },
-          { status: StatusCodes.BAD_REQUEST }
-        );
-      }
+  //     const board = await Kanban.findByIdAndUpdate(id, obj);
+  //     if (!board) {
+  //       return NextResponse.json(
+  //         { status: "fail", message: "unable to edit board" },
+  //         { status: StatusCodes.BAD_REQUEST }
+  //       );
+  //     }
 
-      return NextResponse.json({
-        status: "success",
-        message: "return successfully",
-      });
-    } catch (e) {
-      return NextResponse.json(
-        {
-          status: "fail",
-          message: e.message || "An error occurred...",
-        },
-        { status: StatusCodes.BAD_REQUEST }
-      );
-    }
-  }
+  //     return NextResponse.json({
+  //       status: "success",
+  //       message: "return successfully",
+  //     });
+  //   } catch (e) {
+  //     return NextResponse.json(
+  //       {
+  //         status: "fail",
+  //         message: e.message || "An error occurred...",
+  //       },
+  //       { status: StatusCodes.BAD_REQUEST }
+  //     );
+  //   }
+  // }
 
   // --swap board
-  if (reqBody.route === "swapBoard") {
-    try {
-      const { activeBoardId, overBoardId } = reqBody.data;
+  // if (reqBody.route === "swapBoard") {
+  //   try {
+  //     const { activeBoardId, overBoardId } = reqBody.data;
 
-      const activeBoard = await Kanban.findById(activeBoardId);
-      const overBoard = await Kanban.findById(overBoardId);
+  //     const activeBoard = await Kanban.findById(activeBoardId);
+  //     const overBoard = await Kanban.findById(overBoardId);
 
-      if (!activeBoard || !overBoard) {
-        return NextResponse.json(
-          { status: "fail", message: "Board not found" },
-          { status: StatusCodes.BAD_REQUEST }
-        );
-      }
+  //     if (!activeBoard || !overBoard) {
+  //       return NextResponse.json(
+  //         { status: "fail", message: "Board not found" },
+  //         { status: StatusCodes.BAD_REQUEST }
+  //       );
+  //     }
 
-      //series swap
-      const tempSeries = activeBoard.series;
-      activeBoard.series = overBoard.series;
-      overBoard.series = tempSeries;
+  //     //series swap
+  //     const tempSeries = activeBoard.series;
+  //     activeBoard.series = overBoard.series;
+  //     overBoard.series = tempSeries;
 
-      await activeBoard.save();
-      await overBoard.save();
+  //     await activeBoard.save();
+  //     await overBoard.save();
 
-      return NextResponse.json({
-        status: "success",
-        message: "return successfully",
-      });
-    } catch (e) {
-      return NextResponse.json(
-        {
-          status: "fail",
-          message: e.message || "An error occurred...",
-        },
-        { status: StatusCodes.BAD_REQUEST }
-      );
-    }
-  }
+  //     return NextResponse.json({
+  //       status: "success",
+  //       message: "return successfully",
+  //     });
+  //   } catch (e) {
+  //     return NextResponse.json(
+  //       {
+  //         status: "fail",
+  //         message: e.message || "An error occurred...",
+  //       },
+  //       { status: StatusCodes.BAD_REQUEST }
+  //     );
+  //   }
+  // }
 
   // --get department employees
 
@@ -1396,7 +1397,11 @@ export async function POST(request) {
         const createdByUser =
           task.createdByDepartment.employeeId === user.employeeCode;
 
-        return assignToUser || createdByUser;
+        const forwardToUser = task.forwardTo.some(
+          (emp) => emp.to.employeeCode === user.employeeCode
+        );
+
+        return assignToUser || createdByUser || forwardToUser;
       });
       // add one more property in task like incoming and outgoing type
       tasks.forEach((task) => {
@@ -1416,9 +1421,21 @@ export async function POST(request) {
         if (
           task.assignedTo.some((empCode) => {
             return empCode === user.employeeCode; //means does not created by user but he is an assigned to user
+          }) ||
+          task.forwardTo.some((emp) => {
+            return emp.to.employeeCode === user.employeeCode; //means does not created by user but he is an assigned to user
           })
         ) {
-          task.type = "incoming";
+          // if current user forward task to other user then show outgoint for current user and incoming for that user
+          const isForward = task.forwardTo.find(
+            (forwardTo) => forwardTo.by.employeeCode === user.employeeCode
+          );
+
+          if (isForward) {
+            task.type = "outgoing";
+          } else {
+            task.type = "incoming";
+          }
         } else {
           task.type = "outgoing";
         }
@@ -1496,6 +1513,34 @@ export async function POST(request) {
           { status: StatusCodes.BAD_REQUEST }
         );
       }
+
+      const perUserBoardMap = {};
+
+      (data.assignedTo || []).forEach((user) => {
+        perUserBoardMap[user] = {
+          boardId: data.boardId, // initial board
+          boardName: board.name,
+          priority: data.priority || "medium", // per-user priority if needed
+          completedAt: null,
+          verifiedAt: null,
+          updatedAt: new Date().toISOString(), // optional: track when it was last modified
+        };
+      });
+
+      // Ensure the creator is also included
+      const creatorCode = sessionValidation.user.employeeCode;
+
+      if (!perUserBoardMap[creatorCode]) {
+        perUserBoardMap[creatorCode] = {
+          boardId: data.boardId,
+          boardName: board.name,
+          priority: data.priority || "medium",
+          completedAt: null,
+          verifiedAt: null,
+          updatedAt: new Date().toISOString(),
+        };
+      }
+
       // Create a new task
       const newTask = {
         name: data.name,
@@ -1530,6 +1575,7 @@ export async function POST(request) {
         boardId: data.boardId,
         projectId: data.projectId,
         assignedTo: data.assignedTo || [],
+        perUserBoardMap,
         createdByDepartment: {
           departmentId: sessionValidation.user.department.code,
           teamId: sessionValidation.user.team.teamID,
@@ -1615,6 +1661,19 @@ export async function POST(request) {
       }
 
       if (data.type === "delete") {
+        const isForward = task.forwardTo.find(
+          (forwardTo) =>
+            forwardTo.by.employeeCode === sessionValidation.user.employeeCode
+        );
+        if (isForward) {
+          return NextResponse.json(
+            {
+              status: "fail",
+              message: "You can't delete this task! It is forwarded to you",
+            },
+            { status: StatusCodes.BAD_REQUEST }
+          );
+        }
         const deleteTask = await Task.findByIdAndDelete(data.task._id);
         if (!deleteTask) {
           return NextResponse.json(
@@ -1918,6 +1977,16 @@ export async function POST(request) {
           const board = project.boards.find(
             (board) => board.boardId === data.data.boardId
           );
+          // Check if task has userMap override for this user
+          const userBoardMapEntry =
+            task.perUserBoardMap?.[sessionValidation.user.employeeCode];
+
+          if (userBoardMapEntry && userBoardMapEntry.completedAt !== null) {
+            return NextResponse.json(
+              { status: "fail", message: "You can't move task once completed" },
+              { status: StatusCodes.BAD_REQUEST }
+            );
+          }
 
           if (board.name === "Verified") {
             // check is this request cretaed by task creator
@@ -1944,10 +2013,89 @@ export async function POST(request) {
 
           if (board.name === "Completed") {
             task.completedAt = dayjs().toISOString();
+
+            const forwardedUser = task.forwardTo.find(
+              (forwardTo) =>
+                forwardTo.by.employeeCode ===
+                sessionValidation.user.employeeCode
+            );
+
+            console.log("called completed board", forwardedUser);
+
+            // also update board map to verified for that user
+            if (forwardedUser) {
+              //get verified board
+              const verifiedBoard = project.boards.find(
+                (board) => board.name === "Verified"
+              );
+
+              task.perUserBoardMap[forwardedUser.to.employeeCode] = {
+                ...task.perUserBoardMap[forwardedUser.to.employeeCode],
+                boardId: verifiedBoard.boardId,
+                boardName: verifiedBoard.name,
+                verifiedAt: dayjs().toISOString(),
+                updatedAt: dayjs().toISOString(),
+              };
+
+              task.perUserBoardMap[sessionValidation.user.employeeCode] = {
+                ...task.perUserBoardMap[sessionValidation.user.employeeCode],
+                boardId: data.data.boardId,
+                boardName: board.name,
+                updatedAt: dayjs().toISOString(),
+                completedAt: dayjs().toISOString(),
+              };
+            } else {
+              console.log(
+                "calling if no user forward",
+                sessionValidation.user.employeeCode
+              );
+              task.perUserBoardMap[sessionValidation.user.employeeCode] = {
+                ...task.perUserBoardMap[sessionValidation.user.employeeCode],
+                boardId: data.data.boardId,
+                boardName: board.name,
+                completedAt: dayjs().toISOString(),
+                updatedAt: dayjs().toISOString(),
+              };
+
+              console.log("calling if no user forward", task.perUserBoardMap);
+            }
+
+            
           }
 
-          task.boardId = data.data.boardId;
-          task.status = board.name;
+          if (board.name !== "Completed" && board.name !== "Verified") {
+            if (userBoardMapEntry && userBoardMapEntry.boardId) {
+              // Set user-specific board view, not global
+              task.perUserBoardMap[sessionValidation.user.employeeCode] = {
+                ...userBoardMapEntry,
+                boardId: data.data.boardId,
+                boardName: board.name,
+                updatedAt: dayjs().toISOString(),
+              };
+            }
+          }
+
+          // also update board for creator because creator will not perform task he is a creator
+          const assignToUser = task.assignedTo.some(
+            (emp) => emp === sessionValidation.user.employeeCode
+          );
+
+          if (assignToUser) {
+            // also update boardId for creator
+            const creatorBoardMapEntry =
+              task.perUserBoardMap?.[task.createdByDepartment.employeeId];
+
+            if (creatorBoardMapEntry && creatorBoardMapEntry.boardId) {
+              // Set user-specific board view, not global
+              task.perUserBoardMap[task.createdByDepartment.employeeId] = {
+                ...creatorBoardMapEntry,
+                boardId: data.data.boardId,
+                boardName: board.name,
+                updatedAt: dayjs().toISOString(),
+              };
+            }
+          }
+          task.markModified("perUserBoardMap");
         }
         if (data.data.dueDate !== undefined) {
           if (
@@ -1963,28 +2111,64 @@ export async function POST(request) {
               { status: StatusCodes.UNAUTHORIZED }
             );
           }
+          if (task.dueDate !== null && task.completedAt !== null) {
+            return NextResponse.json(
+              {
+                status: "fail",
+                message: "Once task is completed, due date cannot be updated",
+              },
+              { status: StatusCodes.UNAUTHORIZED }
+            );
+          }
           task.dueDate = data.data.dueDate;
         }
         if (data.data.forwardTo !== undefined) {
+          const isCreator =
+            sessionValidation.user.employeeCode ===
+            task.createdByDepartment.employeeId;
+          if (isCreator) {
+            return NextResponse.json(
+              {
+                status: "fail",
+                message:
+                  "Creator cannot forward this task! Assignee can forward this task.",
+              },
+              { status: StatusCodes.BAD_REQUEST }
+            );
+          }
+
+          const isSelfForward =
+            data.data.forwardTo.employeeCode === task.assignedTo[0];
+          if (isSelfForward) {
+            return NextResponse.json(
+              {
+                status: "fail",
+                message: "Cannot forward to assigned employee",
+              },
+              { status: StatusCodes.BAD_REQUEST }
+            );
+          }
+
+          const isAlreadyForward = task.forwardTo.find(
+            (forwardTo) =>
+              forwardTo.by.employeeCode === sessionValidation.user.employeeCode
+          );
+          if (isAlreadyForward) {
+            return NextResponse.json(
+              {
+                status: "fail",
+                message: "You have already forwarded this task",
+              },
+              { status: StatusCodes.BAD_REQUEST }
+            );
+          }
+
           if (task.forwardTo.length === 3) {
             return NextResponse.json(
               { status: "fail", message: "Forward to limit reached" },
               { status: StatusCodes.BAD_REQUEST }
             );
           }
-
-          // console.log("forwardTo", data.data.forwardTo);
-          const forwardData = {
-            to: data.data.forwardTo,
-            by: {
-              name: sessionValidation.user.name,
-              employeeCode: sessionValidation.user.employeeCode,
-              connectionID: sessionValidation.user.connectionID,
-              departmentId: sessionValidation.user.department.code,
-              departmentName: sessionValidation.user.department.name,
-            },
-            status: "",
-          };
 
           // find if that employee already in forwardTo Array
           const isForwardToExist = task.forwardTo.find(
@@ -1997,8 +2181,59 @@ export async function POST(request) {
               { status: StatusCodes.BAD_REQUEST }
             );
           }
+          if (task.assignedTo.some(
+            (emp) => emp === data.data.forwardTo.employeeCode
+          )) {
+            return NextResponse.json(
+              { status: "fail", message: "Cannot forward to assigned employee" },
+              { status: StatusCodes.BAD_REQUEST }
+            );
+          }
+
+          if ( data.data.forwardTo.employeeCode === task.createdByDepartment.employeeId) {
+            return NextResponse.json(
+              { status: "fail", message: "Cannot forward to creator" },
+              { status: StatusCodes.BAD_REQUEST }
+            );
+          }
+
+
+
+
+
+
+          // console.log("forwardTo", data.data.forwardTo);
+          const forwardData = {
+            to: data.data.forwardTo,
+            by: {
+              name: sessionValidation.user.name,
+              employeeCode: sessionValidation.user.employeeCode,
+              connectionID: sessionValidation.user.connectionID,
+              departmentId: sessionValidation.user.department.code,
+              departmentName: sessionValidation.user.department.name,
+            },
+            status: "",
+            completedAt: null,
+            verifiedAt: null,
+          };
 
           task.forwardTo.push(forwardData);
+
+          // Ensure the forwarduser is also included
+          const forwardUserCode = data.data.forwardTo.employeeCode;
+
+          if (!task.perUserBoardMap[forwardUserCode]) {
+            task.perUserBoardMap[forwardUserCode] = {
+              boardId: project.boards.find((board) => board.order === 1)
+                .boardId,
+              boardName: project.boards.find((board) => board.order === 1).name,
+              priority: data.priority || "medium",
+              completedAt: null,
+              verifiedAt: null,
+              updatedAt: new Date().toISOString(),
+            };
+          }
+          task.markModified("perUserBoardMap");
         }
         if (data.data.name !== undefined) {
         }
@@ -2073,6 +2308,83 @@ export async function POST(request) {
         task.markModified("data");
         await task.save();
       }
+      if (data.type === "remove-forwarded-person") {
+        console.log("calling remove forwarded person", data);
+
+        const { employeeCode } = data;
+        const forwardList = task.forwardTo;
+
+        if (!Array.isArray(forwardList) || forwardList.length === 0) {
+          return NextResponse.json(
+            { status: "fail", message: "No forwarded persons found" },
+            { status: StatusCodes.BAD_REQUEST }
+          );
+        }
+
+        const forwardedPersonToRemove = forwardList.find(
+          (fp) => fp.to.employeeCode === employeeCode
+        );
+
+        if (!forwardedPersonToRemove) {
+          throw new Error("Forwarded person not found");
+        }
+
+        const latestForwardedPerson = forwardList[forwardList.length - 1];
+        const isLatest =
+          forwardedPersonToRemove.to.employeeCode ===
+          latestForwardedPerson.to.employeeCode;
+
+        if (!isLatest) {
+          return NextResponse.json(
+            { status: "fail", message: "First remove latest forwarded person" },
+            { status: StatusCodes.BAD_REQUEST }
+          );
+        }
+
+        // Only the person who forwarded the task can remove their own forwarding
+        if (
+          forwardedPersonToRemove.by.employeeCode !==
+          sessionValidation.user.employeeCode
+        ) {
+          return NextResponse.json(
+            {
+              status: "fail",
+              message: "You are not authorized to remove this forwarded person",
+            },
+            { status: StatusCodes.BAD_REQUEST }
+          );
+        }
+
+        // Remove the forwarded person
+        task.forwardTo = forwardList.filter(
+          (fp) => fp.to.employeeCode !== employeeCode
+        );
+
+        // Add activity log
+        const activityEntry = {
+          action: data.type,
+          id: Date.now(),
+          time: new Date().toISOString(),
+          content: {
+            forwardedPerson: forwardedPersonToRemove,
+          },
+          by: {
+            name: sessionValidation.user.name,
+            employeeCode: sessionValidation.user.employeeCode,
+            connectionID: sessionValidation.user.connectionID,
+            departmentId: sessionValidation.user.department.code,
+            departmentName: sessionValidation.user.department.name,
+          },
+        };
+
+        task.data.activity.push(activityEntry);
+
+        // also remove user from perUserBoardMap
+        delete task.perUserBoardMap[employeeCode];
+        task.markModified("perUserBoardMap");
+        task.markModified("data");
+        await task.save();
+      }
 
       return NextResponse.json({
         status: "success",
@@ -2124,11 +2436,27 @@ export async function POST(request) {
         );
       }
 
-      //update boardId of task with over Id
-      const updateTask = await Task.findByIdAndUpdate(task._id, {
+      // update perUserBoardMap for the current user
+      const employeeCode = sessionValidation.user.employeeCode;
+
+      if (!task.perUserBoardMap) task.perUserBoardMap = {};
+
+      task.perUserBoardMap[employeeCode] = {
+        ...(task.perUserBoardMap[employeeCode] || {}),
         boardId: overBoardId,
-        status: overBoard.name,
-      });
+        updatedAt: new Date().toISOString(),
+      };
+
+      //update boardId of task with over Id
+      // optionally update the global boardId (for fallback/default)
+      task.boardId = overBoardId;
+      task.status = overBoard.name;
+      task.markModified("perUserBoardMap");
+      await task.save();
+      // const updateTask = await Task.findByIdAndUpdate(task._id, {
+      //   boardId: overBoardId,
+      //   status: overBoard.name,
+      // });
 
       return NextResponse.json({
         status: "success",
@@ -2149,11 +2477,18 @@ export async function POST(request) {
     try {
       //step 1: fetch all departments
       const departments = await Department.find({});
+      const users = await User.find({});
 
       const deptWithEmployees = departments.map((dept) => {
-        const allEmployees = dept.teams.flatMap(
-          (team) => team.attachedEmployees || []
-        );
+        const allEmployees = dept.teams
+          .flatMap((team) => team.attachedEmployees || [])
+          .filter((emp) => {
+            const alreadyExists = users.some(
+              (user) => user.email === emp.email
+            );
+            return !alreadyExists && emp.status === "active";
+          });
+
         return {
           departmentId: dept._id,
           departmentName: dept.name,

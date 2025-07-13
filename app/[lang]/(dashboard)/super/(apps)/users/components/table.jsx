@@ -546,6 +546,7 @@ export function BasicDataTable({session,departmentList,employeeList }) {
                         <SelectItem value="inventory">Inventory</SelectItem>
                         <SelectItem value="crm">CRM</SelectItem>
                         <SelectItem value="account">Account</SelectItem>
+                        <SelectItem value="employee">Employee</SelectItem>
                         <SelectItem value="purchase">Purchase</SelectItem>
                         <SelectItem value="sales">Sales</SelectItem>
                       </SelectContent>
@@ -604,11 +605,12 @@ export function BasicDataTable({session,departmentList,employeeList }) {
                       </SelectTrigger>
                       <SelectContent className="z-[1001]">
                         <SelectItem value="admin">Admin</SelectItem>
-                        <SelectItem value="inventory">Inventory</SelectItem>
-                        <SelectItem value="crm">CRM</SelectItem>
-                        <SelectItem value="account">Account</SelectItem>
+                        {/* <SelectItem value="inventory">Inventory</SelectItem>
+                        <SelectItem value="crm">CRM</SelectItem> */}
+                        <SelectItem value="employee">Employee</SelectItem>
+                        {/* <SelectItem value="account">Account</SelectItem>
                         <SelectItem value="purchase">Purchase</SelectItem>
-                        <SelectItem value="sales">Sales</SelectItem>
+                        <SelectItem value="sales">Sales</SelectItem> */}
                       </SelectContent>
                     </Select>
                   </div>

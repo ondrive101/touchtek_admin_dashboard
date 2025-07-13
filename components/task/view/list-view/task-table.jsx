@@ -6,7 +6,8 @@ import { cn } from "@/lib/utils";
 import { toast } from "react-hot-toast";
 import { ChevronDown, Plus, Trash2, X } from "lucide-react";
 import avatar1 from "@/public/images/avatar/avatar-4.jpg";
-import Attachments from "../view-task/attachments";
+import Attachments from "./attachments";
+import Forward from "./forward";
 import {
   Avatar,
   AvatarFallback,
@@ -214,6 +215,12 @@ const TaskTable = ({
                 break;
 
               case "status":
+                const userBoardId =
+                  task.perUserBoardMap?.[session.user.id]?.boardId ||
+                  task.boardId;
+                const currentBoard = project?.boards?.find(
+                  (b) => b.boardId === userBoardId
+                );
                 cellValue = (
                   <DropdownMenu>
                     <DropdownMenuTrigger asChild>
@@ -222,7 +229,7 @@ const TaskTable = ({
                         variant="soft"
                         className="flex items-center gap-1 text-sm font-medium  h-6 whitespace-nowrap"
                       >
-                        {task.status}
+                        {currentBoard.name}
                         <ChevronDown className="w-4 h-4" />
                       </Button>
                     </DropdownMenuTrigger>
@@ -246,19 +253,7 @@ const TaskTable = ({
                 break;
 
               case "type":
-                cellValue = isEditing ? (
-                  <Input
-                    value={editValue}
-                    onChange={(e) => setEditValue(e.target.value)}
-                    onBlur={() => handleSave(task._id, key, editValue)}
-                    onKeyPress={(e) => {
-                      if (e.key === "Enter")
-                        handleSave(task._id, key, editValue);
-                    }}
-                    autoFocus
-                    className="w-full"
-                  />
-                ) : (
+                cellValue = (
                   <Badge
                     color="secondary"
                     onClick={() => startEditing(task._id, key, task.type)}
@@ -267,7 +262,6 @@ const TaskTable = ({
                   </Badge>
                 );
                 break;
-
               case "priority":
                 cellValue = (
                   <DropdownMenu>
@@ -297,10 +291,9 @@ const TaskTable = ({
                   </DropdownMenu>
                 );
                 break;
-
               case "forwardTo":
                 cellValue = (
-                  <div className="flex items-center gap-3">
+                  <div className="flex items-center gap-3 ">
                     <AvatarGroup
                       max={3}
                       total={task.forwardTo.length}
@@ -389,6 +382,11 @@ const TaskTable = ({
                         </Command>
                       </PopoverContent>
                     </Popover>
+                    <Forward
+                      task={task}
+                      session={session}
+                      refetchSprint={refetchSprint}
+                    />
                   </div>
                 );
                 break;
@@ -401,7 +399,6 @@ const TaskTable = ({
                   "----"
                 );
                 break;
-
               case "dueDate":
                 cellValue = isEditing ? (
                   <Input
@@ -436,32 +433,19 @@ const TaskTable = ({
                   </span>
                 );
                 break;
-
               case "verifiedAt":
                 cellValue = task.verifiedAt
                   ? dayjs(task.verifiedAt).format("DD-MM-YYYY hh:mm A")
                   : "";
                 break;
-
               case "completedAt":
                 cellValue = task.completedAt
                   ? dayjs(task.completedAt).format("DD-MM-YYYY hh:mm A")
                   : "";
                 break;
-
               case "files":
                 cellValue = (
                   <div className="flex items-center gap-3">
-                    {/* <AvatarGroup
-                      max={3}
-                      total={task.files.length}
-                      countClass="w-8 h-8"
-                    >
-                      <Avatar className="h-8 w-8 ring-1 ring-background ring-offset-[2px]  ring-offset-background">
-                        <AvatarImage src={avatar1?.src} />
-                        <AvatarFallback>AB</AvatarFallback>
-                      </Avatar>
-                    </AvatarGroup> */}
                     <Attachments
                       task={task}
                       session={session}
@@ -470,69 +454,30 @@ const TaskTable = ({
                   </div>
                 );
                 break;
-
-              case "estimatedTime":
-                cellValue = isEditing ? (
-                  <Input
-                    value={editValue}
-                    onChange={(e) => setEditValue(e.target.value)}
-                    onBlur={() => handleSave(task._id, key, editValue)}
-                    onKeyPress={(e) => {
-                      if (e.key === "Enter")
-                        handleSave(task._id, key, editValue);
-                    }}
-                    autoFocus
-                    className="w-full"
-                  />
-                ) : (
-                  <span
-                    onClick={() =>
-                      startEditing(task._id, key, task.estimatedTime || "0h")
-                    }
+              case "frequency":
+                cellValue = (
+                  <Badge
+                    color="secondary"
+                    onClick={() => startEditing(task._id, key, task.type)}
                   >
-                    {task.estimatedTime || "0h"}
-                  </span>
+                    <span className="capitalize">{'one-time'}</span>
+                  </Badge>
                 );
                 break;
-
-              case "actualTime":
-                cellValue = isEditing ? (
-                  <Input
-                    value={editValue}
-                    onChange={(e) => setEditValue(e.target.value)}
-                    onBlur={() => handleSave(task._id, key, editValue)}
-                    onKeyPress={(e) => {
-                      if (e.key === "Enter")
-                        handleSave(task._id, key, editValue);
-                    }}
-                    autoFocus
-                    className="w-full"
-                  />
-                ) : (
-                  <span
-                    onClick={() =>
-                      startEditing(task._id, key, task.actualTime || "0h")
-                    }
-                  >
-                    {task.actualTime || "0h"}
-                  </span>
+              case "actions":
+                cellValue = (
+                  <div className="flex gap-2 justify-center">
+                    <Button
+                      size="icon"
+                      variant="ghost"
+                      className="h-7 w-7"
+                      onClick={() => handleTaskClick(task)}
+                    >
+                      <Icon icon="heroicons:eye" className="h-4 w-4" />
+                    </Button>
+                  </div>
                 );
                 break;
-
-              // case "actions":
-              //   cellValue = (
-              //     <div className="flex gap-2 justify-center">
-              //       <Button
-              //         size="icon"
-              //         variant="ghost"
-              //         className="h-7 w-7"
-              //         onClick={() => handleTaskClick(task)}
-              //       >
-              //         <Icon icon="heroicons:eye" className="h-4 w-4" />
-              //       </Button>
-              //     </div>
-              //   );
-              //   break;
 
               default:
                 cellValue = null;
