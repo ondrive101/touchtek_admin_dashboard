@@ -5,6 +5,57 @@ import {
 } from "./NotificationMessage";
 import { useSession } from "next-auth/react";
 import TaskView from "@/components/task/view/view-task";
+function insertDateDividers(messagesRaw) {
+  // Step 1: Normalize and parse all message timestamps
+  const messages = messagesRaw.map((msg) => {
+    if (msg.isDateDivider) return msg; // already a divider
+    const parsedTime = dayjs(msg.time, [
+      "YYYY-MM-DD HH:mm:ss",
+      "Today at HH:mm",
+      "Yesterday at HH:mm",
+      "HH:mm a",
+    ]);
+    return { ...msg, parsedTime };
+  });
+
+  // Step 2: Sort messages by date (latest first)
+  messages.sort((a, b) => {
+    if (a.isDateDivider || b.isDateDivider) return 0;
+    return b.parsedTime.valueOf() - a.parsedTime.valueOf();
+  });
+
+  // Step 3: Insert date dividers
+  const finalMessages = [];
+  let lastDateKey = null;
+
+  for (const msg of messages) {
+    if (msg.isDateDivider) continue;
+
+    const time = msg.parsedTime;
+    let dateLabel = "";
+
+    if (time.isToday()) {
+      dateLabel = "Today";
+    } else if (time.isYesterday()) {
+      dateLabel = "Yesterday";
+    } else {
+      dateLabel = time.format("MMMM D, YYYY");
+    }
+
+    if (dateLabel !== lastDateKey) {
+      finalMessages.push({
+        isDateDivider: true,
+        content: dateLabel,
+      });
+      lastDateKey = dateLabel;
+    }
+
+    finalMessages.push({ ...msg });
+  }
+
+  return finalMessages;
+}
+
 const NotificationMain = ({ activeChannel, messages, setSelectedTask, setTaskDetailOpen }) => {
   // State for navigation tabs
   const [activeTab, setActiveTab] = useState("notifications");
@@ -133,14 +184,7 @@ const NotificationMain = ({ activeChannel, messages, setSelectedTask, setTaskDet
         />
       ))}
 
-      {/* <TaskView
-        task={selectedTask}
-        open={taskDetailOpen}
-        setOpen={setTaskDetailOpen}
-        project={selectedTask?.project}
-        session={session?.data}
-        refetchSprint={notificationRefetch}
-      /> */}
+ 
     </div>
   );
 };

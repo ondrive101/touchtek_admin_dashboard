@@ -9,7 +9,7 @@ const SidebarLogo = ({ hovered }) => {
       <div className=" flex items-start">
         <div className="flex flex-1 items-start gap-x-3  ">
     
-          {(collapsed || hovered) && <SiteLogo className="h-6 w-12 " />}
+          {/* {(collapsed || hovered) && <SiteLogo className="h-6 w-12 " />} */}
           {(!collapsed || hovered) && <TouchtekLogo className="w-full h-8" />}
         </div>
         {sidebarType === "classic" && (!collapsed || hovered) && (

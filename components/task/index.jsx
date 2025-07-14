@@ -139,7 +139,7 @@ const Task = ({ session,navCollapsedSize }) => {
 
       const fontMap = {
         folder: "font-semibold text-[15px]",
-        item: "font-semibold text-[15px]",
+        item: "text-[14px] font-normal ",
       };
 
       // Handle Daily Task separately (flattened as items)
@@ -149,7 +149,7 @@ const Task = ({ session,navCollapsedSize }) => {
           label: project.title,
           type: "item",
           icon: <File />,
-          font: fontMap.item,
+          font: fontMap.folder,
         }));
       }
 

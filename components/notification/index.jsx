@@ -95,6 +95,7 @@ const Notification = () => {
   useEffect(() => {
     if (notificationData) {
       setActiveChannelMessages(notificationData?.data);
+      console.log('messages received', notificationData?.data)
     }
   }, [notificationData]);
 
