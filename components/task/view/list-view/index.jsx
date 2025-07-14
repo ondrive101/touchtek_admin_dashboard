@@ -61,7 +61,7 @@ const TaskList = ({
   const [taskDetailOpen, setTaskDetailOpen] = React.useState(false);
   const [selectedTask, setSelectedTask] = React.useState(null);
 
-  console.log("departmentEmployees", departmentEmployees);
+  // console.log("departmentEmployees", departmentEmployees);
    
 // filter out the current user
 const employeeList = departmentEmployees?.filter(
@@ -205,7 +205,7 @@ const employeeList = departmentEmployees?.filter(
   const currentUser = session?.user?.id;
   const userBoardId =
     task.perUserBoardMap?.[currentUser]?.boardId || task.boardId;
-    console.log('userBoardId', userBoardId, task.perUserBoardMap)
+    // console.log('userBoardId', userBoardId, task.perUserBoardMap)
   const board = project.boards.find((b) => b.boardId === userBoardId);
   groupKey = board?.name || "No Board";
   break;
@@ -379,20 +379,7 @@ const employeeList = departmentEmployees?.filter(
       enableHiding: true,
     },
         
-    {
-      accessorKey: "verifiedAt",
-      header: () => (
-        <div className="flex items-center gap-2 min-w-[160px]">
-          <Icon
-            icon="heroicons:calendar"
-            className="w-4 h-4 text-muted-foreground"
-          />
-          Verified At
-        </div>
-      ),
-      cell: (info) => info.getValue(),
-      enableHiding: true,
-    },
+   
     {
       accessorKey: "completedAt",
       header: () => (
@@ -402,6 +389,20 @@ const employeeList = departmentEmployees?.filter(
             className="w-4 h-4 text-muted-foreground"
           />
           Completed At
+        </div>
+      ),
+      cell: (info) => info.getValue(),
+      enableHiding: true,
+    },
+    {
+      accessorKey: "verifiedAt",
+      header: () => (
+        <div className="flex items-center gap-2 min-w-[160px]">
+          <Icon
+            icon="heroicons:calendar"
+            className="w-4 h-4 text-muted-foreground"
+          />
+          Verified At
         </div>
       ),
       cell: (info) => info.getValue(),

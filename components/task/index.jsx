@@ -65,10 +65,7 @@ const Task = ({ session,navCollapsedSize }) => {
     error: sprintError,
     refetch: sprintRefetch,
   } = useQuery({
-    queryKey: [
-      "task-sprint-Query",
-      session,
-    ],
+    queryKey: ["task-sprint-Query", selectedSprintID, filter, session],
     queryFn: () => getTaskProject(selectedSprintID, filter, session),
     enabled: !!selectedSprintID,
   });
@@ -85,15 +82,15 @@ const Task = ({ session,navCollapsedSize }) => {
       console.log('groupId', groupId)
       
     }
-  }, [groupId]);
+  }, [groupId,groupClicked]);
 
-  useEffect(() => {
-    if (selectedSprintID) {
-      getTaskProject(selectedSprintID, filter, session).then((res) => {
-        setSprint(res);
-      });
-    }
-  }, [filter]);
+  // useEffect(() => {
+  //   if (selectedSprintID) {
+  //     getTaskProject(selectedSprintID, filter, session).then((res) => {
+  //       setSprint(res);
+  //     });
+  //   }
+  // }, [filter]);
 
   if (taskGroupsLoading) {
     return <LayoutLoader />;
@@ -176,7 +173,12 @@ const Task = ({ session,navCollapsedSize }) => {
       return orderA - orderB;
     });
   const handleSprintSelect = async (node) => {
-    setSelectedSprintID(node.id);
+    console.log('calling in', node)
+
+    if(node.type === "item"){
+      setSelectedSprintID(node.id);
+    }
+    
   };
   const handleCreateProject = async (data) => {
     try {
@@ -207,6 +209,10 @@ const Task = ({ session,navCollapsedSize }) => {
         autoClose: 1000,
       });
     }
+  };
+
+  const handleGroupClick = async (node) => {
+   console.log(node)
   };
 
 
@@ -281,6 +287,7 @@ const Task = ({ session,navCollapsedSize }) => {
                         setGroupId={setGroupId}
                         setShowCreateProject={setShowCreateProject}
                         setGroupClicked={setGroupClicked}
+                        handleGroupClick={handleGroupClick}
                         // handleCreateProject={handleCreateProject}
                       />
                     </CardContent>

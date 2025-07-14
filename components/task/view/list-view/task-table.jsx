@@ -7,6 +7,7 @@ import { toast } from "react-hot-toast";
 import { ChevronDown, Plus, Trash2, X } from "lucide-react";
 import avatar1 from "@/public/images/avatar/avatar-4.jpg";
 import Attachments from "./attachments";
+import AddReminder from "./add-reminder";
 import Forward from "./forward";
 import {
   Avatar,
@@ -114,7 +115,7 @@ const TaskTable = ({
           },
         };
 
-        console.log("payload", taskData);
+        // console.log("payload", taskData);
 
         // Call the API to create or update task
         const response = await updateTask(taskData, session);
@@ -146,8 +147,8 @@ const TaskTable = ({
 
   return (
     <>
-      {tasks.map((task) => (
-        <TableRow key={task._id || task.id} className="!p-0 text-sm">
+      {tasks.map((task, index) => (
+        <TableRow key={index} className="!p-0 text-sm">
           {columns.map((column) => {
             const key = column?.columnDef?.accessorKey;
 
@@ -165,26 +166,21 @@ const TaskTable = ({
             // Handle nested access and rendering of editable fields
             switch (key) {
               case "name":
-                cellValue = isEditing ? (
-                  <Input
-                    value={editValue}
-                    onChange={(e) => setEditValue(e.target.value)}
-                    onBlur={() => handleSave(task._id, key, editValue)}
-                    onKeyPress={(e) => {
-                      if (e.key === "Enter")
-                        handleSave(task._id, key, editValue);
-                    }}
-                    autoFocus
-                    className="w-full"
-                  />
-                ) : (
+                cellValue = (
+                  <div className="flex items-center gap-2">
+                  <AddReminder
+                  task={task}
+                  session={session}
+                  refetchSprint={refetchSprint}
+                />
                   <div
-                    className="flex items-center gap-2 sticky left-0 z-10 bg-white"
-                    onClick={() => handleTaskClick(task)}
-                  >
-                    <Checkbox />
-                    <span className="font-medium capitalize">{task.name}</span>
-                  </div>
+                  className="flex items-center gap-2 sticky left-0 z-10 bg-white"
+                  onClick={() => handleTaskClick(task)}
+                >
+                
+                  <span className="font-medium capitalize">{task.name}</span>
+                </div>
+                </div>
                 );
                 break;
               case "createdBy":
@@ -261,9 +257,16 @@ const TaskTable = ({
                       )
                     }
                   >
-                    {task.dueDate
-                      ? dayjs(task.dueDate).format("DD-MM-YYYY hh:mm A")
-                      : "----"}
+                    <div className="flex items-center gap-2">
+                      {task.dueDate
+                        ? dayjs(task.dueDate).format("DD-MM-YYYY hh:mm A")
+                        : "----"}
+                      <AddReminder
+                        task={task}
+                        session={session}
+                        refetchSprint={refetchSprint}
+                      />
+                    </div>
                   </span>
                 );
                 break;
@@ -296,43 +299,43 @@ const TaskTable = ({
                   </DropdownMenu>
                 );
                 break;
-                case "status":
-                  const userBoardId =
-                    task.perUserBoardMap?.[session.user.id]?.boardId ||
-                    task.boardId;
-                  const currentBoard = project?.boards?.find(
-                    (b) => b.boardId === userBoardId
-                  );
-                  cellValue = (
-                    <DropdownMenu>
-                      <DropdownMenuTrigger asChild>
-                        <Button
-                          type="button"
-                          variant="soft"
-                          className="flex items-center gap-1 text-sm font-medium  h-6 whitespace-nowrap"
+              case "status":
+                const userBoardId =
+                  task.perUserBoardMap?.[session.user.id]?.boardId ||
+                  task.boardId;
+                const currentBoard = project?.boards?.find(
+                  (b) => b.boardId === userBoardId
+                );
+                cellValue = (
+                  <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                      <Button
+                        type="button"
+                        variant="soft"
+                        className="flex items-center gap-1 text-sm font-medium  h-6 whitespace-nowrap"
+                      >
+                        {currentBoard.name}
+                        <ChevronDown className="w-4 h-4" />
+                      </Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent className="w-[50px]" align="start">
+                      {project?.boards?.map((board) => (
+                        <DropdownMenuItem
+                          onSelect={() => {
+                            handleSaveEditTask(task, {
+                              boardId: board.boardId,
+                            });
+                          }}
+                          className="text-[10px] leading-[14px] font-semibold  text-default-600 py-1"
+                          key={`key-dropdown-${board}`}
                         >
-                          {currentBoard.name}
-                          <ChevronDown className="w-4 h-4" />
-                        </Button>
-                      </DropdownMenuTrigger>
-                      <DropdownMenuContent className="w-[50px]" align="start">
-                        {project?.boards?.map((board) => (
-                          <DropdownMenuItem
-                            onSelect={() => {
-                              handleSaveEditTask(task, {
-                                boardId: board.boardId,
-                              });
-                            }}
-                            className="text-[10px] leading-[14px] font-semibold  text-default-600 py-1"
-                            key={`key-dropdown-${board}`}
-                          >
-                            {board?.name}
-                          </DropdownMenuItem>
-                        ))}
-                      </DropdownMenuContent>
-                    </DropdownMenu>
-                  );
-                  break;
+                          {board?.name}
+                        </DropdownMenuItem>
+                      ))}
+                    </DropdownMenuContent>
+                  </DropdownMenu>
+                );
+                break;
               case "frequency":
                 cellValue = (
                   <Badge
@@ -351,8 +354,8 @@ const TaskTable = ({
                       total={task.forwardTo.length}
                       countClass="w-8 h-8"
                     >
-                      {task.forwardTo.map((user) => (
-                        <TooltipProvider>
+                      {task.forwardTo.map((user, index) => (
+                        <TooltipProvider key={index}>
                           <Tooltip>
                             <TooltipTrigger asChild>
                               <Avatar className="h-8 w-8 ring-1 ring-background ring-offset-[2px]  ring-offset-background">
@@ -453,11 +456,6 @@ const TaskTable = ({
                   </div>
                 );
                 break;
-              case "verifiedAt":
-                cellValue = userBoardMap?.verifiedAt
-                  ? dayjs(userBoardMap?.verifiedAt).format("DD-MM-YYYY hh:mm A")
-                  : "";
-                break;
               case "completedAt":
                 cellValue = userBoardMap?.completedAt
                   ? dayjs(userBoardMap?.completedAt).format(
@@ -465,8 +463,11 @@ const TaskTable = ({
                     )
                   : "";
                 break;
-
-           
+              case "verifiedAt":
+                cellValue = userBoardMap?.verifiedAt
+                  ? dayjs(userBoardMap?.verifiedAt).format("DD-MM-YYYY hh:mm A")
+                  : "";
+                break;
               case "type":
                 cellValue = (
                   <Badge
@@ -477,7 +478,6 @@ const TaskTable = ({
                   </Badge>
                 );
                 break;
-
               case "actions":
                 cellValue = (
                   <div className="flex gap-2 justify-center">
@@ -488,14 +488,6 @@ const TaskTable = ({
                       onClick={() => handleTaskClick(task)}
                     >
                       <Icon icon="heroicons:trash" className="h-4 w-4" />
-                    </Button>
-                    <Button
-                      size="icon"
-                      variant="ghost"
-                      className="h-7 w-7"
-                      onClick={() => handleTaskClick(task)}
-                    >
-                      <Icon icon="heroicons:bell" className="h-4 w-4" />
                     </Button>
                   </div>
                 );

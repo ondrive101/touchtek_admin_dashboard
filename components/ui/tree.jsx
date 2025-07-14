@@ -13,7 +13,7 @@ const TreeNode = ({
   showLine,
   selectedKeys,
   isRootNode = false,
-  onAddClick, // ← Add callback for plus button
+  onAddClick,
 }) => {
   const { id, label, children, checked, icon, type, font } = node;
   const [isChecked, setIsChecked] = useState(checked || false);
@@ -22,6 +22,18 @@ const TreeNode = ({
   const hasChildren = children && children.length > 0;
   const isExpanded = expandedKeys.includes(id);
   const isSelected = selectedKeys?.includes(id);
+
+  // NEW: Recursively check if any child is selected
+  const hasSelectedDescendant = (node) => {
+    if (!node.children) return false;
+    return node.children.some(
+      (child) =>
+        selectedKeys?.includes(child.id) || hasSelectedDescendant(child)
+    );
+  };
+
+  const shouldHighlightGroup =
+    isRootNode && (isSelected || hasSelectedDescendant(node));
 
   useEffect(() => {
     setIsChecked(checked || false);
@@ -42,7 +54,7 @@ const TreeNode = ({
 
   const handleSelect = (e) => {
     e.stopPropagation();
-    if (type === "item" && onSelect) {
+    if ((type === "item" || type === "folder") && onSelect) {
       onSelect(node);
     }
   };
@@ -63,33 +75,18 @@ const TreeNode = ({
   };
 
   return (
-    <div className={cn("relative z-[1]", isRootNode && "pt-2 border-b border-default-200")}>
+    <div
+      className={cn(
+        "relative z-[1]",
+        isRootNode && "pt-2 border-b border-default-200"
+      )}
+    >
       <div className="flex items-center gap-1.5 group">
-        {/* {checkable && (
-          <label className="block flex-none relative top-1" onClick={(e) => e.stopPropagation()}>
-            <input
-              type="checkbox"
-              className="hidden"
-              checked={isChecked}
-              onChange={handleCheck}
-              ref={(input) => input && (input.indeterminate = isIndeterminate)}
-            />
-            <span
-              className={cn("h-4 w-4 border rounded inline-flex cursor-pointer", {
-                "border-primary bg-primary": isChecked || isIndeterminate,
-                "border-default-200 bg-background": !isChecked && !isIndeterminate,
-              })}
-            >
-              {isChecked && <Check className="h-3.5 w-3.5 stroke-primary-foreground" />}
-              {isIndeterminate && <Minus className="h-3.5 w-3.5 stroke-primary-foreground" />}
-            </span>
-          </label>
-        )} */}
-
         <div
           onClick={hasChildren ? handleExpand : handleSelect}
           className={cn(
             "flex justify-between items-center py-2 px-3 gap-3 w-full rounded cursor-pointer transition-all",
+            shouldHighlightGroup && "bg-primary/10", // <-- Highlight group
             className
           )}
         >
@@ -151,6 +148,7 @@ const TreeNode = ({
     </div>
   );
 };
+
 
 
 
@@ -254,6 +252,7 @@ const Tree = ({
      selectedKeys={selectedKeys}
      isRootNode={true} // This adds group divider
      onAddClick={(folderNode) => {
+    
  
       setShowCreateProject(true);
       setGroupClicked(folderNode)

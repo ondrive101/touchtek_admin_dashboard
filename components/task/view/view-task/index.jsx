@@ -78,14 +78,14 @@ import {
 import { Edit, Trash } from "lucide-react";
 
 const handleAudioRecording = () => {
-  console.log("handleAudioRecording called.");
+  // console.log("handleAudioRecording called.");
 
   let mediaRecorder = null;
   let audioChunks = [];
   let stream = null;
 
   const startRecording = async () => {
-    console.log("About to request mic access...");
+    // console.log("About to request mic access...");
     try {
       // Check if there's at least one audio input device available
       const devices = await navigator.mediaDevices.enumerateDevices();
@@ -95,7 +95,7 @@ const handleAudioRecording = () => {
         const message =
           "No microphone found. Please connect a mic to record audio.";
         toast.error(message);
-        console.error("Mic check failed:", message);
+        // console.error("Mic check failed:", message);
         return {
           status: "error",
           message,
@@ -108,7 +108,7 @@ const handleAudioRecording = () => {
 
       audioChunks = [];
 
-      console.log("Mic access granted.");
+      // console.log("Mic access granted.");
 
       mediaRecorder.ondataavailable = (event) => {
         if (event.data.size > 0) {
@@ -117,7 +117,7 @@ const handleAudioRecording = () => {
       };
 
       mediaRecorder.start();
-      console.log("Recording started.");
+      // console.log("Recording started.");
       return { status: "recording" };
     } catch (error) {
       let message =
@@ -131,7 +131,7 @@ const handleAudioRecording = () => {
       }
 
       toast.error(message);
-      console.error("Mic access error:", error);
+      // console.error("Mic access error:", error);
 
       return {
         status: "error",
@@ -178,7 +178,7 @@ const TaskSheet = ({
     (board) => board?.boardId === task?.boardId
   );
 
-  console.log('open sheet view')
+  // console.log('open sheet view')
 
   // const [open, setOpen] = React.useState(false);
   const [comments, setComments] = React.useState(task?.data?.comments || []);
@@ -199,7 +199,7 @@ const TaskSheet = ({
   const [replyComment, setReplyComment] = React.useState(null);
   const [editedCommentText, setEditedCommentText] = React.useState("");
   const [replyCommentText, setReplyCommentText] = React.useState("");
-  console.log("task in taskview", task);
+  // console.log("task in taskview", task);
 
   useEffect(() => {
     setComments(task?.data?.comments || []);
@@ -227,7 +227,7 @@ const TaskSheet = ({
   }, [comments]);
 
   comments?.forEach((comment) => {
-    console.log(comment?.content);
+    // console.log(comment?.content);
 
   });
 
@@ -240,7 +240,7 @@ const TaskSheet = ({
   }, [open]);
 
   useEffect(() => {
-    console.log("useEffect initializing recorder...");
+    // console.log("useEffect initializing recorder...");
     recorderRef.current = handleAudioRecording();
   }, []);
 
@@ -276,7 +276,7 @@ const TaskSheet = ({
   }
 
   const handleStart = async () => {
-    console.log("handleStart");
+    // console.log("handleStart");
     if (!recorderRef.current) {
       setError("Recorder not initialized");
       return;
@@ -475,7 +475,7 @@ const TaskSheet = ({
         const response = await updateTask(taskData, session);
 
         if (response.status === "success") {
-          console.log("task response", response);
+          // console.log("task response", response);
           // Show success message
           toast.success(response.message, {
             duration: 1000,
@@ -569,7 +569,7 @@ const TaskSheet = ({
         const response = await addTaskFile(formDataObj, session);
 
         if (response.status === "success") {
-          console.log("response audio", response);
+          // console.log("response audio", response);
           // Show success message
           toast.success("Audio added successfully", {
             duration: 1000,
@@ -649,7 +649,7 @@ const TaskSheet = ({
         closeIcon={<X className="h-4 w-4 relative top-4" />}
         className={cn("w-[85%] md:max-w-[600px] p-0 z-[1000]")}
       >
-        <ScrollArea className="h-[90%]" ref={scrollAreaRef}>
+        <ScrollArea className="h-[100%]" ref={scrollAreaRef}>
           <SheetHeader className="sm:flex-row justify-between gap-3 space-y-0 border-b border-default-200  px-2 xl:px-5 py-5">
             <div className="flex items-center gap-4 ">
               {editTaskMode ? (
@@ -809,7 +809,7 @@ const TaskSheet = ({
           </SheetHeader>
 
           {/* Main content */}
-          <div className="flex flex-col md:flex-row flex-grow overflow-hidden">
+          <div className="flex flex-col md:flex-row flex-grow overflow-hidden mb-6">
             {/* Left content */}
             <div className="flex-grow px-6 py-4 overflow-y-auto">
               {editTaskMode ? (
@@ -1020,7 +1020,7 @@ const TaskSheet = ({
                     </div>
                   </div>
                 )}
-              {/* </ScrollArea> */}
+       
             </TabsContent>
             <TabsContent value="comment">
               {/* <ScrollArea className="h-[200px]" ref={scrollAreaRef}> */}
@@ -1185,7 +1185,7 @@ const TaskSheet = ({
                     </div>
                   </div>
                 )}
-              {/* </ScrollArea> */}
+            
               {/* Comment input */}
               <div className=" border border-gray-200 my-4 mx-2 rounded-md">
                 {isRecording && (
@@ -1268,7 +1268,7 @@ const TaskSheet = ({
                             UI/UX Design <ChevronDown className="w-4 h-4" />
                           </Button>
                         </PopoverTrigger>
-                        <PopoverContent className="p-0">
+                        <PopoverContent className="p-0 z-[9999]">
                           <div className="flex justify-between items-center bg-default-50  border-b border-default-300 px-3 py-2 ">
                             <div className=" text-sm font-medium text-default-900 ">
                               Employees

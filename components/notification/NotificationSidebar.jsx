@@ -1,4 +1,6 @@
 import React from 'react';
+import { Button } from "@/components/ui/button";
+import { Bell } from "@/components/svg";
 const NotificationSidebar = ({ activeChannel, onChannelChange }) => {
   const channels = [
     { id: 'tasks', name: '#Tasks', icon: 'fas fa-hashtag' },
@@ -9,7 +11,15 @@ const NotificationSidebar = ({ activeChannel, onChannelChange }) => {
   return (
     <aside className="flex flex-col bg-white border-r border-gray-200 w-full md:w-[280px] p-4" style={{ minWidth: '280px' }}>
       <div className="flex items-center mb-6">
-        <img alt="Blue B letter logo icon" className="w-8 h-8" height="32" src="https://storage.googleapis.com/a1aa/image/5500b6c2-e346-4353-4f18-d841d8c543c1.jpg" width="32" />
+      <Button
+          variant="ghost"
+          size="icon"
+          className="relative md:h-9 md:w-9 h-8 w-8 hover:bg-default-100 dark:hover:bg-default-200 
+                data-[state=open]:bg-default-100  dark:data-[state=open]:bg-default-200 
+                 hover:text-primary text-default-500 dark:text-default-800  rounded-full  "
+        >
+          <Bell className="h-5 w-5 " />
+        </Button>
         <h2 className="ml-3 text-sm font-semibold text-gray-900">Notifications</h2>
       </div>
       

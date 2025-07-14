@@ -11,7 +11,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 const CustomerStatistics = ({project}) => {
-  console.log('prooject',project)
+  // console.log('prooject',project)
 
     const getRandomColor = () => {
       const letters = '0123456789ABCDEF';

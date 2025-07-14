@@ -1521,6 +1521,7 @@ export async function POST(request) {
           boardId: data.boardId, // initial board
           boardName: board.name,
           priority: data.priority || "medium", // per-user priority if needed
+          archive: false,
           completedAt: null,
           verifiedAt: null,
           updatedAt: new Date().toISOString(), // optional: track when it was last modified
@@ -1535,6 +1536,7 @@ export async function POST(request) {
           boardId: data.boardId,
           boardName: board.name,
           priority: data.priority || "medium",
+          archive: false,
           completedAt: null,
           verifiedAt: null,
           updatedAt: new Date().toISOString(),
@@ -1669,11 +1671,26 @@ export async function POST(request) {
           return NextResponse.json(
             {
               status: "fail",
-              message: "You can't delete this task! It is forwarded to you",
+              message: "You can't delete this task! It is forwarded by you",
             },
             { status: StatusCodes.BAD_REQUEST }
           );
         }
+        // once verified or completed it not deleted and only creator can delete task
+        const isCreator =
+          sessionValidation.user.employeeCode ===
+          task.createdByDepartment.employeeId;
+
+        if (!isCreator) {
+          return NextResponse.json(
+            {
+              status: "fail",
+              message: "You can't delete this task! It is not originated by you",
+            },
+            { status: StatusCodes.BAD_REQUEST }
+          );
+        }
+
         const deleteTask = await Task.findByIdAndDelete(data.task._id);
         if (!deleteTask) {
           return NextResponse.json(
@@ -1977,6 +1994,7 @@ export async function POST(request) {
           const board = project.boards.find(
             (board) => board.boardId === data.data.boardId
           );
+
           // Check if task has userMap override for this user
           const userBoardMapEntry =
             task.perUserBoardMap?.[sessionValidation.user.employeeCode];
@@ -1988,8 +2006,16 @@ export async function POST(request) {
             );
           }
 
+          // ------------------------if user a creator of task
+          if (
+            sessionValidation.user.employeeCode ===
+            task.createdByDepartment.employeeId
+          ) {
+          }
+
           if (board.name === "Verified") {
             // check is this request cretaed by task creator
+            console.log("call here");
 
             if (
               sessionValidation.user.employeeCode !==
@@ -2009,6 +2035,42 @@ export async function POST(request) {
             }
 
             task.verifiedAt = dayjs().toISOString();
+
+            const assignToUser = task.assignedTo[0];
+
+            //get verified board
+            const verifiedBoard = project.boards.find(
+              (board) => board.name === "Verified"
+            );
+            const assignToUserBoard =
+              task.perUserBoardMap[assignToUser].boardName;
+
+            task.perUserBoardMap[assignToUser] = {
+              ...task.perUserBoardMap[assignToUser],
+              boardId: verifiedBoard.boardId,
+              boardName: verifiedBoard.name,
+              completedAt:
+                assignToUserBoard !== "Verified" ||
+                assignToUserBoard !== "Completed"
+                  ? dayjs().toISOString()
+                  : assignToUserBoard.completedAt,
+              verifiedAt: dayjs().toISOString(),
+              updatedAt: dayjs().toISOString(),
+            };
+
+            task.perUserBoardMap[sessionValidation.user.employeeCode] = {
+              ...task.perUserBoardMap[sessionValidation.user.employeeCode],
+              boardId: data.data.boardId,
+              boardName: board.name,
+              updatedAt: dayjs().toISOString(),
+              completedAt:
+                task.perUserBoardMap[sessionValidation.user.employeeCode]
+                  .completedAt === null
+                  ? dayjs().toISOString()
+                  : task.perUserBoardMap[sessionValidation.user.employeeCode]
+                      .completedAt,
+              verifiedAt: dayjs().toISOString(),
+            };
           }
 
           if (board.name === "Completed") {
@@ -2020,19 +2082,24 @@ export async function POST(request) {
                 sessionValidation.user.employeeCode
             );
 
-            console.log("called completed board", forwardedUser);
-
             // also update board map to verified for that user
             if (forwardedUser) {
               //get verified board
               const verifiedBoard = project.boards.find(
                 (board) => board.name === "Verified"
               );
+              const forwardedUserBoard =
+                task.perUserBoardMap[forwardedUser.to.employeeCode].boardName;
 
               task.perUserBoardMap[forwardedUser.to.employeeCode] = {
                 ...task.perUserBoardMap[forwardedUser.to.employeeCode],
                 boardId: verifiedBoard.boardId,
                 boardName: verifiedBoard.name,
+                completedAt:
+                  forwardedUserBoard !== "Verified" ||
+                  forwardedUserBoard !== "Completed"
+                    ? dayjs().toISOString()
+                    : forwardedUserBoard.completedAt,
                 verifiedAt: dayjs().toISOString(),
                 updatedAt: dayjs().toISOString(),
               };
@@ -2045,10 +2112,6 @@ export async function POST(request) {
                 completedAt: dayjs().toISOString(),
               };
             } else {
-              console.log(
-                "calling if no user forward",
-                sessionValidation.user.employeeCode
-              );
               task.perUserBoardMap[sessionValidation.user.employeeCode] = {
                 ...task.perUserBoardMap[sessionValidation.user.employeeCode],
                 boardId: data.data.boardId,
@@ -2056,11 +2119,7 @@ export async function POST(request) {
                 completedAt: dayjs().toISOString(),
                 updatedAt: dayjs().toISOString(),
               };
-
-              console.log("calling if no user forward", task.perUserBoardMap);
             }
-
-            
           }
 
           if (board.name !== "Completed" && board.name !== "Verified") {
@@ -2091,6 +2150,10 @@ export async function POST(request) {
                 ...creatorBoardMapEntry,
                 boardId: data.data.boardId,
                 boardName: board.name,
+                completedAt:
+                  board.name === "Completed"
+                    ? dayjs().toISOString()
+                    : creatorBoardMapEntry.completedAt,
                 updatedAt: dayjs().toISOString(),
               };
             }
@@ -2181,26 +2244,29 @@ export async function POST(request) {
               { status: StatusCodes.BAD_REQUEST }
             );
           }
-          if (task.assignedTo.some(
-            (emp) => emp === data.data.forwardTo.employeeCode
-          )) {
+          if (
+            task.assignedTo.some(
+              (emp) => emp === data.data.forwardTo.employeeCode
+            )
+          ) {
             return NextResponse.json(
-              { status: "fail", message: "Cannot forward to assigned employee" },
+              {
+                status: "fail",
+                message: "Cannot forward to assigned employee",
+              },
               { status: StatusCodes.BAD_REQUEST }
             );
           }
 
-          if ( data.data.forwardTo.employeeCode === task.createdByDepartment.employeeId) {
+          if (
+            data.data.forwardTo.employeeCode ===
+            task.createdByDepartment.employeeId
+          ) {
             return NextResponse.json(
               { status: "fail", message: "Cannot forward to creator" },
               { status: StatusCodes.BAD_REQUEST }
             );
           }
-
-
-
-
-
 
           // console.log("forwardTo", data.data.forwardTo);
           const forwardData = {
@@ -2228,6 +2294,7 @@ export async function POST(request) {
                 .boardId,
               boardName: project.boards.find((board) => board.order === 1).name,
               priority: data.priority || "medium",
+              archive: false,
               completedAt: null,
               verifiedAt: null,
               updatedAt: new Date().toISOString(),
@@ -2385,6 +2452,28 @@ export async function POST(request) {
         task.markModified("data");
         await task.save();
       }
+      if (data.type === "archive-Unarchive-Task") {
+        console.log("calling archive unarchive", data);
+
+         // Check if task has userMap override for this user
+         const userBoardMapEntry =
+         task.perUserBoardMap?.[sessionValidation.user.employeeCode];
+
+         if (!userBoardMapEntry) {
+           return NextResponse.json(
+             { status: "fail", message: "UserMap entry not found" },
+             { status: StatusCodes.BAD_REQUEST }
+           );
+         }
+
+         userBoardMapEntry.archive = !userBoardMapEntry.archive;
+         task.markModified("perUserBoardMap");
+         await task.save();
+    
+
+     
+      }
+
 
       return NextResponse.json({
         status: "success",

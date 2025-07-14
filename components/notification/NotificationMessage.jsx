@@ -2,9 +2,11 @@ import React from "react";
 import { Avatar } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import dayjs from "dayjs";
-function insertDateDividers(messagesRaw) {
+
+import { ScrollArea } from "@/components/ui/scroll-area";
+function insertDateDividers(messagesRaw = []) {
   // Step 1: Normalize and parse all message timestamps
-  const messages = messagesRaw.map((msg) => {
+  const messages = messagesRaw?.map((msg) => {
     if (msg.isDateDivider) return msg; // already a divider
     const parsedTime = dayjs(msg.time, [
       "YYYY-MM-DD HH:mm:ss",
@@ -16,7 +18,7 @@ function insertDateDividers(messagesRaw) {
   });
 
   // Step 2: Sort messages by date (latest first)
-  messages.sort((a, b) => {
+  messages?.sort((a, b) => {
     if (a.isDateDivider || b.isDateDivider) return 0;
     return b.parsedTime.valueOf() - a.parsedTime.valueOf();
   });
@@ -92,7 +94,7 @@ export const NotificationBirthdayMessage = ({
   );
 };
 
-export const NotificationTaskMessage = ({ message, handleTaskClick }) => {
+export const NotificationTaskMessage = ({ message, handleTaskClick,session,handleArchiveClick }) => {
   console.log("messageData", message?.data?.activity);
   // Normalize and merge activity + comment
   const unifiedMessages = [
@@ -110,11 +112,14 @@ export const NotificationTaskMessage = ({ message, handleTaskClick }) => {
   const timelineItems = insertDateDividers(unifiedMessages);
   const filterActivity = insertDateDividers(message?.data?.activity);
   const filterComment = insertDateDividers(message?.data?.comments);
+  const userBoardMap = message?.perUserBoardMap?.[session?.user?.id];
+
+  console.log("userBoardMap", userBoardMap);
 
   return (
     <div
       className="mt-6 bg-[#f8fafc] rounded-md border border-gray-200 p-5"
-      onClick={() => handleTaskClick(message)}
+      // onClick={() => handleTaskClick(message)}
     >
       <div className="flex justify-between items-start">
         <div className="flex items-center space-x-2 text-gray-500 text-xs">
@@ -124,15 +129,16 @@ export const NotificationTaskMessage = ({ message, handleTaskClick }) => {
         <button
           className="flex items-center space-x-1 border border-gray-300 rounded-md px-3 py-1 text-xs text-gray-700 hover:bg-gray-100 transition-colors duration-200"
           type="button"
-          // onClick={() => handleTaskClick(message)}
+     
         >
           <i className="far fa-folder-open"></i>
-          <span>Unarchive</span>
+          <span onClick={() => handleArchiveClick(message)}>{userBoardMap?.archive ? "Unarchive" : "Archive"}</span>
         </button>
       </div>
-      <h3 className="mt-2 font-bold text-xs text-[#1e293b] leading-tight uppercase">
+      <h3 className="mt-2 font-bold text-xs text-[#1e293b] leading-tight uppercase" onClick={() => handleTaskClick(message)}>
         {message?.name}
       </h3>
+     
       <div className="mt-4 space-y-4">
         {timelineItems.map((item, index) =>
           item.isDateDivider ? (
@@ -187,6 +193,7 @@ export const NotificationTaskMessage = ({ message, handleTaskClick }) => {
           )
         )}
       </div>
+      
     </div>
   );
 };

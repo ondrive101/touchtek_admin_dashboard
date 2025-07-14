@@ -3,71 +3,78 @@ import {
   NotificationBirthdayMessage,
   NotificationTaskMessage,
 } from "./NotificationMessage";
+import { ScrollArea } from "@/components/ui/scroll-area";
+import { toast } from "react-hot-toast";
 import { useSession } from "next-auth/react";
 import TaskView from "@/components/task/view/view-task";
-function insertDateDividers(messagesRaw) {
-  // Step 1: Normalize and parse all message timestamps
-  const messages = messagesRaw.map((msg) => {
-    if (msg.isDateDivider) return msg; // already a divider
-    const parsedTime = dayjs(msg.time, [
-      "YYYY-MM-DD HH:mm:ss",
-      "Today at HH:mm",
-      "Yesterday at HH:mm",
-      "HH:mm a",
-    ]);
-    return { ...msg, parsedTime };
-  });
+import { updateTask } from "@/action/task/controller";
+import { useTransition } from "react";
 
-  // Step 2: Sort messages by date (latest first)
-  messages.sort((a, b) => {
-    if (a.isDateDivider || b.isDateDivider) return 0;
-    return b.parsedTime.valueOf() - a.parsedTime.valueOf();
-  });
-
-  // Step 3: Insert date dividers
-  const finalMessages = [];
-  let lastDateKey = null;
-
-  for (const msg of messages) {
-    if (msg.isDateDivider) continue;
-
-    const time = msg.parsedTime;
-    let dateLabel = "";
-
-    if (time.isToday()) {
-      dateLabel = "Today";
-    } else if (time.isYesterday()) {
-      dateLabel = "Yesterday";
-    } else {
-      dateLabel = time.format("MMMM D, YYYY");
-    }
-
-    if (dateLabel !== lastDateKey) {
-      finalMessages.push({
-        isDateDivider: true,
-        content: dateLabel,
-      });
-      lastDateKey = dateLabel;
-    }
-
-    finalMessages.push({ ...msg });
-  }
-
-  return finalMessages;
-}
-
-const NotificationMain = ({ activeChannel, messages, setSelectedTask, setTaskDetailOpen }) => {
+const NotificationMain = ({
+  activeChannel,
+  messages,
+  setSelectedTask,
+  setTaskDetailOpen,
+  session,
+  notificationRefetch
+}) => {
   // State for navigation tabs
   const [activeTab, setActiveTab] = useState("notifications");
   const [activeSubTab, setActiveSubTab] = useState("all");
+  const [isPending, startTransition] = useTransition();
+  const [loading, setLoading] = React.useState(false);
 
   console.log("messages", messages);
 
   const handleTaskClick = (task) => {
-    // console.log('task in list', task)
-    console.log('called clicked', task)
     setSelectedTask(task);
     setTaskDetailOpen(true);
+  };
+
+  const handleArchiveClick = (task) => {
+    startTransition(async () => {
+      try {
+        setLoading(true);
+        // Prepare the task data
+        const taskData = {
+          type: "archive-Unarchive-Task",
+          task: {
+            _id: task._id,
+            boardId: task.boardId,
+            projectId: task.projectId,
+          },
+          data: {
+            archive: true,
+          },
+        };
+
+
+
+        // Call the API to create or update task
+        const response = await updateTask(taskData, session);
+
+        if (response.status === "success") {
+          // Show success message
+          toast.success("task updated successfully", {
+            duration: 1000,
+          });
+
+          notificationRefetch();
+          setLoading(false);
+        }
+        if (response.status === "fail" || response.status === "error") {
+          toast.error(response.message, {
+            autoClose: 1000,
+          });
+          setLoading(false);
+        }
+      } catch (error) {
+        console.log(error);
+        toast.error(error.message || "Something went wrong", {
+          duration: 3000,
+        });
+      }
+    });
   };
 
   // filter messages based on active tab each message have user field and its value like creator, assignTo, tagged
@@ -77,6 +84,26 @@ const NotificationMain = ({ activeChannel, messages, setSelectedTask, setTaskDet
   } else {
     console.log("activeSubTab", activeSubTab);
     filteredMessages = messages.filter((msg) => msg.user === activeSubTab);
+  }
+
+  if (activeTab === "notifications") {
+    filteredMessages = messages.filter((msg) => {
+      const userBoardMap = msg.perUserBoardMap?.[session?.user?.id];
+
+      if (userBoardMap) {
+        return (
+          userBoardMap.archive === false || userBoardMap.archive === undefined
+        );
+      }
+    });
+  } else if (activeTab === "archive") {
+    filteredMessages = messages.filter((msg) => {
+      const userBoardMap = msg.perUserBoardMap?.[session?.user?.id];
+
+      if (userBoardMap) {
+        return userBoardMap.archive === true;
+      }
+    });
   }
 
   return (
@@ -93,7 +120,7 @@ const NotificationMain = ({ activeChannel, messages, setSelectedTask, setTaskDet
         >
           Notifications
         </button>
-        <button
+        {/* <button
           onClick={() => setActiveTab("activity")}
           className={`pb-1 transition-colors duration-200 ${
             activeTab === "activity"
@@ -102,7 +129,7 @@ const NotificationMain = ({ activeChannel, messages, setSelectedTask, setTaskDet
           }`}
         >
           All activity
-        </button>
+        </button> */}
         <button
           onClick={() => setActiveTab("archive")}
           className={`pb-1 transition-colors duration-200 ${
@@ -171,20 +198,22 @@ const NotificationMain = ({ activeChannel, messages, setSelectedTask, setTaskDet
           >
             <polyline points="6 9 12 15 18 9"></polyline>
           </svg>
-          <span>Unarchive all</span>
+          {/* <span>Unarchive all</span> */}
         </button>
       </div>
 
       {/* Notification Card */}
-      {filteredMessages?.map((message, index) => (
-        <NotificationTaskMessage
-          key={index}
-          message={message}
-          handleTaskClick={handleTaskClick}
-        />
-      ))}
-
- 
+      <ScrollArea className="h-[90%] p-2">
+        {filteredMessages?.map((message, index) => (
+          <NotificationTaskMessage
+            key={index}
+            message={message}
+            handleTaskClick={handleTaskClick}
+            handleArchiveClick={handleArchiveClick}
+            session={session}
+          />
+        ))}
+      </ScrollArea>
     </div>
   );
 };

@@ -1,5 +1,7 @@
 import { SiteLogo, TouchtekLogo } from "@/components/svg";
 import { useSidebar } from "@/store";
+import logo from './logo.png'
+import Image from "next/image";
 import React from "react";
 
 const SidebarLogo = ({ hovered }) => {
@@ -9,7 +11,8 @@ const SidebarLogo = ({ hovered }) => {
       <div className=" flex items-start">
         <div className="flex flex-1 items-start gap-x-3  ">
     
-          {/* {(collapsed || hovered) && <SiteLogo className="h-6 w-12 " />} */}
+        
+        {(collapsed) && <Image src={logo} alt="logo" className="h-10 w-10" />}
           {(!collapsed || hovered) && <TouchtekLogo className="w-full h-8" />}
         </div>
         {sidebarType === "classic" && (!collapsed || hovered) && (

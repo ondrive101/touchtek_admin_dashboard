@@ -121,7 +121,7 @@ const Task = ({ task, project, boards, session, refetchSprint }) => {
     assignedToFull
   } = task;
 
-  console.log('task',task)
+  // console.log('task',task)
 
   const createdAt = data?.timeline?.find(
     (item) => item.action === "created"

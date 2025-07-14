@@ -47,7 +47,7 @@ const ProjectLayout = ({
     if (departmentEmployeesError) {
       return <div>Error fetching department employees</div>;
     }
-  console.log("selectedEmployee", selectedEmployee);
+  // console.log("selectedEmployee", selectedEmployee);
   const handleDeselectEmployee = () => {
     setSelectedEmployee(null);
   };

@@ -142,7 +142,7 @@ const Attachments = ({ task, session, refetchSprint }) => {
       };
 
       setPendingFile(fileWithPreview);
-      console.log(fileWithPreview);
+      // console.log(fileWithPreview);
       setShowPreview(true);
     }
   };
@@ -300,7 +300,7 @@ const Attachments = ({ task, session, refetchSprint }) => {
         const response = await updateTask(taskData, session);
 
         if (response.status === "success") {
-          console.log("task response", response);
+          // console.log("task response", response);
           // Show success message
           toast.success(response.message, {
             duration: 1000,

@@ -33,7 +33,7 @@ const CreateDueDateModal = ({
   setDueDate,
 }) => {
   const [isPending, startTransition] = useTransition();
-  console.log("task in due date", task);
+  // console.log("task in due date", task);
 
   const {
     register,
@@ -56,7 +56,7 @@ const CreateDueDateModal = ({
           data: { dueDate: data.dueDate },
         };
 
-        console.log("taskData", taskData);
+        // console.log("taskData", taskData);
 
         // Call the API to create or update task
         const response = await updateTask(taskData, session);
