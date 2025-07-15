@@ -1356,6 +1356,16 @@ export async function POST(request) {
           { status: StatusCodes.BAD_REQUEST }
         );
       }
+      const group = await TaskGroup.findById(project.folderId);
+      if (!group) {
+        return NextResponse.json(
+          { status: "fail", message: "Group not found" },
+          { status: StatusCodes.BAD_REQUEST }
+        );
+      }
+
+
+
       let tasks = await Task.find({ projectId: reqBody.id }).lean();
 
       // Get employees and departments
@@ -1387,6 +1397,7 @@ export async function POST(request) {
           departmentName: employee?.departmentName || "",
         };
       });
+      project.group = {title: group.title, _id: group._id}; 
 
       //get task related to only related to user either assigned to user or created by user
       tasks = tasks.filter((task) => {
@@ -1447,6 +1458,7 @@ export async function POST(request) {
           });
           return { name: employee?.name, employeeCode: empCode } || "N/A";
         });
+        task.group = {title: group.title, _id: group._id};
 
         // add comment details in activity content because currently activity content only have commentId
         task.data.activity.forEach((activity) => {
@@ -1501,7 +1513,14 @@ export async function POST(request) {
         );
       }
 
-      console.log(project);
+      const group = await TaskGroup.findById(project.folderId);
+      if (!group) {
+        return NextResponse.json(
+          { status: "fail", message: "Group not found" },
+          { status: StatusCodes.BAD_REQUEST }
+        );
+      }
+      console.log(group);
 
       //find board inside project
       const board = project.boards.find(
@@ -1516,17 +1535,20 @@ export async function POST(request) {
 
       const perUserBoardMap = {};
 
-      (data.assignedTo || []).forEach((user) => {
-        perUserBoardMap[user] = {
-          boardId: data.boardId, // initial board
-          boardName: board.name,
-          priority: data.priority || "medium", // per-user priority if needed
-          archive: false,
-          completedAt: null,
-          verifiedAt: null,
-          updatedAt: new Date().toISOString(), // optional: track when it was last modified
-        };
-      });
+      if (group.title !== "Personal") {
+        (data.assignedTo || []).forEach((user) => {
+          perUserBoardMap[user] = {
+            boardId: data.boardId, // initial board
+            boardName: board.name,
+            priority: data.priority || "medium", // per-user priority if needed
+            archive: false,
+            reminders: [],
+            completedAt: null,
+            verifiedAt: null,
+            updatedAt: new Date().toISOString(), // optional: track when it was last modified
+          };
+        });
+      }
 
       // Ensure the creator is also included
       const creatorCode = sessionValidation.user.employeeCode;
@@ -1537,6 +1559,7 @@ export async function POST(request) {
           boardName: board.name,
           priority: data.priority || "medium",
           archive: false,
+          reminders: [],
           completedAt: null,
           verifiedAt: null,
           updatedAt: new Date().toISOString(),
@@ -1576,7 +1599,7 @@ export async function POST(request) {
         },
         boardId: data.boardId,
         projectId: data.projectId,
-        assignedTo: data.assignedTo || [],
+        assignedTo: group.title === "Personal" ? [] : data.assignedTo || [],
         perUserBoardMap,
         createdByDepartment: {
           departmentId: sessionValidation.user.department.code,
@@ -1685,7 +1708,8 @@ export async function POST(request) {
           return NextResponse.json(
             {
               status: "fail",
-              message: "You can't delete this task! It is not originated by you",
+              message:
+                "You can't delete this task! It is not originated by you",
             },
             { status: StatusCodes.BAD_REQUEST }
           );
@@ -2014,8 +2038,17 @@ export async function POST(request) {
           }
 
           if (board.name === "Verified") {
-            // check is this request cretaed by task creator
-            console.log("call here");
+            if (task.files.length < 1) {
+              return NextResponse.json(
+                {
+                  status: "fail",
+                  message:
+                    "At least one file is required to move this task to verified",
+                },
+                { status: StatusCodes.UNAUTHORIZED }
+              );
+            }
+        
 
             if (
               sessionValidation.user.employeeCode !==
@@ -2075,6 +2108,16 @@ export async function POST(request) {
 
           if (board.name === "Completed") {
             task.completedAt = dayjs().toISOString();
+            if (task.files.length < 1) {
+              return NextResponse.json(
+                {
+                  status: "fail",
+                  message:
+                    "At least one file is required to move this task to verified",
+                },
+                { status: StatusCodes.UNAUTHORIZED }
+              );
+            }
 
             const forwardedUser = task.forwardTo.find(
               (forwardTo) =>
@@ -2186,6 +2229,20 @@ export async function POST(request) {
           task.dueDate = data.data.dueDate;
         }
         if (data.data.forwardTo !== undefined) {
+          
+
+          if (task.assignedTo.length < 1) {
+            return NextResponse.json(
+              {
+                status: "fail",
+                message: "You Cannot Forward personal task",
+              },
+              { status: StatusCodes.UNAUTHORIZED }
+            );
+          }
+
+
+
           const isCreator =
             sessionValidation.user.employeeCode ===
             task.createdByDepartment.employeeId;
@@ -2295,6 +2352,7 @@ export async function POST(request) {
               boardName: project.boards.find((board) => board.order === 1).name,
               priority: data.priority || "medium",
               archive: false,
+              reminders: [],
               completedAt: null,
               verifiedAt: null,
               updatedAt: new Date().toISOString(),
@@ -2303,6 +2361,13 @@ export async function POST(request) {
           task.markModified("perUserBoardMap");
         }
         if (data.data.name !== undefined) {
+        }
+        if (data.data.delete !== undefined) {
+          await Task.findByIdAndDelete(data.task._id);
+          return NextResponse.json({
+            status: "success",
+            message: "return successfully",
+          });
         }
 
         // Add to activity log
@@ -2455,25 +2520,236 @@ export async function POST(request) {
       if (data.type === "archive-Unarchive-Task") {
         console.log("calling archive unarchive", data);
 
-         // Check if task has userMap override for this user
-         const userBoardMapEntry =
-         task.perUserBoardMap?.[sessionValidation.user.employeeCode];
+        // Check if task has userMap override for this user
+        const userBoardMapEntry =
+          task.perUserBoardMap?.[sessionValidation.user.employeeCode];
 
-         if (!userBoardMapEntry) {
-           return NextResponse.json(
-             { status: "fail", message: "UserMap entry not found" },
-             { status: StatusCodes.BAD_REQUEST }
-           );
-         }
+        if (!userBoardMapEntry) {
+          return NextResponse.json(
+            { status: "fail", message: "UserMap entry not found" },
+            { status: StatusCodes.BAD_REQUEST }
+          );
+        }
 
-         userBoardMapEntry.archive = !userBoardMapEntry.archive;
-         task.markModified("perUserBoardMap");
-         await task.save();
-    
+        userBoardMapEntry.archive = !userBoardMapEntry.archive;
+        task.markModified("perUserBoardMap");
+        await task.save();
+      }
+      if (data.type === "set-reminder") {
+        const reminderFor = data?.reminder?.for;
 
-     
+        if (!reminderFor) {
+          return NextResponse.json(
+            { status: "fail", message: "Reminder 'for' field is required" },
+            { status: StatusCodes.BAD_REQUEST }
+          );
+        }
+
+        const createReminderObject = () => ({
+          dateTime: data?.reminder?.dateTime,
+          for: data?.reminder?.for,
+          on: data?.reminder?.on,
+          id: Date.now(),
+          by: {
+            name: sessionValidation.user.name,
+            employeeCode: sessionValidation.user.employeeCode,
+            connectionID: sessionValidation.user.connectionID,
+            departmentId: sessionValidation.user.department.code,
+            departmentName: sessionValidation.user.department.name,
+          },
+        });
+
+        const addReminderToUser = (userBoardMapEntry, reminderObject) => {
+          if (!userBoardMapEntry.reminders) {
+            userBoardMapEntry.reminders = [];
+          }
+
+          userBoardMapEntry.reminders.push(reminderObject);
+        };
+
+        try {
+          if (reminderFor === "assignee") {
+            if (!task.assignedTo || task.assignedTo.length === 0) {
+              return NextResponse.json(
+                { status: "fail", message: "No assignee found for this task" },
+                { status: StatusCodes.BAD_REQUEST }
+              );
+            }
+
+            const assignToUser = task.assignedTo[0];
+            const userBoardMapEntry = task.perUserBoardMap?.[assignToUser];
+
+            if (!userBoardMapEntry) {
+              return NextResponse.json(
+                {
+                  status: "fail",
+                  message: "UserMap entry not found for assignee",
+                },
+                { status: StatusCodes.BAD_REQUEST }
+              );
+            }
+
+            if (userBoardMapEntry.reminders.length > 0) {
+              return NextResponse.json(
+                { status: "fail", message: "Only one reminder allowed" },
+                { status: StatusCodes.BAD_REQUEST }
+              );
+            }
+
+            const reminderObject = createReminderObject();
+            addReminderToUser(userBoardMapEntry, reminderObject);
+
+            task.markModified("perUserBoardMap");
+            await task.save();
+          } else if (reminderFor === "only_me") {
+            console.log("only_me", sessionValidation.user.employeeCode);
+            const userBoardMapEntry =
+              task.perUserBoardMap?.[sessionValidation.user.employeeCode];
+            console.log("userBoardMapEntry", task);
+
+            if (!userBoardMapEntry) {
+              return NextResponse.json(
+                {
+                  status: "fail",
+                  message: "UserMap entry not found for current user",
+                },
+                { status: StatusCodes.BAD_REQUEST }
+              );
+            }
+
+            if (userBoardMapEntry.reminders.length > 0) {
+              return NextResponse.json(
+                { status: "fail", message: "Only one reminder allowed" },
+                { status: StatusCodes.BAD_REQUEST }
+              );
+            }
+
+            const reminderObject = createReminderObject();
+            addReminderToUser(userBoardMapEntry, reminderObject);
+
+            task.markModified("perUserBoardMap");
+            await task.save();
+          } else if (reminderFor === "all") {
+            const userBoardMap = task.perUserBoardMap;
+
+            if (!userBoardMap) {
+              return NextResponse.json(
+                { status: "fail", message: "No user board map found" },
+                { status: StatusCodes.BAD_REQUEST }
+              );
+            }
+
+            const reminderObject = createReminderObject();
+
+            // Add reminder to all users
+            for (const key in userBoardMap) {
+              if (Object.hasOwnProperty.call(userBoardMap, key)) {
+                if (userBoardMap[key].reminders.length > 0) {
+                  return NextResponse.json(
+                    { status: "fail", message: "Only one reminder allowed" },
+                    { status: StatusCodes.BAD_REQUEST }
+                  );
+                }
+                addReminderToUser(userBoardMap[key], reminderObject);
+              }
+            }
+
+            task.markModified("perUserBoardMap");
+            await task.save();
+          } else {
+            return NextResponse.json(
+              { status: "fail", message: "Invalid reminder type" },
+              { status: StatusCodes.BAD_REQUEST }
+            );
+          }
+        } catch (error) {
+          console.error("Error handling reminder:", error);
+          return NextResponse.json(
+            { status: "fail", message: "Failed to set reminder" },
+            { status: StatusCodes.INTERNAL_SERVER_ERROR }
+          );
+        }
+      }
+      if (data.type === "remove-reminder") {
+        try {
+          const userBoardMap = task.perUserBoardMap;
+
+          if (!userBoardMap) {
+            return NextResponse.json(
+              { status: "fail", message: "No user board map found" },
+              { status: StatusCodes.BAD_REQUEST }
+            );
+          }
+
+          let reminderRemoved = false;
+
+          // Remove reminders from all users
+          for (const key in userBoardMap) {
+            if (Object.hasOwnProperty.call(userBoardMap, key)) {
+              if (
+                userBoardMap[key].reminders &&
+                userBoardMap[key].reminders.length > 0
+              ) {
+                userBoardMap[key].reminders = [];
+                reminderRemoved = true;
+              }
+            }
+          }
+
+          if (!reminderRemoved) {
+            return NextResponse.json(
+              { status: "fail", message: "No reminder found to remove" },
+              { status: StatusCodes.BAD_REQUEST }
+            );
+          }
+
+          task.markModified("perUserBoardMap");
+          await task.save();
+
+          return NextResponse.json(
+            { status: "success", message: "Reminder removed successfully" },
+            { status: StatusCodes.OK }
+          );
+        } catch (error) {
+          console.error("Error removing reminder:", error);
+          return NextResponse.json(
+            { status: "fail", message: "Failed to remove reminder" },
+            { status: StatusCodes.INTERNAL_SERVER_ERROR }
+          );
+        }
       }
 
+      if (data.type === "set-target") {
+        try {
+          console.log("data", data);
+          const targetValue = data?.target?.value;
+          const targetUnit = data?.target?.unit;
+
+          if (!targetValue || !targetUnit) {
+            return NextResponse.json(
+              { status: "fail", message: "Target value and unit are required" },
+              { status: StatusCodes.BAD_REQUEST }
+            );
+          }
+
+          task.data.target = {
+            value: targetValue,
+            unit: targetUnit,
+          };
+          task.data.target.targetAchive = {
+            value: 0,
+          };
+
+          task.markModified("data.target");
+          await task.save();
+        } catch (error) {
+          console.error("Error handling target:", error);
+          return NextResponse.json(
+            { status: "fail", message: "Failed to set target" },
+            { status: StatusCodes.INTERNAL_SERVER_ERROR }
+          );
+        }
+      }
 
       return NextResponse.json({
         status: "success",
@@ -2699,6 +2975,62 @@ export async function POST(request) {
 
       project.markModified("boards");
       await project.save();
+
+      return NextResponse.json({
+        status: "success",
+        message: "return successfully",
+      });
+    } catch (e) {
+      return NextResponse.json(
+        {
+          status: "fail",
+          message: e.message || "An error occurred...",
+        },
+        { status: StatusCodes.BAD_REQUEST }
+      );
+    }
+  }
+  if (reqBody.route === "updateSprint") {
+    try {
+      const { data } = reqBody;
+
+      // find project by id
+      const project = await TaskProject.findById(data.sprint);
+      if (!project) {
+        return NextResponse.json(
+          { status: "fail", message: "Project not found" },
+          { status: StatusCodes.BAD_REQUEST }
+        );
+      }
+
+      // only creator can update sprint
+      const isCreator =
+        sessionValidation.user.employeeCode ===
+        project.createdByDepartment.employeeId;
+      if (!isCreator) {
+        return NextResponse.json(
+          {
+            status: "fail",
+            message:
+              "You can't update this sprint! It is not originated by you",
+          },
+          { status: StatusCodes.BAD_REQUEST }
+        );
+      }
+
+      if (data.type === "delete") {
+        // delete project and all its connected tasks each task has projectId
+        const deleteProject = await TaskProject.findByIdAndDelete(data.sprint);
+        if (!deleteProject) {
+          return NextResponse.json(
+            { status: "fail", message: "Project not found" },
+            { status: StatusCodes.BAD_REQUEST }
+          );
+        }
+
+        // delete all tasks connected to this project
+        await Task.deleteMany({ projectId: data.sprint });
+      }
 
       return NextResponse.json({
         status: "success",

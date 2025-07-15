@@ -1,23 +1,23 @@
 "use client";
-import React from "react";
+import React, { useTransition, useState } from "react";
 import { Card, CardFooter } from "@/components/ui/card";
-import { useState } from "react";
 import ProjectHeader from "./project-header";
 import PageLink from "./page-link";
+import { Icon } from "@iconify/react";
+import { Plus } from "lucide-react";
 import Team from "./team";
 import ListView from "./list-view";
+import { toast } from "react-hot-toast";
 import Board from "./board";
 import Overview from "./overview";
 import { Button } from "@/components/ui/button";
+import DeleteConfirmationDialog from "@/components/delete-confirmation-dialog";
 import { ArrowBigDownDash, ArrowBigUpDash } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
-import {
-
-  getDepartmentEmployees,
-} from "@/action/task/controller";
+import { updateSprint } from "@/action/task/controller";
+import { getDepartmentEmployees } from "@/action/task/controller";
 import { cn } from "@/lib/utils";
 import { Loader2 } from "lucide-react";
-
 
 const ProjectLayout = ({
   project,
@@ -29,38 +29,98 @@ const ProjectLayout = ({
   const [incomingOutgoing, setIncomingOutgoing] = React.useState("");
   const [activeTab, setActiveTab] = useState("list");
   const [selectedEmployee, setSelectedEmployee] = useState(null);
-    const {
-      data: departmentEmployees,
-      isLoading: departmentEmployeesLoading,
-      error: departmentEmployeesError,
-      refetch: departmentEmployeesRefetch,
-    } = useQuery({
-      queryKey: ["department-employee", session],
-      queryFn: () => getDepartmentEmployees(session),
-      enabled: !!session,
-    });
-  
-    if (departmentEmployeesLoading) {
-      return <Loader2 className="animate-spin" />;
-    }
-  
-    if (departmentEmployeesError) {
-      return <div>Error fetching department employees</div>;
-    }
+  const [loading, setLoading] = React.useState(true);
+  const [isPending, startTransition] = useTransition();
+  const [open, setOpen] = React.useState(false);
+  const {
+    data: departmentEmployees,
+    isLoading: departmentEmployeesLoading,
+    error: departmentEmployeesError,
+    refetch: departmentEmployeesRefetch,
+  } = useQuery({
+    queryKey: ["department-employee", session],
+    queryFn: () => getDepartmentEmployees(session),
+    enabled: !!session,
+  });
+
+  if (departmentEmployeesLoading) {
+    return <Loader2 className="animate-spin" />;
+  }
+
+  if (departmentEmployeesError) {
+    return <div>Error fetching department employees</div>;
+  }
   // console.log("selectedEmployee", selectedEmployee);
   const handleDeselectEmployee = () => {
     setSelectedEmployee(null);
   };
 
+  const handleSubmit = (type) => {
+    startTransition(async () => {
+      try {
+        const data = {
+          type: type,
+          sprint: project._id,
+          data: {
+            status: "deleted",
+          },
+        };
+        // Call the API to create or update task
+        const response = await updateSprint(data, session);
+
+        if (response.status === "success") {
+          // Show success message
+          toast.success(response.message, {
+            duration: 1000,
+          });
+
+          setOpen(false);
+          // reload page 2 second
+          setTimeout(() => {
+            window.location.reload();
+          }, 2000);
+
+        
+        }
+        if (response.status === "fail" || response.status === "error") {
+          toast.error(response.message, {
+            autoClose: 1000,
+          });
+        }
+      } catch (error) {
+        console.log(error);
+        toast.error(error.message || "Something went wrong", {
+          duration: 3000,
+        });
+      }
+    });
+  };
+
   return (
     <div>
+      <DeleteConfirmationDialog
+        open={open}
+        onClose={() => setOpen(false)}
+        loading={loading}
+        onConfirm={() => handleSubmit("delete")}
+        defaultToast={false}
+      />
+
       <Card className="mb-4 ">
         <CardFooter className="gap-x-4 gap-y-3  lg:gap-x-6 pb-0 pt-2 flex-wrap">
           <div className="flex-1">
             <div className="flex flex-wrap justify-between gap-4">
               <div className="flex items-center justify-between text-xl font-medium text-default-950 gap-2">
                 {/* Project Title */}
-                <h1 className="truncate capitalize">{project?.title}</h1>
+                <h1 className="truncate capitalize">{project?.title} </h1>
+                <Button
+                  size="icon"
+                  variant="ghost"
+                  className="h-7 w-7"
+                  onClick={() => setOpen(true)}
+                >
+                  <Icon icon="heroicons:trash" className="h-4 w-4" />
+                </Button>
 
                 {/* Selected Employee with Deselect Button */}
                 {selectedEmployee && (

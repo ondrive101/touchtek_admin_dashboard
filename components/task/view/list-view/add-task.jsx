@@ -86,6 +86,7 @@ const AddTask = ({project, refetchSprint}) => {
   const [multipleAssignees, setMultipleAssignees] = useState(false);
   const [employeePopoverOpen, setEmployeePopoverOpen] = useState(false);
   const session = useSession();
+  console.log('project', project)
 
 
 
@@ -109,7 +110,7 @@ const AddTask = ({project, refetchSprint}) => {
     }
   );
 
-  // console.log('filter', employeeList);
+
 
   const {
     register,
@@ -249,7 +250,6 @@ const AddTask = ({project, refetchSprint}) => {
                   </DialogClose>
                 </div>
               </div>
-
             </div>
             <DialogDescription className="py-0 px-1">
               <form
@@ -357,7 +357,7 @@ const AddTask = ({project, refetchSprint}) => {
                     <Label className="text-default-600 mb-1.5 font-medium">
                       Due Date
                     </Label>
-                      {/* only after date allowed */}
+                    {/* only after date allowed */}
                     <Input
                       type="datetime-local"
                       {...register("dueDate")}
@@ -420,48 +420,49 @@ const AddTask = ({project, refetchSprint}) => {
                         </div> */}
 
                   {/* Employee Assignment */}
-                  <div>
-                    <Label className="text-default-600 mb-1.5 font-medium">
-                      {multipleAssignees
-                        ? "Assign Employees"
-                        : "Assign Employee"}
-                    </Label>
-                    <Popover
-                      open={employeePopoverOpen}
-                      onOpenChange={setEmployeePopoverOpen}
-                    >
-                      <PopoverTrigger asChild>
-                        <Button
-                          variant="outline"
-                          role="combobox"
-                          aria-expanded={employeePopoverOpen}
-                          className="w-full justify-between border-input/50 rounded-md hover:bg-background/80"
-                        >
-                          {employeeAndProjectsData?.data?.employees?.length > 0
-                            ? multipleAssignees
-                              ? `${selectedEmployees.length} employee${
-                                  selectedEmployees.length > 1 ? "s" : ""
-                                } selected`
-                              : employeeAndProjectsData?.data?.employees?.find(
-                                  (emp) =>
-                                    emp.employeeCode === selectedEmployees[0]
-                                )?.name || "Select employee"
-                            : "Select employee"}
-                          <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
-                        </Button>
-                      </PopoverTrigger>
-                      <PopoverContent className="w-full p-0 z-[1000]">
-                        <Command className="rounded-lg border-none">
-                          <CommandInput
-                            placeholder="Search employee..."
-                            className="border-b"
-                          />
-                          <CommandEmpty>No employee found.</CommandEmpty>
-                          <CommandGroup className="max-h-[200px] overflow-auto">
 
-                            {/* dont show employee that currently login */}
-                            {employeeList?.map(
-                              (employee) => (
+                  {project?.group?.title !== "Personal" && (
+                    <div>
+                      <Label className="text-default-600 mb-1.5 font-medium">
+                        {multipleAssignees
+                          ? "Assign Employees"
+                          : "Assign Employee"}
+                      </Label>
+                      <Popover
+                        open={employeePopoverOpen}
+                        onOpenChange={setEmployeePopoverOpen}
+                      >
+                        <PopoverTrigger asChild>
+                          <Button
+                            variant="outline"
+                            role="combobox"
+                            aria-expanded={employeePopoverOpen}
+                            className="w-full justify-between border-input/50 rounded-md hover:bg-background/80"
+                          >
+                            {employeeAndProjectsData?.data?.employees?.length >
+                            0
+                              ? multipleAssignees
+                                ? `${selectedEmployees.length} employee${
+                                    selectedEmployees.length > 1 ? "s" : ""
+                                  } selected`
+                                : employeeAndProjectsData?.data?.employees?.find(
+                                    (emp) =>
+                                      emp.employeeCode === selectedEmployees[0]
+                                  )?.name || "Select employee"
+                              : "Select employee"}
+                            <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                          </Button>
+                        </PopoverTrigger>
+                        <PopoverContent className="w-full p-0 z-[1000]">
+                          <Command className="rounded-lg border-none">
+                            <CommandInput
+                              placeholder="Search employee..."
+                              className="border-b"
+                            />
+                            <CommandEmpty>No employee found.</CommandEmpty>
+                            <CommandGroup className="max-h-[200px] overflow-auto">
+                              {/* dont show employee that currently login */}
+                              {employeeList?.map((employee) => (
                                 <CommandItem
                                   key={employee.employeeCode}
                                   value={employee.employeeCode}
@@ -490,38 +491,38 @@ const AddTask = ({project, refetchSprint}) => {
                                     </span>
                                   </div>
                                 </CommandItem>
-                              )
-                            )}
-                          </CommandGroup>
-                        </Command>
-                      </PopoverContent>
-                    </Popover>
-                    {selectedEmployees.length > 0 && (
-                      <div className="mt-3 flex flex-wrap gap-2">
-                        {selectedEmployees.map((id) => {
-                          const emp =
-                            employeeAndProjectsData?.data?.employees?.find(
-                              (e) => e.employeeCode === id
+                              ))}
+                            </CommandGroup>
+                          </Command>
+                        </PopoverContent>
+                      </Popover>
+                      {selectedEmployees.length > 0 && (
+                        <div className="mt-3 flex flex-wrap gap-2">
+                          {selectedEmployees.map((id) => {
+                            const emp =
+                              employeeAndProjectsData?.data?.employees?.find(
+                                (e) => e.employeeCode === id
+                              );
+                            return (
+                              <div
+                                key={id}
+                                className="flex items-center gap-1 bg-primary/10 text-primary px-3 py-1.5 rounded-full text-sm"
+                              >
+                                {emp?.name}{" "}
+                                <span className="text-xs opacity-75">
+                                  ({emp?.employeeCode})
+                                </span>
+                                <X
+                                  className="h-3.5 w-3.5 cursor-pointer ml-1 hover:text-primary-foreground"
+                                  onClick={() => handleEmployeeSelect(id)}
+                                />
+                              </div>
                             );
-                          return (
-                            <div
-                              key={id}
-                              className="flex items-center gap-1 bg-primary/10 text-primary px-3 py-1.5 rounded-full text-sm"
-                            >
-                              {emp?.name}{" "}
-                              <span className="text-xs opacity-75">
-                                ({emp?.employeeCode})
-                              </span>
-                              <X
-                                className="h-3.5 w-3.5 cursor-pointer ml-1 hover:text-primary-foreground"
-                                onClick={() => handleEmployeeSelect(id)}
-                              />
-                            </div>
-                          );
-                        })}
-                      </div>
-                    )}
-                  </div>
+                          })}
+                        </div>
+                      )}
+                    </div>
+                  )}
                 </div>
 
                 <div className="flex justify-end gap-4 pt-4 mt-2 border-t">

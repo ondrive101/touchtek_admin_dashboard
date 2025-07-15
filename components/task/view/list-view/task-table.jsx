@@ -8,6 +8,7 @@ import { ChevronDown, Plus, Trash2, X } from "lucide-react";
 import avatar1 from "@/public/images/avatar/avatar-4.jpg";
 import Attachments from "./attachments";
 import AddReminder from "./add-reminder";
+import SetTarget from "./set-target";
 import Forward from "./forward";
 import {
   Avatar,
@@ -79,8 +80,6 @@ const TaskTable = ({
   const [isPending, startTransition] = useTransition();
   const [loading, setLoading] = React.useState(false);
 
-  // console.log('taskinh', tasks)
-
   const startEditing = (taskId, columnKey, initialValue) => {
     setEditingCell({ taskId, columnKey });
     setEditValue(initialValue || "");
@@ -92,8 +91,6 @@ const TaskTable = ({
   };
 
   const handleSave = (taskId, columnKey, value) => {
-    // Call the parent component's update function to save the new value
-    // onUpdateTask(taskId, { [columnKey]: value });
     stopEditing();
   };
 
@@ -145,8 +142,52 @@ const TaskTable = ({
     });
   };
 
+  // const handleSubmit = (type) => {
+  //   startTransition(async () => {
+  //     try {
+  //       // Prepare the task data
+  //       const taskData = {
+  //         type: type,
+  //         task,
+  //         data: {},
+  //       };
+
+  //       // Call the API to create or update task
+  //       const response = await updateTask(taskData, session);
+
+  //       if (response.status === "success") {
+  //         // Show success message
+  //         toast.success(response.message, {
+  //           duration: 1000,
+  //         });
+
+  //         setOpen(false);
+
+  //         await refetchSprint();
+  //       }
+  //       if (response.status === "fail" || response.status === "error") {
+  //         toast.error(response.message, {
+  //           autoClose: 1000,
+  //         });
+  //       }
+  //     } catch (error) {
+  //       console.log(error);
+  //       toast.error(error.message || "Something went wrong", {
+  //         duration: 3000,
+  //       });
+  //     }
+  //   });
+  // };
+
   return (
     <>
+      {/* <DeleteConfirmationDialog
+            open={open}
+            onClose={() => setOpen(false)}
+            loading={loading}
+            onConfirm={() => handleSubmit("delete")}
+            defaultToast={false}
+          /> */}
       {tasks.map((task, index) => (
         <TableRow key={index} className="!p-0 text-sm">
           {columns.map((column) => {
@@ -168,19 +209,16 @@ const TaskTable = ({
               case "name":
                 cellValue = (
                   <div className="flex items-center gap-2">
-                  <AddReminder
-                  task={task}
-                  session={session}
-                  refetchSprint={refetchSprint}
-                />
-                  <div
-                  className="flex items-center gap-2 sticky left-0 z-10 bg-white"
-                  onClick={() => handleTaskClick(task)}
-                >
-                
-                  <span className="font-medium capitalize">{task.name}</span>
-                </div>
-                </div>
+                    <Checkbox />
+                    <div
+                      className="flex items-center gap-2 sticky left-0 z-10 bg-white"
+                      onClick={() => handleTaskClick(task)}
+                    >
+                      <span className="font-medium capitalize">
+                        {task.name}
+                      </span>
+                    </div>
+                  </div>
                 );
                 break;
               case "createdBy":
@@ -220,12 +258,20 @@ const TaskTable = ({
                         {task.assignedToFull[0]?.name?.charAt(0) || "U"}
                       </AvatarFallback>
                     </Avatar>
-                    <span className="font-medium capitalize">
-                      {/* {task.assignedToFull[0]?.name} */}
-                      {userForward
-                        ? userForward?.to?.name
-                        : task.assignedToFull[0]?.name}
-                    </span>
+
+                    {task?.group?.title === "Personal" ? (
+                      <span className="font-medium capitalize">
+                        {userForward
+                          ? userForward?.to?.name
+                          : task.createdByDepartment?.employeeName}
+                      </span>
+                    ) : (
+                      <span className="font-medium capitalize">
+                        {userForward
+                          ? userForward?.to?.name
+                          : task.assignedToFull[0]?.name}
+                      </span>
+                    )}
                   </div>
                 );
                 break;
@@ -261,13 +307,24 @@ const TaskTable = ({
                       {task.dueDate
                         ? dayjs(task.dueDate).format("DD-MM-YYYY hh:mm A")
                         : "----"}
-                      <AddReminder
-                        task={task}
-                        session={session}
-                        refetchSprint={refetchSprint}
-                      />
                     </div>
                   </span>
+                );
+                break;
+              case "reminder":
+                cellValue = (
+                  <div className="flex items-center gap-2">
+                    {userBoardMap?.reminders?.[0]?.dateTime
+                      ? dayjs(userBoardMap?.reminders?.[0]?.dateTime).format(
+                          "DD-MM-YYYY hh:mm A"
+                        )
+                      : "----"}
+                    <AddReminder
+                      task={task}
+                      session={session}
+                      refetchSprint={refetchSprint}
+                    />
+                  </div>
                 );
                 break;
               case "priority":
@@ -445,6 +502,34 @@ const TaskTable = ({
                   </div>
                 );
                 break;
+                case "followers":
+                  cellValue = (
+                    <div className="flex items-center gap-3 ">
+                      <AvatarGroup
+                        max={3}
+                        total={task.forwardTo.length}
+                        countClass="w-8 h-8"
+                      >
+                        {task.tag.map((user, index) => (
+                          <TooltipProvider key={index}>
+                            <Tooltip>
+                              <TooltipTrigger asChild>
+                                <Avatar className="h-8 w-8 ring-1 ring-background ring-offset-[2px]  ring-offset-background">
+                                  <AvatarImage src={avatar1?.src} />
+                                  <AvatarFallback>AB</AvatarFallback>
+                                </Avatar>
+                              </TooltipTrigger>
+                              <TooltipContent color="primary">
+                                {/* <p>{user.name}</p> */}
+                                <TooltipArrow className=" fill-primary" />
+                              </TooltipContent>
+                            </Tooltip>
+                          </TooltipProvider>
+                        ))}
+                      </AvatarGroup>
+                  </div>
+                  );
+                  break;
               case "files":
                 cellValue = (
                   <div className="flex items-center gap-3">
@@ -455,6 +540,52 @@ const TaskTable = ({
                     />
                   </div>
                 );
+                break;
+              case "target":
+                cellValue = (
+                  <div className="flex items-center gap-3">
+                    <div className="flex items-center gap-2">
+                      {task?.data?.target?.value} {task?.data?.target?.unit}
+                    </div>
+                    <SetTarget
+                      task={task}
+                      session={session}
+                      refetchSprint={refetchSprint}
+                    />
+                  </div>
+                );
+                break;
+              case "achive":
+                cellValue = (
+                  <div className="flex items-center gap-3">
+                    {task?.data?.target?.targetAchive?.value}{" "}
+                    {task?.data?.target?.targetAchive?.unit}
+                  </div>
+                );
+                break;
+              case "due":
+                cellValue = (
+                  <div className="flex items-center gap-3">
+                    {task?.data?.target?.value -
+                      task?.data?.target?.targetAchive?.value}{" "}
+                    {task?.data?.target?.unit}
+                  </div>
+                );
+                break;
+              case "projectTimeline":
+                if (project?.startDate && project?.endDate) {
+                  // Both dates exist - show range
+                  cellValue =
+                    dayjs(project.startDate).format("DD-MM-YYYY") +
+                    " - " +
+                    dayjs(project.endDate).format("DD-MM-YYYY");
+                } else if (project?.startDate) {
+                  // Only start date exists - show start date only
+                  cellValue = dayjs(project.startDate).format("DD-MM-YYYY");
+                } else {
+                  // No dates available
+                  cellValue = "";
+                }
                 break;
               case "completedAt":
                 cellValue = userBoardMap?.completedAt
@@ -485,7 +616,9 @@ const TaskTable = ({
                       size="icon"
                       variant="ghost"
                       className="h-7 w-7"
-                      onClick={() => handleTaskClick(task)}
+                      onClick={() =>
+                        handleSaveEditTask(task, { delete: "deleted" })
+                      }
                     >
                       <Icon icon="heroicons:trash" className="h-4 w-4" />
                     </Button>

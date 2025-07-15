@@ -428,5 +428,34 @@ export async function addTaskFile(formData, session) {
     };
   }
 }
+
+export async function updateSprint(data,session) {
+  try {
+    //remove image field from session
+    const sessionNew = {
+      user: (({ image, ...rest }) => rest)(session.user),
+    };
+
+    const payload = {
+      route: "updateSprint",
+      data,
+      session: sessionNew,
+    };
+
+    console.log("Payload action:", payload);
+    const response = await api.post("/kanban/main", payload);
+    return response.data;
+  } catch (error) {
+    return {
+      status: "fail",
+      success: false,
+      message:
+        error.response?.data?.message ||
+        error.message ||
+        error.response?.data?.error ||
+        "Something went wrong!",
+    };
+  }
+}
 // --------------------------------------------------------------------------
 
