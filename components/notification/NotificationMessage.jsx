@@ -110,8 +110,7 @@ export const NotificationTaskMessage = ({ message, handleTaskClick,session,handl
 
   // Sort and insert date dividers
   const timelineItems = insertDateDividers(unifiedMessages);
-  const filterActivity = insertDateDividers(message?.data?.activity);
-  const filterComment = insertDateDividers(message?.data?.comments);
+
   const userBoardMap = message?.perUserBoardMap?.[session?.user?.id];
 
   console.log("userBoardMap", userBoardMap);
@@ -168,28 +167,12 @@ export const NotificationTaskMessage = ({ message, handleTaskClick,session,handl
               </span>
             </p>
           ) : (
-            <div className="flex items-start space-x-3">
-              <img
-                alt="Profile picture of pdmkarmabir@touchtek.in, a person with short hair and beard"
-                className="w-6 h-6 rounded-full object-cover"
-                height="24"
-                src="https://storage.googleapis.com/a1aa/image/c03fca43-9c61-41ee-8478-c73086c8529c.jpg"
-                width="24"
-              />
-              <div className="text-[10px] text-gray-600 flex-1">
-                <p>
-                  <strong className="text-[11px] text-[#1e293b]">
-                    pdmkarmabir@touchtek.in
-                  </strong>
-                  <span className="ml-2 text-[9px] text-[#94a3b8]">
-                    Last Thu, July 3, 2025 4:02 PM
-                  </span>
-                </p>
-                <p className="text-[11px] font-semibold text-[#1e293b] mt-1 leading-tight">
-                  OK
-                </p>
-              </div>
-            </div>
+            <>
+            
+            
+            
+            </>
+      
           )
         )}
       </div>

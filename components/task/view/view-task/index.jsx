@@ -477,6 +477,7 @@ const TaskSheet = ({
         if (response.status === "success") {
           // console.log("task response", response);
           // Show success message
+          await refetchSprint();
           toast.success(response.message, {
             duration: 1000,
           });
@@ -488,8 +489,9 @@ const TaskSheet = ({
           setNewComment("");
           setNewTagComment([]);
           setComments(response.data?.data?.comments);
+          setActivity(response.data?.data?.activity);
           setLoading(false);
-          await refetchSprint();
+       
         }
         if (response.status === "fail" || response.status === "error") {
           toast.error(response.message, {
@@ -535,6 +537,7 @@ const TaskSheet = ({
           toast.success(response.message, {
             duration: 1000,
           });
+          setActivity(response.data?.data?.activity);
           refetchSprint();
         }
         if (response.status === "fail" || response.status === "error") {
@@ -569,8 +572,7 @@ const TaskSheet = ({
         const response = await addTaskFile(formDataObj, session);
 
         if (response.status === "success") {
-          // console.log("response audio", response);
-          // Show success message
+      
           toast.success("Audio added successfully", {
             duration: 1000,
           });
@@ -809,7 +811,7 @@ const TaskSheet = ({
           </SheetHeader>
 
           {/* Main content */}
-          <div className="flex flex-col md:flex-row flex-grow overflow-hidden mb-6">
+          <div className="flex flex-col md:flex-row flex-grow overflow-hidden mb-8">
             {/* Left content */}
             <div className="flex-grow px-6 py-4 overflow-y-auto">
               {editTaskMode ? (
@@ -927,9 +929,9 @@ const TaskSheet = ({
             </TabsList>
             <TabsContent value="activity">
               {/* <ScrollArea className="h-[200px]"> */}
-                {task?.data?.activity?.length > 0 ? (
-                  task?.data?.activity
-                    ?.sort((a, b) => new Date(b.time) - new Date(a.time))
+                {activity?.length > 0 ? (
+                  activity
+                    ?.sort((a, b) => new Date(a.time) - new Date(b.time))
                     .map((activity, index) => (
                       <div
                         className="p-4 overflow-y-auto max-h-48"
@@ -1056,7 +1058,7 @@ const TaskSheet = ({
                           <div className="pr-8">
                             {" "}
                             {/* Give padding-right so icons don't overlap */}
-                            {comment?.type === "audio" ? (
+                            {comment?.type === "comment-audio" ? (
                               <audio
                                 controls
                                 src={comment?.data?.audio?.file}
@@ -1175,7 +1177,7 @@ const TaskSheet = ({
                     </div>
                   ))
                 ) : (
-                  <div className="p-4 overflow-y-auto max-h-48">
+                  <div className="p-4 overflow-y-auto max-h-48 mb-12">
                     <div className="flex gap-3">
                       <div className="text-sm">
                         <div className="font-medium text-gray-500 leading-none capitalize text-center">

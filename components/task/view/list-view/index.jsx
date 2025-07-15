@@ -1,16 +1,19 @@
 "use client";
-import React from "react";
+import React, { useTransition, useState } from "react";
 import { ChevronDown, Plus, Search, X, Columns } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Icon } from "@iconify/react";
+import { toast } from "react-hot-toast";
 import TaskTable from "./task-table";
 import { Switch } from "@/components/ui/switch";
 import { Badge } from "@/components/ui/badge";
+import { Loader2 } from "lucide-react";
 import { ScrollArea } from "@/components/ui/scroll-area";
 // import AddTask from "./add-task";
 import AddTask from "./add-task";
 import TaskView from "../view-task";
+import { updateSprint } from "@/action/task/controller";
 import {
   flexRender,
   getCoreRowModel,
@@ -55,22 +58,33 @@ const TaskList = ({
   // console.log("projectintable", project);
   const [columnFilters, setColumnFilters] = React.useState([]);
   const [columnVisibility, setColumnVisibility] = React.useState({});
+  const [isPending, startTransition] = useTransition();
   const [rowSelection, setRowSelection] = React.useState({});
-  // const [incomingOutgoing, setIncomingOutgoing] = React.useState("");
+
   const [sorting, setSorting] = React.useState([]);
   const [taskDetailOpen, setTaskDetailOpen] = React.useState(false);
   const [selectedTask, setSelectedTask] = React.useState(null);
 
-  // console.log("departmentEmployees", departmentEmployees);
-   
-// filter out the current user
-const employeeList = departmentEmployees?.filter(
-  (employee) =>{
-    return employee.employeeCode !== session?.user?.id
-  }
-);
+  React.useEffect(() => {
+    const userId = session?.user?.id;
 
+    const userColumnsEntry = project?.data?.userColumns?.find(
+      (entry) => entry.user === userId
+    );
 
+    const visible = userColumnsEntry?.visibleColumns || [];
+
+    const visibility = Object.fromEntries(
+      columns.map((col) => [col.accessorKey, visible.includes(col.accessorKey)])
+    );
+
+    setColumnVisibility(visibility);
+  }, [project?.data?.userColumns, session?.user?.id]);
+
+  // filter out the current user
+  const employeeList = departmentEmployees?.filter((employee) => {
+    return employee.employeeCode !== session?.user?.id;
+  });
 
   const handleTaskClick = (task) => {
     // console.log('task in list', task)
@@ -200,15 +214,15 @@ const employeeList = departmentEmployees?.filter(
             else groupKey = "Upcoming";
           }
           break;
-       
+
         case "board":
-  const currentUser = session?.user?.id;
-  const userBoardId =
-    task.perUserBoardMap?.[currentUser]?.boardId || task.boardId;
-    // console.log('userBoardId', userBoardId, task.perUserBoardMap)
-  const board = project.boards.find((b) => b.boardId === userBoardId);
-  groupKey = board?.name || "No Board";
-  break;
+          const currentUser = session?.user?.id;
+          const userBoardId =
+            task.perUserBoardMap?.[currentUser]?.boardId || task.boardId;
+          // console.log('userBoardId', userBoardId, task.perUserBoardMap)
+          const board = project.boards.find((b) => b.boardId === userBoardId);
+          groupKey = board?.name || "No Board";
+          break;
         case "createdBy":
           groupKey =
             task.createdByDepartment?.employeeName || "No Creator Info";
@@ -423,7 +437,7 @@ const employeeList = departmentEmployees?.filter(
     {
       accessorKey: "achive",
       header: () => (
-        <div className="flex items-center gap-2 min-w-[50px]">
+        <div className="flex items-center gap-2 min-w-[80px]">
           <Icon
             icon="heroicons:calendar"
             className="w-4 h-4 text-muted-foreground"
@@ -437,7 +451,7 @@ const employeeList = departmentEmployees?.filter(
     {
       accessorKey: "due",
       header: () => (
-        <div className="flex items-center gap-2 min-w-[50px]">
+        <div className="flex items-center gap-2 min-w-[80px]">
           <Icon
             icon="heroicons:calendar"
             className="w-4 h-4 text-muted-foreground"
@@ -462,8 +476,7 @@ const employeeList = departmentEmployees?.filter(
       cell: (info) => info.getValue(),
       enableHiding: true,
     },
-        
-   
+
     {
       accessorKey: "completedAt",
       header: () => (
@@ -492,8 +505,6 @@ const employeeList = departmentEmployees?.filter(
       cell: (info) => info.getValue(),
       enableHiding: true,
     },
-  
-
 
     {
       accessorKey: "type",
@@ -509,43 +520,7 @@ const employeeList = departmentEmployees?.filter(
       cell: (info) => info.getValue(),
       enableHiding: true,
     },
-   
-  
 
- 
- 
-
-   
-    // {
-    //   accessorKey: "actualTime",
-    //   header: () => (
-    //     <div className="flex items-center gap-2 min-w-[140px]">
-    //       <Icon
-    //         icon="heroicons:calendar"
-    //         className="w-4 h-4 text-muted-foreground"
-    //       />
-    //       Actual Time
-    //     </div>
-    //   ),
-    //   cell: (info) => info.getValue(),
-    //   enableHiding: true,
-    // },
-
-    // {
-    //   accessorKey: "estimatedTime",
-    //   header: () => (
-    //     <div className="flex items-center gap-2 min-w-[130px]">
-    //       <Icon
-    //         icon="heroicons:users"
-    //         className="w-4 h-4 text-muted-foreground"
-    //       />
-    //       Estimated Time
-    //     </div>
-    //   ),
-    //   cell: (info) => info.getValue(),
-    //   enableHiding: true,
-    // },
-  
     {
       accessorKey: "actions",
       header: () => (
@@ -562,6 +537,73 @@ const employeeList = departmentEmployees?.filter(
     },
   ];
 
+  // Utility to extract visible column keys
+  const handleColumnVisibilityChange = (updaterOrValue) => {
+    const nextVisibility =
+      typeof updaterOrValue === "function"
+        ? updaterOrValue(columnVisibility)
+        : updaterOrValue;
+
+    setColumnVisibility(nextVisibility);
+
+    // Extract visible column ids (as array)
+    const visibleColumns = Object.entries(nextVisibility)
+      .filter(([_, visible]) => visible)
+      .map(([columnId]) => columnId);
+
+    // Call the API to persist it
+    saveUserColumnPreferences(visibleColumns);
+  };
+
+  // Simulated API call (you'll replace with actual fetch call)
+  const saveUserColumnPreferences = async (visibleColumnArray) => {
+    try {
+      console.log(visibleColumnArray);
+    } catch (error) {
+      console.error("Error saving column preferences", error);
+    }
+  };
+
+  const handleSaveColumnSettings = async () => {
+    const visibleColumns = Object.entries(columnVisibility)
+      .filter(([_, isVisible]) => isVisible)
+      .map(([columnId]) => columnId);
+
+    console.log(visibleColumns);
+    startTransition(async () => {
+      try {
+        const data = {
+          type: "updateColumn",
+          sprint: project._id,
+          data: {
+            visibleColumns,
+          },
+        };
+        // Call the API to create or update task
+        const response = await updateSprint(data, session);
+
+        if (response.status === "success") {
+          // Show success message
+          toast.success(response.message, {
+            duration: 1000,
+          });
+
+          refetchSprint();
+        }
+        if (response.status === "fail" || response.status === "error") {
+          toast.error(response.message, {
+            autoClose: 1000,
+          });
+        }
+      } catch (error) {
+        console.log(error);
+        toast.error(error.message || "Something went wrong", {
+          duration: 3000,
+        });
+      }
+    });
+  };
+
   const table = useReactTable({
     data: project?.tasks,
     columns,
@@ -571,7 +613,7 @@ const employeeList = departmentEmployees?.filter(
     getPaginationRowModel: getPaginationRowModel(),
     getSortedRowModel: getSortedRowModel(),
     getFilteredRowModel: getFilteredRowModel(),
-    onColumnVisibilityChange: setColumnVisibility,
+    onColumnVisibilityChange: handleColumnVisibilityChange,
     onRowSelectionChange: setRowSelection,
     state: {
       sorting,
@@ -580,9 +622,6 @@ const employeeList = departmentEmployees?.filter(
       rowSelection,
     },
   });
-
-
-  
 
   return (
     <>
@@ -650,9 +689,8 @@ const employeeList = departmentEmployees?.filter(
             </button>
           </DropdownMenuTrigger>
 
-          <DropdownMenuContent aclassName="w-[196px] " align="end">
+          <DropdownMenuContent className="w-[500px]" align="end">
             {/* Search input */}
-
             <Input
               type="text"
               placeholder="Search and create column"
@@ -660,17 +698,19 @@ const employeeList = departmentEmployees?.filter(
               className="mb-2"
             />
 
-            {table
-              .getAllColumns()
-              .filter((column) => column.getCanHide())
-              .map((column, index) => (
-                <DropdownMenuItem
-                  key={index}
-                  className="focus:bg-default-200 focus:text-default-950 text-default-500 cursor-pointer capitalize"
-                >
-                  {/* <Icon icon="heroicons:chart-pie" className="w-4 h-4 mr-2 mt-1 " /> */}
-                  <p className="text-sm leading-5 ">{column.id}</p>
-                  <DropdownMenuShortcut>
+            {/* 2-column grid */}
+            <div className="grid grid-cols-3 gap-2">
+              {table
+                .getAllColumns()
+                .filter((column) => column.getCanHide())
+                .map((column, index) => (
+                  <div
+                    key={index}
+                    className="flex items-center justify-between px-2 py-1 hover:bg-muted/40 rounded-sm cursor-pointer"
+                  >
+                    <p className="text-sm leading-5 capitalize text-foreground">
+                      {column.id}
+                    </p>
                     <Switch
                       size="sm"
                       color="primary"
@@ -679,53 +719,34 @@ const employeeList = departmentEmployees?.filter(
                         column.toggleVisibility(!!value)
                       }
                     />
-                  </DropdownMenuShortcut>
-                </DropdownMenuItem>
-              ))}
+                  </div>
+                ))}
+            </div>
           </DropdownMenuContent>
         </DropdownMenu>
-        {/* incoming and outgoing button */}
 
-        {/* <div className="flex items-center gap-1 rounded border p-1 bg-muted">
-          <Button
-            variant="ghost"
-            size="xs"
-            className={cn(
-              "px-2 text-xs",
-              incomingOutgoing === "incoming" && "bg-primary text-white"
-            )}
-            onClick={() =>
-              setIncomingOutgoing((prev) =>
-                prev === "incoming" ? "" : "incoming"
-              )
-            }
-          >
-            <ArrowBigDownDash className="w-4 h-4 mr-1" />
-            Incoming
+        {/* Save Button */}
+
+        {isPending ? (
+          <Button variant="outline" size="sm" disabled className="text-xs">
+            Saving...
           </Button>
-
+        ) : (
           <Button
-            variant="ghost"
+            variant="outline"
             size="sm"
-            className={cn(
-              "px-2 text-xs",
-              incomingOutgoing === "outgoing" && "bg-primary text-white"
-            )}
-            onClick={() =>
-              setIncomingOutgoing((prev) =>
-                prev === "outgoing" ? "" : "outgoing"
-              )
-            }
+            onClick={() => handleSaveColumnSettings()}
+            className="text-xs"
           >
-            <ArrowBigUpDash className="w-4 h-4 mr-1" />
-            Outgoing
+            Save
           </Button>
-        </div> */}
+        )}
       </div>
 
       {/* Main Table with Header */}
       <Card className="overflow-x-auto ">
-        <Table>
+        <CardContent >
+        <Table className="mb-4">
           <TableHeader>
             {table.getHeaderGroups().map((headerGroup, index) => (
               <TableRow key={index}>
@@ -735,7 +756,7 @@ const employeeList = departmentEmployees?.filter(
                     className={cn(
                       "text-xs",
                       header.column.id === "name" &&
-                        "sticky left-0 z-20 bg-white min-w-[200px]"
+                        "sticky left-0 z-20 bg-white min-w-[200px] "
                     )}
                   >
                     {flexRender(
@@ -756,8 +777,8 @@ const employeeList = departmentEmployees?.filter(
                 {/* Group Header */}
                 <TableRow>
                   <TableCell
-                    colSpan={columns.length}
-                    className="py-4 border-0 "
+                    className="sticky left-0 z-10 bg-white min-w-[200px] border-b "
+                    colSpan={1}
                   >
                     <div
                       className="font-semibold text-foreground cursor-pointer select-none flex items-center capitalize"
@@ -772,13 +793,18 @@ const employeeList = departmentEmployees?.filter(
                       {(collapsedGroups[groupName] || tasks.length === 0) && (
                         <Badge
                           variant="secondary"
-                          className="ml-2 w-4 h-4 p-0 text-xs  font-medium items-center justify-center"
+                          className="ml-2 w-4 h-4 p-0 text-xs font-medium items-center justify-center"
                         >
                           {tasks.length}
                         </Badge>
                       )}
                     </div>
                   </TableCell>
+
+                  <TableCell
+                    colSpan={columns.length - 1}
+                    className="border-b bg-white"
+                  />
                 </TableRow>
 
                 {/* Tasks */}
@@ -797,6 +823,7 @@ const employeeList = departmentEmployees?.filter(
             ))}
           </TableBody>
         </Table>
+        </CardContent>
       </Card>
     </>
   );

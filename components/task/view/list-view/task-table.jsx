@@ -333,7 +333,7 @@ const TaskTable = ({
                     <DropdownMenuTrigger asChild>
                       <Button
                         type="button"
-                        variant="soft"
+                        // variant="soft"
                         className="flex items-center gap-1 text-sm font-medium  h-6 whitespace-nowrap"
                       >
                         {task.priority}
@@ -368,7 +368,7 @@ const TaskTable = ({
                     <DropdownMenuTrigger asChild>
                       <Button
                         type="button"
-                        variant="soft"
+                        // variant="soft"
                         className="flex items-center gap-1 text-sm font-medium  h-6 whitespace-nowrap"
                       >
                         {currentBoard.name}
@@ -434,11 +434,11 @@ const TaskTable = ({
                         <Button
                           type="button"
                           size="icon"
-                          className="h-8 w-8 bg-default-100 rounded-full hover:bg-default-200"
+                          className="h-8 w-8 rounded-full"
                         >
                           <Icon
                             icon="heroicons:user-plus"
-                            className="w-5 h-5 text-primary"
+                            className="w-5 h-5 text-white"
                           />
                         </Button>
                       </PopoverTrigger>
@@ -551,6 +551,7 @@ const TaskTable = ({
                       task={task}
                       session={session}
                       refetchSprint={refetchSprint}
+                      type="target"
                     />
                   </div>
                 );
@@ -558,18 +559,28 @@ const TaskTable = ({
               case "achive":
                 cellValue = (
                   <div className="flex items-center gap-3">
-                    {task?.data?.target?.targetAchive?.value}{" "}
-                    {task?.data?.target?.targetAchive?.unit}
+                    <div className="flex items-center gap-2">
+                    {task?.data?.target?.targetAchive?.value} {task?.data?.target?.unit}
+                    </div>
+                    <SetTarget
+                      task={task}
+                      session={session}
+                      refetchSprint={refetchSprint}
+                      type="achive"
+                    />
                   </div>
                 );
                 break;
               case "due":
                 cellValue = (
                   <div className="flex items-center gap-3">
-                    {task?.data?.target?.value -
-                      task?.data?.target?.targetAchive?.value}{" "}
-                    {task?.data?.target?.unit}
-                  </div>
+                  {typeof task?.data?.target?.value === "number" &&
+                  typeof task?.data?.target?.targetAchive?.value === "number"
+                    ? task.data.target.value - task.data.target.targetAchive.value
+                    : "-"}
+                  {task?.data?.target?.unit ? ` ${task.data.target.unit}` : ""}
+                </div>
+                
                 );
                 break;
               case "projectTimeline":

@@ -1364,8 +1364,6 @@ export async function POST(request) {
         );
       }
 
-
-
       let tasks = await Task.find({ projectId: reqBody.id }).lean();
 
       // Get employees and departments
@@ -1397,7 +1395,7 @@ export async function POST(request) {
           departmentName: employee?.departmentName || "",
         };
       });
-      project.group = {title: group.title, _id: group._id}; 
+      project.group = { title: group.title, _id: group._id };
 
       //get task related to only related to user either assigned to user or created by user
       tasks = tasks.filter((task) => {
@@ -1458,7 +1456,7 @@ export async function POST(request) {
           });
           return { name: employee?.name, employeeCode: empCode } || "N/A";
         });
-        task.group = {title: group.title, _id: group._id};
+        task.group = { title: group.title, _id: group._id };
 
         // add comment details in activity content because currently activity content only have commentId
         task.data.activity.forEach((activity) => {
@@ -2048,7 +2046,6 @@ export async function POST(request) {
                 { status: StatusCodes.UNAUTHORIZED }
               );
             }
-        
 
             if (
               sessionValidation.user.employeeCode !==
@@ -2229,8 +2226,6 @@ export async function POST(request) {
           task.dueDate = data.data.dueDate;
         }
         if (data.data.forwardTo !== undefined) {
-          
-
           if (task.assignedTo.length < 1) {
             return NextResponse.json(
               {
@@ -2240,8 +2235,6 @@ export async function POST(request) {
               { status: StatusCodes.UNAUTHORIZED }
             );
           }
-
-
 
           const isCreator =
             sessionValidation.user.employeeCode ===
@@ -2718,27 +2711,34 @@ export async function POST(request) {
           );
         }
       }
-
       if (data.type === "set-target") {
         try {
           console.log("data", data);
           const targetValue = data?.target?.value;
           const targetUnit = data?.target?.unit;
+          const targetType = data?.target?.type;
 
-          if (!targetValue || !targetUnit) {
+          if (!targetValue || !targetUnit || !targetType) {
             return NextResponse.json(
               { status: "fail", message: "Target value and unit are required" },
               { status: StatusCodes.BAD_REQUEST }
             );
           }
 
-          task.data.target = {
-            value: targetValue,
-            unit: targetUnit,
-          };
-          task.data.target.targetAchive = {
-            value: 0,
-          };
+          if (targetType === "target") {
+            task.data.target = {
+              value: targetValue,
+              unit: targetUnit,
+            };
+            task.data.target.targetAchive = {
+              value: 0,
+            };
+          } else if (targetType === "achive") {
+            task.data.target.targetAchive = {
+              value: targetValue,
+              // unit: targetUnit,
+            };
+          }
 
           task.markModified("data.target");
           await task.save();
@@ -3003,22 +3003,21 @@ export async function POST(request) {
         );
       }
 
-      // only creator can update sprint
-      const isCreator =
-        sessionValidation.user.employeeCode ===
-        project.createdByDepartment.employeeId;
-      if (!isCreator) {
-        return NextResponse.json(
-          {
-            status: "fail",
-            message:
-              "You can't update this sprint! It is not originated by you",
-          },
-          { status: StatusCodes.BAD_REQUEST }
-        );
-      }
-
       if (data.type === "delete") {
+        // only creator can update sprint
+        const isCreator =
+          sessionValidation.user.employeeCode ===
+          project.createdByDepartment.employeeId;
+        if (!isCreator) {
+          return NextResponse.json(
+            {
+              status: "fail",
+              message:
+                "You can't update this sprint! It is not originated by you",
+            },
+            { status: StatusCodes.BAD_REQUEST }
+          );
+        }
         // delete project and all its connected tasks each task has projectId
         const deleteProject = await TaskProject.findByIdAndDelete(data.sprint);
         if (!deleteProject) {
@@ -3032,9 +3031,34 @@ export async function POST(request) {
         await Task.deleteMany({ projectId: data.sprint });
       }
 
+      if (data.type === "updateColumn") {
+        
+        const payload = {
+          user: sessionValidation.user.employeeCode,
+          visibleColumns: data.data.visibleColumns,
+        }
+
+        console.log("project", payload)
+        const existingEntryIndex = project.data.userColumns?.findIndex(
+          (uc) => uc.user === sessionValidation.user.employeeCode
+        );
+    
+        if (existingEntryIndex >= 0) {
+          // Update existing
+          project.data.userColumns[existingEntryIndex].visibleColumns = data.data.visibleColumns;
+        } else {
+          // Create new
+          project.data.userColumns = project.data.userColumns || [];
+          project.data.userColumns.push(payload);
+        }
+        project.markModified("data.userColumns")
+        await project.save()
+      }
+
       return NextResponse.json({
         status: "success",
         message: "return successfully",
+        data: project,
       });
     } catch (e) {
       return NextResponse.json(

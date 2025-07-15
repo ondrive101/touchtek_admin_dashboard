@@ -147,10 +147,11 @@ const ForwardedPersons = ({ task, session, refetchSprint }) => {
         <Button
           type="button"
           size="icon"
-          className="h-8 w-8 bg-default-100 rounded-full hover:bg-default-200"
+          // className="h-8 w-8 bg-default-100 rounded-full hover:bg-default-200"
+           className="h-8 w-8 rounded-full"
           onClick={() => setOpen(true)}
         >
-          <Icon icon="heroicons:eye" className="w-5 h-5 text-primary" />
+          <Icon icon="heroicons:eye" className="w-5 h-5 text-white" />
         </Button>
 
         {forwardedPersons.length > 0 && (

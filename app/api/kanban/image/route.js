@@ -203,6 +203,7 @@ export async function POST(request) {
         folder: folder,
         resource_type: resource_type || "auto",
       };
+      console.log(options)
       const result = await uploadToCloudinary(files.file.buffer, options);
       console.log(result);
       data.file = result.url;

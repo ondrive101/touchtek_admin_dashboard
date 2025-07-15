@@ -43,7 +43,7 @@ const createTargetSchema = z.object({
   }),
 });
 
-const TargetSetting = ({ task, session, refetchSprint }) => {
+const TargetSetting = ({ task, session, refetchSprint, type }) => {
   const [open, setOpen] = useState(false);
   const [isPending, startTransition] = useTransition();
   const [loading, setLoading] = useState(false);
@@ -88,6 +88,7 @@ const TargetSetting = ({ task, session, refetchSprint }) => {
             projectId: task.projectId,
           },
           target: {
+            type: type,
             value: data.targetValue,
             unit: data.targetUnit,
           },
@@ -210,10 +211,10 @@ const TargetSetting = ({ task, session, refetchSprint }) => {
                     </div>
                     <div>
                       <DialogTitle className="text-xl font-semibold text-gray-800">
-                        Set Task Target
+                        {type === "target" ? "Set Task Target" : "Set Task Achievement"}
                       </DialogTitle>
                       <p className="text-sm text-gray-500 mt-1">
-                        Set a measurable target for this task
+                        {type === "target" ? "Set a measurable target for this task" : "Set a measurable achievement for this task"}
                       </p>
                     </div>
                   </div>
@@ -274,28 +275,33 @@ const TargetSetting = ({ task, session, refetchSprint }) => {
                         </p>
                       )}
                     </div>
-                    <div className="w-24">
-                      <Controller
-                        name="targetUnit"
-                        control={control}
-                        render={({ field }) => (
-                          <Select value={field.value} onValueChange={field.onChange}>
-                            <SelectTrigger>
-                              <SelectValue placeholder="Unit" />
-                            </SelectTrigger>
-                            <SelectContent className="z-[1000]">
-                              <SelectItem value="QTY">QTY</SelectItem>
-                              <SelectItem value="AMT">AMT</SelectItem>
-                            </SelectContent>
-                          </Select>
-                        )}
-                      />
-                      {errors.targetUnit && (
-                        <p className="text-red-500 text-sm mt-1">
-                          {errors.targetUnit.message}
-                        </p>
-                      )}
-                    </div>
+
+
+                    {type === "target" && (
+   <div className="w-24">
+   <Controller
+     name="targetUnit"
+     control={control}
+     render={({ field }) => (
+       <Select value={field.value} onValueChange={field.onChange}>
+         <SelectTrigger>
+           <SelectValue placeholder="Unit" />
+         </SelectTrigger>
+         <SelectContent className="z-[1000]">
+           <SelectItem value="QTY">QTY</SelectItem>
+           <SelectItem value="AMT">AMT</SelectItem>
+         </SelectContent>
+       </Select>
+     )}
+   />
+   {errors.targetUnit && (
+     <p className="text-red-500 text-sm mt-1">
+       {errors.targetUnit.message}
+     </p>
+   )}
+ </div>
+                    )}
+                 
                   </div>
                   {watchedValue && watchedUnit && (
                     <p className="text-sm text-gray-600 mt-2">
