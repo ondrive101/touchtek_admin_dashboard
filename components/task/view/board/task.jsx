@@ -118,7 +118,7 @@ const Task = ({ task, project, boards, session, refetchSprint }) => {
     image,
     data,
     createdByDepartment,
-    assignedToFull
+    assignedToFull,
   } = task;
 
   // console.log('task',task)
@@ -192,6 +192,12 @@ const Task = ({ task, project, boards, session, refetchSprint }) => {
       }
     };
   }, []);
+  const prioritiesColorMap = {
+    high: "bg-red-500 text-white",
+    medium: "bg-yellow-500 text-black",
+    low: "bg-blue-500 text-white",
+    urgent: "bg-rose-600 text-white",
+  };
 
   return (
     <>
@@ -202,7 +208,6 @@ const Task = ({ task, project, boards, session, refetchSprint }) => {
         onConfirm={() => handleSubmit("delete")}
         defaultToast={false}
       />
-
 
       <TaskView
         task={task}
@@ -242,9 +247,18 @@ const Task = ({ task, project, boards, session, refetchSprint }) => {
               <Badge className="text-[10px] px-1 py-0 rounded leading-4 capitalize">
                 {task?.type}
               </Badge>
-              <Badge
+              {/* <Badge
                 color={prioritiesColorMap[priority] || "default"}
                 className="text-[10px] px-1 py-0 rounded leading-4 capitalize"
+              >
+                {priority}
+              </Badge> */}
+              <Badge
+                className={cn(
+                  "text-[10px] px-1 py-0 rounded leading-4 capitalize",
+                  prioritiesColorMap[priority.toLowerCase()] ||
+                    "bg-gray-300 text-black"
+                )}
               >
                 {priority}
               </Badge>
@@ -312,7 +326,7 @@ const Task = ({ task, project, boards, session, refetchSprint }) => {
                     <Tooltip>
                       <TooltipTrigger asChild>
                         <Avatar className="w-5 h-5 ring-1 ring-background ring-offset-[2px] ring-offset-background">
-                          <AvatarImage src={avatar1?.src } alt="" />
+                          <AvatarImage src={avatar1?.src} alt="" />
                           <AvatarFallback>
                             {employee.name?.charAt(0)}
                           </AvatarFallback>

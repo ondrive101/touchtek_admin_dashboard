@@ -254,7 +254,7 @@ const TaskList = ({
     {
       accessorKey: "name",
       header: () => (
-        <div className="flex items-center gap-2 min-w-[180px]">
+        <div className="flex items-center gap-2 min-w-[180px] text-center">
           <Icon
             icon="heroicons:user"
             className="w-4 h-4 text-muted-foreground"
@@ -269,7 +269,7 @@ const TaskList = ({
     {
       accessorKey: "createdBy",
       header: () => (
-        <div className="flex items-center gap-2 min-w-[130px]">
+        <div className="flex items-center gap-2 min-w-[130px] justify-center">
           <Icon
             icon="heroicons:users"
             className="w-4 h-4 text-muted-foreground"
@@ -283,7 +283,7 @@ const TaskList = ({
     {
       accessorKey: "departmentBy",
       header: () => (
-        <div className="flex items-center gap-2 min-w-[60px]">
+        <div className="flex items-center gap-2 min-w-[60px] justify-center">
           <Icon
             icon="heroicons:arrow-path"
             className="w-4 h-4 text-muted-foreground"
@@ -297,7 +297,7 @@ const TaskList = ({
     {
       accessorKey: "assignedTo",
       header: () => (
-        <div className="flex items-center gap-2 min-w-[130px]">
+        <div className="flex items-center gap-2 min-w-[130px] justify-center">
           <Icon
             icon="heroicons:users"
             className="w-4 h-4 text-muted-foreground"
@@ -311,7 +311,7 @@ const TaskList = ({
     {
       accessorKey: "dueDate",
       header: () => (
-        <div className="flex items-center gap-2 min-w-[150px]">
+        <div className="flex items-center gap-2 min-w-[150px] justify-center">
           <Icon
             icon="heroicons:calendar"
             className="w-4 h-4 text-muted-foreground"
@@ -325,7 +325,7 @@ const TaskList = ({
     {
       accessorKey: "reminder",
       header: () => (
-        <div className="flex items-center gap-2 min-w-[150px]">
+        <div className="flex items-center text-center gap-2 min-w-[150px] justify-center">
           <Icon
             icon="heroicons:bell"
             className="w-4 h-4 text-muted-foreground"
@@ -339,7 +339,7 @@ const TaskList = ({
     {
       accessorKey: "priority",
       header: () => (
-        <div className="flex items-center gap-2 min-w-[60px]">
+        <div className="flex items-center gap-2 min-w-[60px] justify-center">
           <Icon
             icon="heroicons:arrow-path"
             className="w-4 h-4 text-muted-foreground"
@@ -353,7 +353,7 @@ const TaskList = ({
     {
       accessorKey: "status",
       header: () => (
-        <div className="flex items-center gap-2 min-w-[80px]">
+        <div className="flex items-center gap-2 min-w-[80px] justify-center">
           <Icon
             icon="heroicons:users"
             className="w-4 h-4 text-muted-foreground"
@@ -367,7 +367,7 @@ const TaskList = ({
     {
       accessorKey: "frequency",
       header: () => (
-        <div className="flex items-center gap-2 min-w-[70px]">
+        <div className="flex items-center gap-2 min-w-[70px] justify-center">
           <Icon
             icon="heroicons:users"
             className="w-4 h-4 text-muted-foreground"
@@ -381,7 +381,7 @@ const TaskList = ({
     {
       accessorKey: "forwardTo",
       header: () => (
-        <div className="flex items-center gap-2 min-w-[100px]">
+        <div className="flex items-center gap-2 min-w-[100px] justify-center">
           <Icon
             icon="heroicons:arrow-path"
             className="w-4 h-4 text-muted-foreground"
@@ -395,7 +395,7 @@ const TaskList = ({
     {
       accessorKey: "followers",
       header: () => (
-        <div className="flex items-center gap-2 min-w-[100px]">
+        <div className="flex items-center gap-2 min-w-[100px] justify-center">
           <Icon
             icon="heroicons:arrow-path"
             className="w-4 h-4 text-muted-foreground"
@@ -409,7 +409,7 @@ const TaskList = ({
     {
       accessorKey: "files",
       header: () => (
-        <div className="flex items-center gap-2 min-w-[50px]">
+        <div className="flex items-center gap-2 min-w-[50px] justify-center">
           <Icon
             icon="heroicons:calendar"
             className="w-4 h-4 text-muted-foreground"
@@ -423,7 +423,7 @@ const TaskList = ({
     {
       accessorKey: "target",
       header: () => (
-        <div className="flex items-center gap-2 min-w-[80px]">
+        <div className="flex items-center gap-2 min-w-[80px] justify-center">
           <Icon
             icon="heroicons:calendar"
             className="w-4 h-4 text-muted-foreground"
@@ -437,7 +437,7 @@ const TaskList = ({
     {
       accessorKey: "achive",
       header: () => (
-        <div className="flex items-center gap-2 min-w-[80px]">
+        <div className="flex items-center gap-2 min-w-[80px] justify-center">
           <Icon
             icon="heroicons:calendar"
             className="w-4 h-4 text-muted-foreground"
@@ -451,7 +451,7 @@ const TaskList = ({
     {
       accessorKey: "due",
       header: () => (
-        <div className="flex items-center gap-2 min-w-[80px]">
+        <div className="flex items-center gap-2 min-w-[80px] justify-center">
           <Icon
             icon="heroicons:calendar"
             className="w-4 h-4 text-muted-foreground"
@@ -465,7 +465,7 @@ const TaskList = ({
     {
       accessorKey: "projectTimeline",
       header: () => (
-        <div className="flex items-center gap-2 min-w-[160px]">
+        <div className="flex items-center gap-2 min-w-[160px] justify-center">
           <Icon
             icon="heroicons:calendar"
             className="w-4 h-4 text-muted-foreground"
@@ -480,7 +480,7 @@ const TaskList = ({
     {
       accessorKey: "completedAt",
       header: () => (
-        <div className="flex items-center gap-2 min-w-[160px]">
+        <div className="flex items-center gap-2 min-w-[160px] ">
           <Icon
             icon="heroicons:calendar"
             className="w-4 h-4 text-muted-foreground"
@@ -494,7 +494,7 @@ const TaskList = ({
     {
       accessorKey: "verifiedAt",
       header: () => (
-        <div className="flex items-center gap-2 min-w-[160px]">
+        <div className="flex items-center gap-2 min-w-[160px] justify-center">
           <Icon
             icon="heroicons:calendar"
             className="w-4 h-4 text-muted-foreground"
@@ -509,7 +509,7 @@ const TaskList = ({
     {
       accessorKey: "type",
       header: () => (
-        <div className="flex items-center gap-2 min-w-[70px]">
+        <div className="flex items-center gap-2 min-w-[70px] justify-center">
           <Icon
             icon="heroicons:users"
             className="w-4 h-4 text-muted-foreground"
@@ -524,7 +524,7 @@ const TaskList = ({
     {
       accessorKey: "actions",
       header: () => (
-        <div className="flex items-center gap-2 min-w-[65px]">
+        <div className="flex items-center gap-2 min-w-[65px] justify-center">
           <Icon
             icon="heroicons:ellipsis-horizontal-16-solid"
             className="w-4 h-4 text-muted-foreground"

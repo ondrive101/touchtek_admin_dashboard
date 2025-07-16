@@ -85,16 +85,6 @@ const FooterContent = () => {
       <p className="sm:mb-0 text-xs md:text-sm">
         COPYRIGHT © Touchtek {new Date().getFullYear()} All rights Reserved
       </p>
-      {/* <p className="mb-0 text-xs md:text-sm">
-        Hand-crafted & Made by{" "}
-        <a
-          className="text-primary"
-          target="__blank"
-          href="https://codeshaper.net"
-        >
-          Codeshaper
-        </a>
-      </p> */}
     </div>
   );
 };

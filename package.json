@@ -151,6 +151,8 @@
     "tailwind-merge": "^1.14.0",
     "tailwindcss": "^3.3.3",
     "tailwindcss-animate": "^1.0.6",
+    "transliteration": "^2.3.5",
+    "tw-elements": "^2.0.0",
     "unist-util-visit": "^5.0.0",
     "util": "^0.12.5",
     "vaul": "^0.8.0",

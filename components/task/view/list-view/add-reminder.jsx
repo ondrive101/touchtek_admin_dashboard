@@ -5,8 +5,12 @@ dayjs.extend(isSameOrBefore);
 import { Bell, ChevronDown, Trash2 } from "lucide-react";
 import { Loader2, X, CalendarIcon, Clock } from "lucide-react";
 import React, { useTransition, useState, useRef } from "react";
+// Initialization for ES Users
+
+
+
 import { toast } from "react-hot-toast";
-import { Input } from "@/components/ui/input";
+// import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -32,8 +36,9 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
-import { Calendar } from "@/components/ui/calendar";
+// import { Calendar } from "@/components/ui/calendar";
 import { ScrollArea } from "@/components/ui/scroll-area";
+import CustomCalendar from "@/components/calender";
 import { cn } from "@/lib/utils";
 import { useSession } from "next-auth/react";
 import { Icon } from "@iconify/react";
@@ -323,39 +328,23 @@ const Reminder = ({ task, session, refetchSprint }) => {
               {/* Date and Time Selection */}
               <div className="space-y-4">
                 <div>
-                  <Label
-                    htmlFor="reminderDateTime"
-                    className="text-sm font-medium text-gray-700"
-                  >
-                    Reminder Date & Time
-                  </Label>
                   <Controller
                     name="reminderDateTime"
                     control={control}
                     render={({ field }) => (
-                      <input
-                        type="datetime-local"
-                        value={
-                          field.value
-                            ? dayjs(field.value).format("YYYY-MM-DDTHH:mm")
-                            : ""
-                        }
-                        onChange={(e) => {
-                          const value = e.target.value;
-                          if (value) {
-                            field.onChange(new Date(value));
-                          } else {
-                            field.onChange(null);
-                          }
-                        }}
-                        className={cn(
-                          "mt-2 flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50",
-                          !canSetReminder && "opacity-50 cursor-not-allowed"
-                        )}
-                        min={minDateTime}
-                        max={maxDateTime}
+
+                      <div className="w-full">
+                      <CustomCalendar
+                        value={field.value}
+                        onChange={field.onChange}
+                        showTime={true}
+                        showDate={true}
                         disabled={!canSetReminder}
+                        minDate={new Date()} // Use your minDateTime
+                        maxDate={dueDate}
+                        className="w-full"
                       />
+                      </div>
                     )}
                   />
                   {errors.reminderDateTime && (

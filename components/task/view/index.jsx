@@ -113,14 +113,17 @@ const ProjectLayout = ({
               <div className="flex items-center justify-between text-xl font-medium text-default-950 gap-2">
                 {/* Project Title */}
                 <h1 className="truncate capitalize">{project?.title} </h1>
-                <Button
-                  size="icon"
-                  variant="ghost"
-                  className="h-7 w-7"
-                  onClick={() => setOpen(true)}
-                >
-                  <Icon icon="heroicons:trash" className="h-4 w-4" />
-                </Button>
+
+                {project?.title !== "daily task" && (
+                  <Button
+                    size="icon"
+                    variant="ghost"
+                    className="h-7 w-7"
+                    onClick={() => setOpen(true)}
+                  >
+                    <Icon icon="heroicons:trash" className="h-4 w-4" />
+                  </Button>
+                )}
 
                 {/* Selected Employee with Deselect Button */}
                 {selectedEmployee && (

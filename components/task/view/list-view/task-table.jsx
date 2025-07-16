@@ -208,13 +208,13 @@ const TaskTable = ({
             switch (key) {
               case "name":
                 cellValue = (
-                  <div className="flex items-center gap-2">
+                  <div className="flex items-center gap-2" onClick={() => handleTaskClick(task)}>
                     <Checkbox />
                     <div
                       className="flex items-center gap-2 sticky left-0 z-10 bg-white"
                       onClick={() => handleTaskClick(task)}
                     >
-                      <span className="font-medium capitalize">
+                      <span className="font-medium capitalize cursor-pointer">
                         {task.name}
                       </span>
                     </div>
@@ -223,7 +223,7 @@ const TaskTable = ({
                 break;
               case "createdBy":
                 cellValue = (
-                  <div className="flex items-center gap-2">
+                  <div className="flex items-center gap-2 justify-center">
                     <Avatar className="h-8 w-8">
                       <AvatarImage src={avatar1?.src} />
                       <AvatarFallback className="capitalize">
@@ -231,7 +231,7 @@ const TaskTable = ({
                           "U"}
                       </AvatarFallback>
                     </Avatar>
-                    <span className="font-medium capitalize">
+                    <span className="font-medium capitalize cursor-pointer">
                       {/* {task.createdByDepartment?.employeeName} */}
                       {userForward
                         ? userForward?.by?.name
@@ -242,7 +242,7 @@ const TaskTable = ({
                 break;
               case "departmentBy":
                 cellValue = task.createdByDepartment ? (
-                  <span className="capitalize">
+                  <span className="capitalize cursor-pointer">
                     {task.createdByDepartment.departmentName}
                   </span>
                 ) : (
@@ -251,7 +251,7 @@ const TaskTable = ({
                 break;
               case "assignedTo":
                 cellValue = (
-                  <div className="flex items-center gap-2">
+                  <div className="flex items-center gap-2 cursor-pointer justify-center">
                     <Avatar className="h-8 w-8">
                       <AvatarImage src={avatar1?.src} />
                       <AvatarFallback className="capitalize">
@@ -303,7 +303,7 @@ const TaskTable = ({
                       )
                     }
                   >
-                    <div className="flex items-center gap-2">
+                    <div className="flex items-center gap-2 cursor-pointer">
                       {task.dueDate
                         ? dayjs(task.dueDate).format("DD-MM-YYYY hh:mm A")
                         : "----"}
@@ -313,7 +313,7 @@ const TaskTable = ({
                 break;
               case "reminder":
                 cellValue = (
-                  <div className="flex items-center gap-2">
+                  <div className="flex items-center gap-2 cursor-pointer">
                     {userBoardMap?.reminders?.[0]?.dateTime
                       ? dayjs(userBoardMap?.reminders?.[0]?.dateTime).format(
                           "DD-MM-YYYY hh:mm A"
@@ -334,7 +334,7 @@ const TaskTable = ({
                       <Button
                         type="button"
                         // variant="soft"
-                        className="flex items-center gap-1 text-sm font-medium  h-6 whitespace-nowrap"
+                        className="flex items-center gap-1 text-sm font-medium  h-6 whitespace-nowrap cursor-pointer"
                       >
                         {task.priority}
                         <ChevronDown className="w-4 h-4" />
@@ -369,7 +369,7 @@ const TaskTable = ({
                       <Button
                         type="button"
                         // variant="soft"
-                        className="flex items-center gap-1 text-sm font-medium  h-6 whitespace-nowrap"
+                        className="flex items-center gap-1 text-sm font-medium  h-6 whitespace-nowrap cursor-pointer"
                       >
                         {currentBoard.name}
                         <ChevronDown className="w-4 h-4" />
@@ -399,13 +399,13 @@ const TaskTable = ({
                     color="secondary"
                     onClick={() => startEditing(task._id, key, task.type)}
                   >
-                    <span className="capitalize">{"one-time"}</span>
+                    <span className="capitalize cursor-pointer">{"one-time"}</span>
                   </Badge>
                 );
                 break;
               case "forwardTo":
                 cellValue = (
-                  <div className="flex items-center gap-3 ">
+                  <div className="flex items-center gap-3 cursor-pointer justify-center ">
                     <AvatarGroup
                       max={3}
                       total={task.forwardTo.length}
@@ -504,7 +504,7 @@ const TaskTable = ({
                 break;
                 case "followers":
                   cellValue = (
-                    <div className="flex items-center gap-3 ">
+                    <div className="flex items-center gap-3 cursor-pointer">
                       <AvatarGroup
                         max={3}
                         total={task.forwardTo.length}
@@ -532,7 +532,7 @@ const TaskTable = ({
                   break;
               case "files":
                 cellValue = (
-                  <div className="flex items-center gap-3">
+                  <div className="flex items-center gap-3 cursor-pointer justify-center">
                     <Attachments
                       task={task}
                       session={session}
@@ -543,7 +543,7 @@ const TaskTable = ({
                 break;
               case "target":
                 cellValue = (
-                  <div className="flex items-center gap-3">
+                  <div className="flex items-center gap-3 cursor-pointer justify-center">
                     <div className="flex items-center gap-2">
                       {task?.data?.target?.value} {task?.data?.target?.unit}
                     </div>
@@ -558,7 +558,7 @@ const TaskTable = ({
                 break;
               case "achive":
                 cellValue = (
-                  <div className="flex items-center gap-3">
+                  <div className="flex items-center gap-3 cursor-pointer justify-center">
                     <div className="flex items-center gap-2">
                     {task?.data?.target?.targetAchive?.value} {task?.data?.target?.unit}
                     </div>
@@ -573,7 +573,7 @@ const TaskTable = ({
                 break;
               case "due":
                 cellValue = (
-                  <div className="flex items-center gap-3">
+                  <div className="flex items-center gap-3 cursor-pointer justify-center">
                   {typeof task?.data?.target?.value === "number" &&
                   typeof task?.data?.target?.targetAchive?.value === "number"
                     ? task.data.target.value - task.data.target.targetAchive.value
@@ -616,7 +616,7 @@ const TaskTable = ({
                     color="secondary"
                     onClick={() => startEditing(task._id, key, task.type)}
                   >
-                    <span className="capitalize">{task.type}</span>
+                    <span className="capitalize cursor-pointer">{task.type}</span>
                   </Badge>
                 );
                 break;
@@ -645,7 +645,7 @@ const TaskTable = ({
               <TableCell
                 key={column.id}
                 className={cn(
-                  "border border-default-200",
+                  "border border-default-200 text-center cursor-pointer",
                   column.id === "name" &&
                     "sticky left-0 z-10 bg-white min-w-[200px]"
                 )}

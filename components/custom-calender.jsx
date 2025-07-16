@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import styled from "styled-components";
 
 // Styled Components
@@ -71,10 +71,19 @@ const DayCell = styled.div`
   }
 `;
 
-const CustomCalendar = () => {
+const CustomCalendar = ({ value, onChange }) => {
   const today = new Date();
   const [currentDate, setCurrentDate] = useState(new Date());
-  const [selectedDate, setSelectedDate] = useState(null);
+  const [selectedDate, setSelectedDate] = useState(value);
+
+
+
+  useEffect(() => {
+    if (value) {
+      setCurrentDate(value);
+      setSelectedDate(value);
+    }
+  }, [value]);
 
   const getMonthDays = () => {
     const year = currentDate.getFullYear();
@@ -114,8 +123,15 @@ const CustomCalendar = () => {
   };
 
   const handleDateClick = (date) => {
-    setSelectedDate(date);
+    const updatedDate = new Date(date);
+    if (selectedDate) {
+      updatedDate.setHours(selectedDate.getHours());
+      updatedDate.setMinutes(selectedDate.getMinutes());
+    }
+    setSelectedDate(updatedDate);
+    onChange && onChange(updatedDate);
   };
+
 
   const monthYear = currentDate.toLocaleString("default", {
     month: "long",

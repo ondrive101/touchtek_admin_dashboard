@@ -71,7 +71,6 @@ const AddProject = ({
   groupId,
   session,
   groupClicked,
-  taskGroupsRefetch,
 }) => {
   const [isPending, startTransition] = useTransition();
   const [selectedMembers, setSelectedMembers] = useState([]);

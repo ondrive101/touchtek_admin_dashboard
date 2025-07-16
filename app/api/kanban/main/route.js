@@ -1713,6 +1713,21 @@ export async function POST(request) {
           );
         }
 
+        const usersNotInTodo = Object.entries(perUserBoardMap)
+          .filter(([user, data]) => data.boardName !== "To-do")
+          .map(([user]) => user);
+
+        if (usersNotInTodo.length > 0) {
+          return NextResponse.json(
+            {
+              status: "fail",
+              message:
+                `You can't delete this task! someone has moved it to another board ${usersNotInTodo.join(", ")}`,
+            },
+            { status: StatusCodes.BAD_REQUEST }
+          );
+        }
+
         const deleteTask = await Task.findByIdAndDelete(data.task._id);
         if (!deleteTask) {
           return NextResponse.json(
@@ -1968,9 +1983,18 @@ export async function POST(request) {
         const commentToDelete = task.data.comments.find(
           (comment) => comment.id === commentId
         );
+        
 
         if (!commentToDelete) {
           throw new Error("Comment not found");
+        }
+        // if current time and comment time difference exceed 1 minute then no delete allowed
+        const timeDiff = new Date().getTime() - new Date(commentToDelete.timestamp).getTime();
+        if (timeDiff > 60000) {
+          return NextResponse.json(
+            { status: "fail", message: "Comment can't be deleted after 1 minute" },
+            { status: StatusCodes.BAD_REQUEST }
+          );
         }
 
         commentToDelete.status = "deleted";
