@@ -2,20 +2,31 @@
 import React, { useTransition, useState } from "react";
 import { Card, CardFooter } from "@/components/ui/card";
 import ProjectHeader from "./project-header";
+import EditProject from "../edit-project";
 import PageLink from "./page-link";
 import { Icon } from "@iconify/react";
 import { Plus } from "lucide-react";
 import Team from "./team";
 import ListView from "./list-view";
+import { Crown } from "@/components/svg";
 import { toast } from "react-hot-toast";
 import Board from "./board";
 import Overview from "./overview";
+import {
+  Tooltip,
+  TooltipArrow,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
 import { Button } from "@/components/ui/button";
 import DeleteConfirmationDialog from "@/components/delete-confirmation-dialog";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { ArrowBigDownDash, ArrowBigUpDash } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { updateSprint } from "@/action/task/controller";
 import { getDepartmentEmployees } from "@/action/task/controller";
+import avatar from "@/public/images/avatar/avatar-4.jpg";
 import { cn } from "@/lib/utils";
 import { Loader2 } from "lucide-react";
 
@@ -79,8 +90,6 @@ const ProjectLayout = ({
           setTimeout(() => {
             window.location.reload();
           }, 2000);
-
-        
         }
         if (response.status === "fail" || response.status === "error") {
           toast.error(response.message, {
@@ -113,16 +122,38 @@ const ProjectLayout = ({
               <div className="flex items-center justify-between text-xl font-medium text-default-950 gap-2">
                 {/* Project Title */}
                 <h1 className="truncate capitalize">{project?.title} </h1>
+                {project?.createdByDepartment?.employeeId ===
+                  session.user.id && (
+                  <TooltipProvider>
+                    <Tooltip>
+                      <TooltipTrigger>
+                        <Crown className="h-8 w-8" />
+                      </TooltipTrigger>
+                      <TooltipContent color="primary">
+                        <p>{project?.createdByDepartment?.employeeId}</p>
+                        <TooltipArrow className=" fill-primary" />
+                      </TooltipContent>
+                    </Tooltip>
+                  </TooltipProvider>
+                )}
 
                 {project?.title !== "daily task" && (
-                  <Button
-                    size="icon"
-                    variant="ghost"
-                    className="h-7 w-7"
-                    onClick={() => setOpen(true)}
-                  >
-                    <Icon icon="heroicons:trash" className="h-4 w-4" />
-                  </Button>
+                  <div className="flex items-center gap-2 bg-blue-100/30 border border-blue-100 px-3 py-1 rounded-md">
+                    <Button
+                      size="icon"
+                      variant="ghost"
+                      color="destructive"
+                      className="h-7 w-7"
+                      onClick={() => setOpen(true)}
+                    >
+                      <Icon icon="heroicons:trash" className="h-4 w-4" />
+                    </Button>
+                    <EditProject
+                      project={project}
+                      session={session}
+                      refetchSprint={refetchSprint}
+                    />
+                  </div>
                 )}
 
                 {/* Selected Employee with Deselect Button */}

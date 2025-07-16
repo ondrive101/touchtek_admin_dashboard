@@ -56,13 +56,6 @@ import { Icon } from "@iconify/react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import dayjs from "dayjs";
 
 const TaskTable = ({
@@ -208,8 +201,11 @@ const TaskTable = ({
             switch (key) {
               case "name":
                 cellValue = (
-                  <div className="flex items-center gap-2" onClick={() => handleTaskClick(task)}>
-                    <Checkbox />
+                  <div
+                    className="flex items-center gap-2"
+                    onClick={() => handleTaskClick(task)}
+                  >
+                    <Checkbox className="h-5 w-5 hover:bg-primary"/>
                     <div
                       className="flex items-center gap-2 sticky left-0 z-10 bg-white"
                       onClick={() => handleTaskClick(task)}
@@ -251,28 +247,82 @@ const TaskTable = ({
                 break;
               case "assignedTo":
                 cellValue = (
-                  <div className="flex items-center gap-2 cursor-pointer justify-center">
-                    <Avatar className="h-8 w-8">
-                      <AvatarImage src={avatar1?.src} />
-                      <AvatarFallback className="capitalize">
-                        {task.assignedToFull[0]?.name?.charAt(0) || "U"}
-                      </AvatarFallback>
-                    </Avatar>
-
-                    {task?.group?.title === "Personal" ? (
-                      <span className="font-medium capitalize">
-                        {userForward
-                          ? userForward?.to?.name
-                          : task.createdByDepartment?.employeeName}
-                      </span>
-                    ) : (
-                      <span className="font-medium capitalize">
-                        {userForward
-                          ? userForward?.to?.name
-                          : task.assignedToFull[0]?.name}
-                      </span>
-                    )}
-                  </div>
+                  <Popover>
+                    <PopoverTrigger>
+                      <div className="flex items-center gap-2 cursor-pointer justify-center">
+                        <Avatar className="h-8 w-8">
+                          <AvatarImage src={avatar1?.src} />
+                          <AvatarFallback className="capitalize">
+                            {task.assignedToFull[0]?.name?.charAt(0) || "U"}
+                          </AvatarFallback>
+                        </Avatar>
+                        {task?.group?.title === "Personal" ? (
+                          <span className="font-medium capitalize">
+                            {userForward
+                              ? userForward?.to?.name
+                              : task.createdByDepartment?.employeeName}
+                          </span>
+                        ) : (
+                          <span className="font-medium capitalize">
+                            {userForward
+                              ? userForward?.to?.name
+                              : task.assignedToFull[0]?.name}
+                          </span>
+                        )}
+                      </div>
+                    </PopoverTrigger>
+                    <PopoverContent className="p-0">
+                      <div className="flex justify-between items-center bg-default-50  border-b border-default-300 px-3 py-2">
+                        <div className=" text-sm font-medium text-default-900 ">
+                          Forward To
+                        </div>
+                        <PopoverClose>
+                          <Button
+                            type="button"
+                            size="icon"
+                            className="w-6 h-6 bg-default-400 rounded-full"
+                          >
+                            <X className="w-4 h-4" />
+                          </Button>
+                        </PopoverClose>
+                      </div>
+                      <Command>
+                        <div className="p-2">
+                          <CommandInput
+                            placeholder="Search By Name..."
+                            inputWrapper="border border-default-200 rounded-md"
+                            className="h-9"
+                          ></CommandInput>
+                        </div>
+                        <CommandEmpty>No new members.</CommandEmpty>
+                        <CommandGroup>
+                          {departmentEmployees?.map((item, index) => (
+                            <CommandItem
+                              key={`assigned-members-${index}`}
+                              value={item.name}
+                              onSelect={() =>
+                                handleSaveEditTask(task, {
+                                  assignedTo: {
+                                    employeeCode: item.employeeCode,
+                                    name: item.name,
+                                  },
+                                })
+                              }
+                              className="gap-2"
+                            >
+                              <Avatar className="w-8 h-8">
+                                <AvatarImage src={avatar1?.src} />
+                                <AvatarFallback>SN</AvatarFallback>
+                              </Avatar>
+                              <span className="font-base capitalize text-default-900">
+                                {item.name}
+                              </span>
+                            </CommandItem>
+                          ))}
+                        </CommandGroup>
+                      </Command>
+                    </PopoverContent>
+                  </Popover>
                 );
                 break;
               case "dueDate":
@@ -399,7 +449,9 @@ const TaskTable = ({
                     color="secondary"
                     onClick={() => startEditing(task._id, key, task.type)}
                   >
-                    <span className="capitalize cursor-pointer">{"one-time"}</span>
+                    <span className="capitalize cursor-pointer">
+                      {"one-time"}
+                    </span>
                   </Badge>
                 );
                 break;
@@ -502,34 +554,34 @@ const TaskTable = ({
                   </div>
                 );
                 break;
-                case "followers":
-                  cellValue = (
-                    <div className="flex items-center gap-3 cursor-pointer">
-                      <AvatarGroup
-                        max={3}
-                        total={task.forwardTo.length}
-                        countClass="w-8 h-8"
-                      >
-                        {task.tag.map((user, index) => (
-                          <TooltipProvider key={index}>
-                            <Tooltip>
-                              <TooltipTrigger asChild>
-                                <Avatar className="h-8 w-8 ring-1 ring-background ring-offset-[2px]  ring-offset-background">
-                                  <AvatarImage src={avatar1?.src} />
-                                  <AvatarFallback>AB</AvatarFallback>
-                                </Avatar>
-                              </TooltipTrigger>
-                              <TooltipContent color="primary">
-                                {/* <p>{user.name}</p> */}
-                                <TooltipArrow className=" fill-primary" />
-                              </TooltipContent>
-                            </Tooltip>
-                          </TooltipProvider>
-                        ))}
-                      </AvatarGroup>
+              case "followers":
+                cellValue = (
+                  <div className="flex items-center gap-3 cursor-pointer">
+                    <AvatarGroup
+                      max={3}
+                      total={task.forwardTo.length}
+                      countClass="w-8 h-8"
+                    >
+                      {task.tag.map((user, index) => (
+                        <TooltipProvider key={index}>
+                          <Tooltip>
+                            <TooltipTrigger asChild>
+                              <Avatar className="h-8 w-8 ring-1 ring-background ring-offset-[2px]  ring-offset-background">
+                                <AvatarImage src={avatar1?.src} />
+                                <AvatarFallback>AB</AvatarFallback>
+                              </Avatar>
+                            </TooltipTrigger>
+                            <TooltipContent color="primary">
+                              {/* <p>{user.name}</p> */}
+                              <TooltipArrow className=" fill-primary" />
+                            </TooltipContent>
+                          </Tooltip>
+                        </TooltipProvider>
+                      ))}
+                    </AvatarGroup>
                   </div>
-                  );
-                  break;
+                );
+                break;
               case "files":
                 cellValue = (
                   <div className="flex items-center gap-3 cursor-pointer justify-center">
@@ -560,7 +612,8 @@ const TaskTable = ({
                 cellValue = (
                   <div className="flex items-center gap-3 cursor-pointer justify-center">
                     <div className="flex items-center gap-2">
-                    {task?.data?.target?.targetAchive?.value} {task?.data?.target?.unit}
+                      {task?.data?.target?.targetAchive?.value}{" "}
+                      {task?.data?.target?.unit}
                     </div>
                     <SetTarget
                       task={task}
@@ -574,13 +627,15 @@ const TaskTable = ({
               case "due":
                 cellValue = (
                   <div className="flex items-center gap-3 cursor-pointer justify-center">
-                  {typeof task?.data?.target?.value === "number" &&
-                  typeof task?.data?.target?.targetAchive?.value === "number"
-                    ? task.data.target.value - task.data.target.targetAchive.value
-                    : "-"}
-                  {task?.data?.target?.unit ? ` ${task.data.target.unit}` : ""}
-                </div>
-                
+                    {typeof task?.data?.target?.value === "number" &&
+                    typeof task?.data?.target?.targetAchive?.value === "number"
+                      ? task.data.target.value -
+                        task.data.target.targetAchive.value
+                      : "-"}
+                    {task?.data?.target?.unit
+                      ? ` ${task.data.target.unit}`
+                      : ""}
+                  </div>
                 );
                 break;
               case "projectTimeline":
@@ -599,16 +654,48 @@ const TaskTable = ({
                 }
                 break;
               case "completedAt":
-                cellValue = userBoardMap?.completedAt
-                  ? dayjs(userBoardMap?.completedAt).format(
-                      "DD-MM-YYYY hh:mm A"
-                    )
-                  : "";
+                cellValue = (
+                  <div className="flex items-center gap-3 cursor-pointer justify-center">
+                    {userBoardMap?.completedAt
+                      ? dayjs(userBoardMap?.completedAt).format(
+                          "DD-MM-YYYY hh:mm A"
+                        )
+                      : ""}
+                    <Icon
+                      icon="heroicons:check-circle"
+                      className="w-5 h-5 text-green-500"
+                      onClick={() =>
+                        handleSaveEditTask(task, {
+                          boardId: project?.boards?.find(
+                            (board) => board.name === "Completed"
+                          )?.boardId,
+                        })
+                      }
+                    />
+                  </div>
+                );
                 break;
               case "verifiedAt":
-                cellValue = userBoardMap?.verifiedAt
-                  ? dayjs(userBoardMap?.verifiedAt).format("DD-MM-YYYY hh:mm A")
-                  : "";
+                cellValue = (
+                  <div className="flex items-center gap-3 cursor-pointer justify-center">
+                    {userBoardMap?.verifiedAt
+                      ? dayjs(userBoardMap?.verifiedAt).format(
+                          "DD-MM-YYYY hh:mm A"
+                        )
+                      : ""}
+                    <Icon
+                      icon="heroicons:check-circle"
+                      className="w-5 h-5 text-green-500"
+                      onClick={() =>
+                        handleSaveEditTask(task, {
+                          boardId: project?.boards?.find(
+                            (board) => board.name === "Verified"
+                          )?.boardId,
+                        })
+                      }
+                    />
+                  </div>
+                );
                 break;
               case "type":
                 cellValue = (
@@ -616,7 +703,9 @@ const TaskTable = ({
                     color="secondary"
                     onClick={() => startEditing(task._id, key, task.type)}
                   >
-                    <span className="capitalize cursor-pointer">{task.type}</span>
+                    <span className="capitalize cursor-pointer">
+                      {task.type}
+                    </span>
                   </Badge>
                 );
                 break;

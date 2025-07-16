@@ -77,35 +77,46 @@ const NotificationMain = ({
     });
   };
 
-  // filter messages based on active tab each message have user field and its value like creator, assignTo, tagged
-  let filteredMessages = [];
-  if (activeSubTab === "all") {
-    filteredMessages = messages;
-  } else {
-    console.log("activeSubTab", activeSubTab);
-    filteredMessages = messages.filter((msg) => msg.user === activeSubTab);
-  }
+// First filter by activeTab (notifications vs archive)
+let filteredMessages = [];
+if (activeTab === "notifications") {
+  filteredMessages = messages?.filter((msg) => {
+    const userBoardMap = msg.perUserBoardMap?.[session?.user?.id];
+    
+    // For tagged users, they might not have perUserBoardMap entry
+    if (msg.user === "tagged") {
+      // Tagged messages are shown in notifications unless explicitly archived
+      return !userBoardMap || userBoardMap.archive === false || userBoardMap.archive === undefined;
+    }
+    
+    if (userBoardMap) {
+      return userBoardMap.archive === false || userBoardMap.archive === undefined;
+    }
+    return false; // Handle case where userBoardMap doesn't exist for non-tagged users
+  });
+} else if (activeTab === "archive") {
+  filteredMessages = messages?.filter((msg) => {
+    const userBoardMap = msg.perUserBoardMap?.[session?.user?.id];
+    
+    // For tagged users, only show if explicitly archived
+    if (msg.user === "tagged") {
+      return userBoardMap && userBoardMap.archive === true;
+    }
+    
+    if (userBoardMap) {
+      return userBoardMap.archive === true;
+    }
+    return false; // Handle case where userBoardMap doesn't exist
+  });
+} else {
+  // Default case - show all messages
+  filteredMessages = messages;
+}
 
-  if (activeTab === "notifications") {
-    filteredMessages = messages.filter((msg) => {
-      const userBoardMap = msg.perUserBoardMap?.[session?.user?.id];
-
-      if (userBoardMap) {
-        return (
-          userBoardMap.archive === false || userBoardMap.archive === undefined
-        );
-      }
-    });
-  } else if (activeTab === "archive") {
-    filteredMessages = messages.filter((msg) => {
-      const userBoardMap = msg.perUserBoardMap?.[session?.user?.id];
-
-      if (userBoardMap) {
-        return userBoardMap.archive === true;
-      }
-    });
-  }
-
+// Then filter by activeSubTab (all, assignTo, creator, tagged)
+if (activeSubTab !== "all") {
+  filteredMessages = filteredMessages.filter((msg) => msg.user === activeSubTab);
+}
   return (
     <div className="flex-1 flex flex-col border-r border-gray-200 px-6 py-4 space-y-6 text-sm text-[#334155]">
       {/* Top Tabs */}

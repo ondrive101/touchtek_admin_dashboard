@@ -3,6 +3,7 @@ import React, { useTransition, useState } from "react";
 import { ChevronDown, Plus, Search, X, Columns } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import styled from "styled-components";
 import { Icon } from "@iconify/react";
 import { toast } from "react-hot-toast";
 import TaskTable from "./task-table";
@@ -14,6 +15,61 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import AddTask from "./add-task";
 import TaskView from "../view-task";
 import { updateSprint } from "@/action/task/controller";
+// Updated Wrapper with better scrollbar styling
+const Wrapper = styled.div`
+  .custom-scrollbar {
+    overflow-x: auto;
+    
+    &::-webkit-scrollbar {
+      height: 8px;
+      width: 8px;
+    }
+    
+    &::-webkit-scrollbar-track {
+      background: #f3f4f6;
+      border-radius: 4px;
+    }
+    
+    &::-webkit-scrollbar-thumb {
+      background-color: #9ca3af;
+      border-radius: 4px;
+      border: 1px solid #e5e7eb;
+    }
+    
+    &::-webkit-scrollbar-thumb:hover {
+      background-color: #6b7280;
+    }
+    
+    &::-webkit-scrollbar-corner {
+      background: #f3f4f6;
+    }
+  }
+  
+  /* Alternative: Apply directly to specific elements */
+  .table-container {
+    overflow-x: auto;
+    
+    &::-webkit-scrollbar {
+      height: 8px;
+    }
+    
+    &::-webkit-scrollbar-track {
+      background: #f3f4f6;
+      border-radius: 4px;
+    }
+    
+    &::-webkit-scrollbar-thumb {
+      background-color: #9ca3af;
+      border-radius: 4px;
+      border: 1px solid #e5e7eb;
+    }
+    
+    &::-webkit-scrollbar-thumb:hover {
+      background-color: #6b7280;
+    }
+  }
+`;
+
 import {
   flexRender,
   getCoreRowModel,
@@ -624,7 +680,7 @@ const TaskList = ({
   });
 
   return (
-    <>
+    <Wrapper>
       {/* Top Controls */}
       <div className="flex flex-wrap items-center gap-2 mb-3 pl-4 ">
         {/* Add Button */}
@@ -744,8 +800,9 @@ const TaskList = ({
       </div>
 
       {/* Main Table with Header */}
-      <Card className="overflow-x-auto ">
-        <CardContent >
+      <Card className=" custom-scrollbar ">
+        <CardContent className="p-0" >
+        <div className="table-container">
         <Table className="mb-4">
           <TableHeader>
             {table.getHeaderGroups().map((headerGroup, index) => (
@@ -823,9 +880,10 @@ const TaskList = ({
             ))}
           </TableBody>
         </Table>
+        </div>
         </CardContent>
       </Card>
-    </>
+      </Wrapper>
   );
 };
 

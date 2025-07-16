@@ -1045,6 +1045,8 @@ export async function POST(request) {
         const isMember = project.members?.some(
           (member) => member?.employeeCode === userId
         );
+
+        
         return isCreator || isMember;
       });
 
@@ -1579,19 +1581,7 @@ export async function POST(request) {
         status: board.name,
         data: {
           base: "",
-          timeline: [
-            {
-              action: "created",
-              time: new Date().toISOString(),
-              by: {
-                name: sessionValidation.user.name,
-                employeeCode: sessionValidation.user.employeeCode,
-                connectionID: sessionValidation.user.connectionID,
-                departmentId: sessionValidation.user.department.code,
-                departmentName: sessionValidation.user.department.name,
-              },
-            },
-          ],
+
           comments: [],
           activity: [],
         },
@@ -1713,16 +1703,19 @@ export async function POST(request) {
           );
         }
 
-        const usersNotInTodo = Object.entries(perUserBoardMap)
+        const usersNotInTodo = Object.entries(task.perUserBoardMap)
           .filter(([user, data]) => data.boardName !== "To-do")
           .map(([user]) => user);
+
+        console.log("userNotinTodo", usersNotInTodo);
 
         if (usersNotInTodo.length > 0) {
           return NextResponse.json(
             {
               status: "fail",
-              message:
-                `You can't delete this task! someone has moved it to another board ${usersNotInTodo.join(", ")}`,
+              message: `You can't delete this task! someone has moved it to another board ${usersNotInTodo.join(
+                ", "
+              )}`,
             },
             { status: StatusCodes.BAD_REQUEST }
           );
@@ -1741,20 +1734,6 @@ export async function POST(request) {
         // Update task status
         task.dueDate = data.data.dueDate;
 
-        // Build accepted timeline entry
-        const acceptedEntry = {
-          action: "accepted",
-          time: new Date().toISOString(),
-          by: {
-            name: sessionValidation.user.name,
-            employeeCode: sessionValidation.user.employeeCode,
-            connectionID: sessionValidation.user.connectionID,
-            departmentId: sessionValidation.user.department.code,
-            departmentName: sessionValidation.user.department.name,
-          },
-        };
-
-        task.data.timeline.push(acceptedEntry);
         task.markModified("data");
 
         await task.save();
@@ -1983,16 +1962,19 @@ export async function POST(request) {
         const commentToDelete = task.data.comments.find(
           (comment) => comment.id === commentId
         );
-        
 
         if (!commentToDelete) {
           throw new Error("Comment not found");
         }
         // if current time and comment time difference exceed 1 minute then no delete allowed
-        const timeDiff = new Date().getTime() - new Date(commentToDelete.timestamp).getTime();
+        const timeDiff =
+          new Date().getTime() - new Date(commentToDelete.timestamp).getTime();
         if (timeDiff > 60000) {
           return NextResponse.json(
-            { status: "fail", message: "Comment can't be deleted after 1 minute" },
+            {
+              status: "fail",
+              message: "Comment can't be deleted after 1 minute",
+            },
             { status: StatusCodes.BAD_REQUEST }
           );
         }
@@ -2377,10 +2359,133 @@ export async function POST(request) {
           }
           task.markModified("perUserBoardMap");
         }
+
+        if (data.data.assignedTo !== undefined) {
+     
+          const isCreator =
+            sessionValidation.user.employeeCode ===
+            task.createdByDepartment.employeeId;
+          if (!isCreator) {
+            return NextResponse.json(
+              {
+                status: "fail",
+                message:
+                  "Only creator can edit assignee.",
+              },
+              { status: StatusCodes.BAD_REQUEST }
+            );
+          }
+
+
+          const isAlreadyForward = task.forwardTo.find(
+            (forwardTo) =>
+              forwardTo.by.employeeCode === sessionValidation.user.employeeCode
+          );
+          if (isAlreadyForward) {
+            return NextResponse.json(
+              {
+                status: "fail",
+                message: "You Cannot Change Assignee once task is forwarded to other employee",
+              },
+              { status: StatusCodes.BAD_REQUEST }
+            );
+          }
+
+
+          if (
+            data.data.assignedTo.employeeCode ===
+            task.createdByDepartment.employeeId
+          ) {
+            return NextResponse.json(
+              { status: "fail", message: "Cannot change assignee to creator" },
+              { status: StatusCodes.BAD_REQUEST }
+            );
+          }
+
+
+          const oldEmployeeCode = task.assignedTo[0]; // or wherever the old code comes from
+          const newEmployeeCode = data.data.assignedTo.employeeCode;
+          
+          // If there's an existing entry for the old employee
+          if (task.perUserBoardMap[oldEmployeeCode]) {
+            // Clone the existing data
+            const oldData = { ...task.perUserBoardMap[oldEmployeeCode] };
+          
+            // Update with new values
+            task.perUserBoardMap[newEmployeeCode] = {
+              ...oldData,
+              reminders:[]
+            };
+          
+            // Optional: remove the old key if not needed
+            delete task.perUserBoardMap[oldEmployeeCode];
+          }
+
+
+
+          task.assignedTo = [data.data.assignedTo.employeeCode];
+
+        
+          task.markModified("assignedTo");
+          task.markModified("perUserBoardMap");
+        }
         if (data.data.name !== undefined) {
         }
         if (data.data.delete !== undefined) {
-          await Task.findByIdAndDelete(data.task._id);
+          const isForward = task.forwardTo.find(
+            (forwardTo) =>
+              forwardTo.by.employeeCode === sessionValidation.user.employeeCode
+          );
+          if (isForward) {
+            return NextResponse.json(
+              {
+                status: "fail",
+                message: "You can't delete this task! It is forwarded by you",
+              },
+              { status: StatusCodes.BAD_REQUEST }
+            );
+          }
+          // once verified or completed it not deleted and only creator can delete task
+          const isCreator =
+            sessionValidation.user.employeeCode ===
+            task.createdByDepartment.employeeId;
+
+          if (!isCreator) {
+            return NextResponse.json(
+              {
+                status: "fail",
+                message:
+                  "You can't delete this task! It is not originated by you",
+              },
+              { status: StatusCodes.BAD_REQUEST }
+            );
+          }
+
+          const usersNotInTodo = Object.entries(task.perUserBoardMap)
+            .filter(([user, data]) => data.boardName !== "To-do")
+            .map(([user]) => user);
+
+          console.log("userNotinTodo", usersNotInTodo);
+
+          if (usersNotInTodo.length > 0) {
+            return NextResponse.json(
+              {
+                status: "fail",
+                message: `You can't delete this task! someone has moved it to another board ${usersNotInTodo.join(
+                  ", "
+                )}`,
+              },
+              { status: StatusCodes.BAD_REQUEST }
+            );
+          }
+
+          const deleteTask = await Task.findByIdAndDelete(data.task._id);
+          if (!deleteTask) {
+            return NextResponse.json(
+              { status: "fail", message: "Task not found" },
+              { status: StatusCodes.BAD_REQUEST }
+            );
+          }
           return NextResponse.json({
             status: "success",
             message: "return successfully",
@@ -2842,10 +2947,7 @@ export async function POST(request) {
       task.status = overBoard.name;
       task.markModified("perUserBoardMap");
       await task.save();
-      // const updateTask = await Task.findByIdAndUpdate(task._id, {
-      //   boardId: overBoardId,
-      //   status: overBoard.name,
-      // });
+
 
       return NextResponse.json({
         status: "success",
@@ -3056,27 +3158,54 @@ export async function POST(request) {
       }
 
       if (data.type === "updateColumn") {
-        
         const payload = {
           user: sessionValidation.user.employeeCode,
           visibleColumns: data.data.visibleColumns,
-        }
+        };
 
-        console.log("project", payload)
+        console.log("project", payload);
         const existingEntryIndex = project.data.userColumns?.findIndex(
           (uc) => uc.user === sessionValidation.user.employeeCode
         );
-    
+
         if (existingEntryIndex >= 0) {
           // Update existing
-          project.data.userColumns[existingEntryIndex].visibleColumns = data.data.visibleColumns;
+          project.data.userColumns[existingEntryIndex].visibleColumns =
+            data.data.visibleColumns;
         } else {
           // Create new
           project.data.userColumns = project.data.userColumns || [];
           project.data.userColumns.push(payload);
         }
-        project.markModified("data.userColumns")
-        await project.save()
+        project.markModified("data.userColumns");
+        await project.save();
+      }
+
+      if (data.type === "edit-sprint") {
+        // only creator can update sprint
+        const isCreator =
+          sessionValidation.user.employeeCode ===
+          project.createdByDepartment.employeeId;
+        if (!isCreator) {
+          return NextResponse.json(
+            {
+              status: "fail",
+              message:
+                "You can't update this sprint! It is not originated by you",
+            },
+            { status: StatusCodes.BAD_REQUEST }
+          );
+        }
+        if (data.data.name !== undefined) project.title = data.data.name;
+        if (data.data.startDate !== undefined)
+          project.startDate = data.data.startDate;
+        if (data.data.endDate !== undefined)
+          project.endDate = data.data.endDate;
+        if (data.data.defaultView !== undefined)
+          project.data.defaultView = data.data.defaultView;
+
+        project.markModified("data");
+        await project.save();
       }
 
       return NextResponse.json({

@@ -138,7 +138,7 @@ export const NotificationTaskMessage = ({ message, handleTaskClick,session,handl
         {message?.name}
       </h3>
      
-      <div className="mt-4 space-y-4">
+      <div className="mt-4 space-y-4" onClick={() => handleTaskClick(message)}>
         {timelineItems.map((item, index) =>
           item.isDateDivider ? (
             <div

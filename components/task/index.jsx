@@ -5,6 +5,7 @@ import { Nav } from "./sidebar";
 import { cn } from "@/lib/utils";
 import { Loader2,Plus } from "lucide-react";
 import AddProject from "./add-project";
+import EditProject from "./edit-project";
 import { Button } from "@/components/ui/button";
 import Loader from "@/components/loading";
 
