@@ -1030,6 +1030,22 @@ export async function POST(request) {
 
       const groups = await TaskGroup.find({}).sort({ order: 1 });
 
+       
+      let tasks = await Task.find({}).lean();
+      tasks = tasks.filter((task) => {
+        const assignToUser = task.assignedTo.some(
+          (emp) => emp === userId
+        );
+
+      
+
+        const forwardToUser = task.forwardTo.some(
+          (emp) => emp.to.employeeCode === userId
+        );
+
+        return (assignToUser || forwardToUser) && task.perUserBoardMap?.[userId].completedAt === null;
+      });
+
       const projects = await TaskProject.find()
         .select("title folderId createdAt code createdByDepartment members")
         .sort({ createdAt: -1 });
@@ -1062,12 +1078,16 @@ export async function POST(request) {
               p.createdByDepartment?.employeeId === userId
                 ? "creator"
                 : "member";
+            p.tasks = tasks.filter((task) => {
+              return task.projectId?.toString() === project._id.toString();
+            });
             return p;
           });
 
         return {
           ...group.toObject(),
           projects: groupProjects,
+          taskCount: groupProjects.reduce((acc, project) => acc + project.tasks.length, 0),
         };
       });
 
@@ -1259,8 +1279,17 @@ export async function POST(request) {
             .filter((emp) => emp.status === "active")
             .map((emp) => ({
               employeeCode: emp.employeeCode,
+              name: emp.name,
             }))
         );
+
+        const members = reqBody.data.members.map((member) => ({
+          employeeCode: member.employeeCode,
+          name: employees.find(
+            (emp) => emp.employeeCode === member.employeeCode
+          ).name,
+          role: 'editor'
+        }));
 
         const payload = {
           title: reqBody.data.name,
@@ -1314,7 +1343,7 @@ export async function POST(request) {
             employeeId: sessionValidation.user.employeeCode,
             connectionID: sessionValidation.user.connectionID,
           },
-          members: reqBody.data.members,
+          members: members,
           data: {
             base: "",
             customColums: {
@@ -1398,6 +1427,11 @@ export async function POST(request) {
           departmentName: employee?.departmentName || "",
         };
       });
+      // add name in project creator
+      project.createdByDepartment.name = allDepartmentEmployees.find(
+        (emp) =>
+          emp.employeeCode === project.createdByDepartment.employeeId
+      )?.name;
       project.group = { title: group.title, _id: group._id };
 
       //get task related to only related to user either assigned to user or created by user
@@ -1459,6 +1493,13 @@ export async function POST(request) {
           });
           return { name: employee?.name, employeeCode: empCode } || "N/A";
         });
+          // update assignedTo with employee name
+          task.tagFull = task.tag.map((empCode) => {
+            const employee = allDepartmentEmployees.find((emp) => {
+              return emp.employeeCode === empCode;
+            });
+            return { name: employee?.name, employeeCode: empCode } || "N/A";
+          });
         task.group = { title: group.title, _id: group._id };
 
         // add comment details in activity content because currently activity content only have commentId
@@ -2029,6 +2070,24 @@ export async function POST(request) {
 
       // -------------------------------------
       if (data.type === "editTask") {
+
+        const isTagged = task.tag.find(
+          (code) => code === sessionValidation.user.employeeCode
+        );
+
+        if (isTagged) {
+          return NextResponse.json(
+            {
+              status: "fail",
+              message: "Followers can't edit task they only able to comment",
+            },
+            { status: StatusCodes.UNAUTHORIZED }
+          );
+        }
+
+
+
+
         //update task
         if (data.data.name !== undefined) task.name = data.data.name;
         if (data.data.description !== undefined)
@@ -2579,6 +2638,7 @@ export async function POST(request) {
             });
 
             task.forwardTo = [];
+            task.tag = [];
           } else {
             task.frequency = data.data.frequency;
           }
@@ -2644,6 +2704,160 @@ export async function POST(request) {
           });
         }
 
+        if (data.data.tag !== undefined) {
+       
+          // step1: check if task is recurring then do not allow to add follower
+          if (task.frequency !== "one-time") {
+            return NextResponse.json(
+              {
+                status: "fail",
+                message: "You Cannot add follower to recurring task",
+              },
+              { status: StatusCodes.UNAUTHORIZED }
+            );
+          }
+
+
+          // step2: check if employee is already tagged then do not allow to add follower
+          const isAlreadyTagged = task.tag.find(
+            (code) => code === data.data.tag.employeeCode
+          );
+
+          if (isAlreadyTagged) {
+            return NextResponse.json(
+              {
+                status: "fail",
+                message: "Employee already tagged to this task",
+              },
+              { status: StatusCodes.BAD_REQUEST }
+            );
+          }
+
+          // step3: check if employee is already in forward list then do not allow to add follower
+          const isInForwardList = task.forwardTo.find(
+            (forwardTo) =>
+              forwardTo.to.employeeCode === data.data.tag.employeeCode
+          );
+
+          // step4: check if employee is creator or assignee then do not allow to add follower
+          const isCreator = data.data.tag.employeeCode === task.createdByDepartment.employeeId;
+          const isAssignee = task.assignedTo.some(
+            (emp) => emp === data.data.tag.employeeCode
+          );
+
+          if (isInForwardList || isCreator || isAssignee) {
+            return NextResponse.json(
+              { status: "fail", message: "Employee already have access to this task" },
+              { status: StatusCodes.BAD_REQUEST }
+            );
+          }
+
+          task.tag.push(data.data.tag.employeeCode);
+          task.markModified("tag");
+        }
+        if (data.data.deleteFollower !== undefined) {
+
+          console.log('delete follower')
+    
+      
+
+          // find memeber and update tag array
+          const member = task.tag.find(
+            (employeeCode) =>
+              employeeCode=== data.data.member.employeeCode
+          );
+          if (member) {
+            task.tag = task.tag.filter(
+              (employeeCode) => employeeCode !== data.data.member.employeeCode
+            );
+          }
+
+          task.markModified("tag");
+        }
+        //add members in project not in task  this properties related to project not task ------------------------------------------------
+        if (data.data.members !== undefined) {
+       
+
+          // find if that employee already in forwardTo Array
+          const isForwardToExist = project.members.find(
+            (member) =>
+              member.employeeCode === data.data.members.employeeCode
+          );
+          if (isForwardToExist) {
+            return NextResponse.json(
+              { status: "fail", message: "Employee already a member" },
+              { status: StatusCodes.BAD_REQUEST }
+            );
+          }
+      
+
+          if (
+            data.data.members.employeeCode ===
+            task.createdByDepartment.employeeId
+          ) {
+            return NextResponse.json(
+              { status: "fail", message: "Employee already a member" },
+              { status: StatusCodes.BAD_REQUEST }
+            );
+          }
+
+          project.members.push(data.data.members);
+          project.markModified("members");
+        }
+        if (data.data.role !== undefined) {
+    
+      
+          if (
+            sessionValidation.user.employeeCode !==
+            task.createdByDepartment.employeeId
+          ) {
+            return NextResponse.json(
+              { status: "fail", message: "Only creator can update role" },
+              { status: StatusCodes.BAD_REQUEST }
+            );
+          }
+
+          // find memeber and update role
+          const member = project.members.find(
+            (member) =>
+              member.employeeCode === data.data.member.employeeCode
+          );
+          if (member) {
+            member.role = data.data.role;
+          }
+
+          project.markModified("members");
+        }
+        if (data.data.deleteMember !== undefined) {
+        
+    
+      
+          if (
+            sessionValidation.user.employeeCode !==
+            task.createdByDepartment.employeeId
+          ) {
+            return NextResponse.json(
+              { status: "fail", message: "Only creator can remove member" },
+              { status: StatusCodes.BAD_REQUEST }
+            );
+          }
+
+          // find memeber and update role
+          const member = project.members.find(
+            (member) =>
+              member.employeeCode === data.data.member.employeeCode
+          );
+          if (member) {
+            project.members = project.members.filter(
+              (member) => member.employeeCode !== data.data.member.employeeCode
+            );
+          }
+
+          project.markModified("members");
+        }
+        // this properties related to project not task ------------------------------------------------
+
+
         // Add to activity log
         const activityEntry = {
           action: "edit-task",
@@ -2672,8 +2886,10 @@ export async function POST(request) {
 
         task.data.activity.push(activityEntry);
         task.markModified("data");
+       
 
         await task.save();
+        await project.save();
       }
       if (data.type === "remove-attachment") {
         console.log("calling remove attachment", data);

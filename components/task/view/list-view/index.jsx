@@ -437,7 +437,7 @@ const TaskList = ({
     {
       accessorKey: "forwardTo",
       header: () => (
-        <div className="flex items-center gap-2 min-w-[100px] justify-center">
+        <div className="flex items-center gap-2 min-w-[140px] justify-center">
           <Icon
             icon="heroicons:arrow-path"
             className="w-4 h-4 text-muted-foreground"
@@ -451,12 +451,26 @@ const TaskList = ({
     {
       accessorKey: "followers",
       header: () => (
-        <div className="flex items-center gap-2 min-w-[100px] justify-center">
+        <div className="flex items-center gap-2 min-w-[140px] justify-center">
           <Icon
             icon="heroicons:arrow-path"
             className="w-4 h-4 text-muted-foreground"
           />
           Followers
+        </div>
+      ),
+      cell: (info) => info.getValue(),
+      enableHiding: true,
+    },
+    {
+      accessorKey: "members",
+      header: () => (
+        <div className="flex items-center gap-2 min-w-[140px] justify-center">
+          <Icon
+            icon="heroicons:arrow-path"
+            className="w-4 h-4 text-muted-foreground"
+          />
+          Members
         </div>
       ),
       cell: (info) => info.getValue(),

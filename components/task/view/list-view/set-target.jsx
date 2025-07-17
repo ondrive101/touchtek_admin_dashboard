@@ -164,7 +164,8 @@ const TargetSetting = ({ task, session, refetchSprint, type }) => {
 
   const formatTargetValue = (value, unit) => {
     if (!value) return "";
-    const formattedValue = typeof value === 'number' ? value.toLocaleString() : value;
+    const formattedValue =
+      typeof value === "number" ? value.toLocaleString() : value;
     return `${formattedValue} ${unit}`;
   };
 
@@ -183,9 +184,10 @@ const TargetSetting = ({ task, session, refetchSprint, type }) => {
     <>
       <div className="relative">
         <Button
+          type="button"
           size="icon"
-          variant="ghost"
-          className="h-7 w-7"
+          // className="h-8 w-8 bg-default-100 rounded-full hover:bg-default-200"
+          className="h-8 w-8 rounded-full"
           onClick={() => setOpen(true)}
         >
           <Target className="h-4 w-4" />
@@ -211,10 +213,14 @@ const TargetSetting = ({ task, session, refetchSprint, type }) => {
                     </div>
                     <div>
                       <DialogTitle className="text-xl font-semibold text-gray-800">
-                        {type === "target" ? "Set Task Target" : "Set Task Achievement"}
+                        {type === "target"
+                          ? "Set Task Target"
+                          : "Set Task Achievement"}
                       </DialogTitle>
                       <p className="text-sm text-gray-500 mt-1">
-                        {type === "target" ? "Set a measurable target for this task" : "Set a measurable achievement for this task"}
+                        {type === "target"
+                          ? "Set a measurable target for this task"
+                          : "Set a measurable achievement for this task"}
                       </p>
                     </div>
                   </div>
@@ -264,7 +270,8 @@ const TargetSetting = ({ task, session, refetchSprint, type }) => {
                             min="0"
                             step="0.01"
                             className={cn(
-                              errors.targetValue && "border-red-300 focus:border-red-500"
+                              errors.targetValue &&
+                                "border-red-300 focus:border-red-500"
                             )}
                           />
                         )}
@@ -276,32 +283,33 @@ const TargetSetting = ({ task, session, refetchSprint, type }) => {
                       )}
                     </div>
 
-
                     {type === "target" && (
-   <div className="w-24">
-   <Controller
-     name="targetUnit"
-     control={control}
-     render={({ field }) => (
-       <Select value={field.value} onValueChange={field.onChange}>
-         <SelectTrigger>
-           <SelectValue placeholder="Unit" />
-         </SelectTrigger>
-         <SelectContent className="z-[1000]">
-           <SelectItem value="QTY">QTY</SelectItem>
-           <SelectItem value="AMT">AMT</SelectItem>
-         </SelectContent>
-       </Select>
-     )}
-   />
-   {errors.targetUnit && (
-     <p className="text-red-500 text-sm mt-1">
-       {errors.targetUnit.message}
-     </p>
-   )}
- </div>
+                      <div className="w-24">
+                        <Controller
+                          name="targetUnit"
+                          control={control}
+                          render={({ field }) => (
+                            <Select
+                              value={field.value}
+                              onValueChange={field.onChange}
+                            >
+                              <SelectTrigger>
+                                <SelectValue placeholder="Unit" />
+                              </SelectTrigger>
+                              <SelectContent className="z-[1000]">
+                                <SelectItem value="QTY">QTY</SelectItem>
+                                <SelectItem value="AMT">AMT</SelectItem>
+                              </SelectContent>
+                            </Select>
+                          )}
+                        />
+                        {errors.targetUnit && (
+                          <p className="text-red-500 text-sm mt-1">
+                            {errors.targetUnit.message}
+                          </p>
+                        )}
+                      </div>
                     )}
-                 
                   </div>
                   {watchedValue && watchedUnit && (
                     <p className="text-sm text-gray-600 mt-2">
@@ -338,13 +346,17 @@ const TargetSetting = ({ task, session, refetchSprint, type }) => {
                     </p>
                     <p>
                       <span className="font-medium">Unit:</span>{" "}
-                      {getUnitLabel(task?.target?.unit || userBoardMapEntry?.target?.unit)}
+                      {getUnitLabel(
+                        task?.target?.unit || userBoardMapEntry?.target?.unit
+                      )}
                     </p>
-                    {(task?.target?.createdBy || userBoardMapEntry?.target?.createdBy) && (
+                    {(task?.target?.createdBy ||
+                      userBoardMapEntry?.target?.createdBy) && (
                       <p>
                         <span className="font-medium">Created By:</span>{" "}
-                        {task?.target?.createdBy?.name || userBoardMapEntry?.target?.createdBy?.name}
-                        {task?.target?.createdBy?.employeeCode && 
+                        {task?.target?.createdBy?.name ||
+                          userBoardMapEntry?.target?.createdBy?.name}
+                        {task?.target?.createdBy?.employeeCode &&
                           ` (${task?.target?.createdBy?.employeeCode})`}
                       </p>
                     )}

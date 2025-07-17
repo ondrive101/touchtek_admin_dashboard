@@ -5,6 +5,9 @@ import { useMediaQuery } from "@/hooks/use-media-query";
 import MobileFooter from "./mobile-footer";
 import FooterLayout from "./footer-layout";
 import { useMounted } from "@/hooks/use-mounted";
+// import { FaFacebookF, FaTwitter, FaLinkedinIn } from "react-icons/fa";
+import { Button } from "@/components/ui/button";
+import { Icon } from "@iconify/react";
 
 const Footer = ({ handleOpenSearch }) => {
   const { collapsed, sidebarType } = useSidebar();
@@ -81,10 +84,44 @@ export default Footer;
 
 const FooterContent = () => {
   return (
-    <div className="block md:flex md:justify-around text-muted-foreground">
-      <p className="sm:mb-0 text-xs md:text-sm">
+    <div className="flex flex-col md:flex-row items-center justify-between gap-4 text-muted-foreground text-center text-xs md:text-sm">
+      
+      {/* Left: Social Media Icons */}
+      <div className=" flex space-x-3 justify-center ">
+        <Button
+          size="icon"
+          color="secondary"
+          className=" rounded-full  hover:opacity-10 "
+          variant="outline"
+        >
+          <Icon icon="flat-color-icons:google" className="size-6 " />
+        </Button>
+        <Button
+          size="icon"
+          className=" rounded-full bg-[#1877F2]  text-primary-foreground hover:bg-[#1877F2]/90"
+          variant="outline"
+        >
+          <Icon icon="ic:round-facebook" className="size-6   " />
+        </Button>
+        <Button color="dark" size="icon" className=" rounded-full">
+          <Icon icon="ic:baseline-apple" className="size-6  " />
+        </Button>
+        <Button
+          size="icon"
+          className=" rounded-full bg-[#1DA1F2]  text-primary-foreground hover:bg-[#1DA1F2]/90"
+          variant="outline"
+        >
+          <Icon icon="mdi:twitter" className="size-6   " />
+        </Button>
+      </div>
+
+      {/* Center: Copyright */}
+      <p>
         COPYRIGHT © Touchtek {new Date().getFullYear()} All rights Reserved
       </p>
+
+      {/* Right: Version Number */}
+      <div className="font-medium">v1.0.0</div>
     </div>
   );
 };

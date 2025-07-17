@@ -332,11 +332,20 @@ const Attachments = ({ task, session, refetchSprint }) => {
   return (
     <>
       <div className="relative">
-        <Icon
+        {/* <Icon
           icon="heroicons:paper-clip"
           className="size-5 text-gray-500 cursor-pointer hover:text-gray-700 transition-colors"
           onClick={() => setOpen(true)}
-        />
+        /> */}
+          <Button
+                  type="button"
+                  size="icon"
+                  // className="h-8 w-8 bg-default-100 rounded-full hover:bg-default-200"
+                   className="h-8 w-8 rounded-full"
+                  onClick={() => setOpen(true)}
+                >
+                  <Icon icon="heroicons:paper-clip" className="w-5 h-5 text-white" />
+                </Button>
         {files.length > 0 && (
           <div className="absolute -top-2 -right-2 bg-primary text-white text-xs rounded-full w-5 h-5 flex items-center justify-center">
             {files.length}

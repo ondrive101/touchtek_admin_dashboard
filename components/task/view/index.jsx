@@ -121,21 +121,27 @@ const ProjectLayout = ({
             <div className="flex flex-wrap justify-between gap-4">
               <div className="flex items-center justify-between text-xl font-medium text-default-950 gap-2">
                 {/* Project Title */}
-                <h1 className="truncate capitalize">{project?.title} </h1>
-                {project?.createdByDepartment?.employeeId ===
-                  session.user.id && (
+                {project?.title !== "daily task" && (
                   <TooltipProvider>
                     <Tooltip>
                       <TooltipTrigger>
-                        <Crown className="h-8 w-8" />
+                        {/* <Crown className="h-8 w-8" /> */}
+                        <Avatar className="h-8 w-8">
+                          <AvatarImage src={avatar?.src} />
+                          <AvatarFallback className="capitalize">
+                            {project?.createdByDepartment?.name?.charAt(0) ||
+                              "U"}
+                          </AvatarFallback>
+                        </Avatar>
                       </TooltipTrigger>
                       <TooltipContent color="primary">
-                        <p>{project?.createdByDepartment?.employeeId}</p>
+                        <p>{project?.createdByDepartment?.name}</p>
                         <TooltipArrow className=" fill-primary" />
                       </TooltipContent>
                     </Tooltip>
                   </TooltipProvider>
                 )}
+                <h1 className="truncate capitalize">{project?.title} </h1>
 
                 {project?.title !== "daily task" && (
                   <div className="flex items-center gap-2 bg-blue-100/30 border border-blue-100 px-3 py-1 rounded-md">
@@ -144,7 +150,8 @@ const ProjectLayout = ({
                       variant="ghost"
                       color="destructive"
                       className="h-7 w-7"
-                      onClick={() => setOpen(true)}
+                      // onClick={() => setOpen(true)}
+                      onClick={() => toast.error("This feature is disabled")}
                     >
                       <Icon icon="heroicons:trash" className="h-4 w-4" />
                     </Button>

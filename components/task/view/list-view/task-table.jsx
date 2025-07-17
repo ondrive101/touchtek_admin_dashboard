@@ -10,6 +10,8 @@ import Attachments from "./attachments";
 import AddReminder from "./add-reminder";
 import SetTarget from "./set-target";
 import Forward from "./forward";
+import Members from "./members";
+import Followers from "./followers";
 import {
   Avatar,
   AvatarFallback,
@@ -72,6 +74,7 @@ const TaskTable = ({
   const [editValue, setEditValue] = useState(""); // Store the current input value
   const [isPending, startTransition] = useTransition();
   const [loading, setLoading] = React.useState(false);
+  console.log('tasksss', tasks)
 
   const startEditing = (taskId, columnKey, initialValue) => {
     setEditingCell({ taskId, columnKey });
@@ -342,6 +345,7 @@ const TaskTable = ({
                     className="w-full"
                   />
                 ) : (
+                  <div className="flex items-center gap-2 cursor-pointer justify-center">
                   <span
                     onClick={() =>
                       startEditing(
@@ -359,11 +363,12 @@ const TaskTable = ({
                         : "----"}
                     </div>
                   </span>
+                  </div>
                 );
                 break;
               case "reminder":
                 cellValue = (
-                  <div className="flex items-center gap-2 cursor-pointer">
+                  <div className="flex items-center gap-2 cursor-pointer justify-center">
                     {userBoardMap?.reminders?.[0]?.dateTime
                       ? dayjs(userBoardMap?.reminders?.[0]?.dateTime).format(
                           "DD-MM-YYYY hh:mm A"
@@ -408,15 +413,15 @@ const TaskTable = ({
                 break;
               case "status":
                 const userBoardId =
-                  task.perUserBoardMap?.[session.user.id]?.boardId ||
+                  task.perUserBoardMap?.[session?.user.id]?.boardId ||
                   task.boardId;
                 const currentBoard = project?.boards?.find(
                   (b) => b.boardId === userBoardId
                 );
-                const taskType = task.frequency;
-                const history = task.frequencyHistory[taskType].history;
+                const taskType = task?.frequency;
+                const history = task?.frequencyHistory?.[taskType]?.history;
                 const todoBoard = project?.boards?.find((b) => b.name === 'To-do');
-                const todayHistory = history.find((h) => dayjs(h.date).isSame(dayjs(), 'day'));
+                const todayHistory = history?.find((h) => dayjs(h.date).isSame(dayjs(), 'day'));
                 cellValue = (
                   <DropdownMenu>
                     <DropdownMenuTrigger asChild>
@@ -583,10 +588,10 @@ const TaskTable = ({
                   <div className="flex items-center gap-3 cursor-pointer">
                     <AvatarGroup
                       max={3}
-                      total={task.forwardTo.length}
+                      total={task.tagFull.length}
                       countClass="w-8 h-8"
                     >
-                      {task.tag.map((user, index) => (
+                      {task.tagFull.map((user, index) => (
                         <TooltipProvider key={index}>
                           <Tooltip>
                             <TooltipTrigger asChild>
@@ -596,13 +601,179 @@ const TaskTable = ({
                               </Avatar>
                             </TooltipTrigger>
                             <TooltipContent color="primary">
-                              {/* <p>{user.name}</p> */}
+                              <p>{user.name}</p>
                               <TooltipArrow className=" fill-primary" />
                             </TooltipContent>
                           </Tooltip>
                         </TooltipProvider>
                       ))}
                     </AvatarGroup>
+                    <Popover>
+                      <PopoverTrigger>
+                        <Button
+                          type="button"
+                          size="icon"
+                          className="h-8 w-8 rounded-full"
+                        >
+                          <Icon
+                            icon="heroicons:user-plus"
+                            className="w-5 h-5 text-white"
+                          />
+                        </Button>
+                      </PopoverTrigger>
+                      <PopoverContent className="p-0">
+                        <div className="flex justify-between items-center bg-default-50  border-b border-default-300 px-3 py-2">
+                          <div className=" text-sm font-medium text-default-900 ">
+                            Add Followers
+                          </div>
+                          <PopoverClose>
+                            <Button
+                              type="button"
+                              size="icon"
+                              className="w-6 h-6 bg-default-400 rounded-full"
+                            >
+                              <X className="w-4 h-4" />
+                            </Button>
+                          </PopoverClose>
+                        </div>
+                        <Command>
+                          <div className="p-2">
+                            <CommandInput
+                              placeholder="Search By Name..."
+                              inputWrapper="border border-default-200 rounded-md"
+                              className="h-9"
+                            ></CommandInput>
+                          </div>
+                          <CommandEmpty>No new members.</CommandEmpty>
+                          <CommandGroup>
+                            {departmentEmployees?.map((item, index) => (
+                              <CommandItem
+                                key={`assigned-members-${index}`}
+                                value={item.name}
+                                onSelect={() =>
+                                  handleSaveEditTask(task, {
+                                    tag: {
+                                      employeeCode: item.employeeCode,
+                                      name: item.name,
+                                    },
+                                  })
+                                }
+                                className="gap-2"
+                              >
+                                <Avatar className="w-8 h-8">
+                                  <AvatarImage src={avatar1?.src} />
+                                  <AvatarFallback>SN</AvatarFallback>
+                                </Avatar>
+                                <span className="font-base capitalize text-default-900">
+                                  {item.name}
+                                </span>
+                              </CommandItem>
+                            ))}
+                          </CommandGroup>
+                        </Command>
+                      </PopoverContent>
+                    </Popover>
+                    <Followers task={task} session={session} refetchSprint={refetchSprint} />
+                  </div>
+                );
+                break;
+              case "members":
+                cellValue = (
+                  <div className="flex items-center gap-3 cursor-pointer justify-center">
+                    <AvatarGroup
+                      max={2}
+                      total={project?.members.length}
+                      countClass="w-8 h-8"
+                    >
+                      {project?.members.map((user, index) => (
+                        <TooltipProvider key={index}>
+                          <Tooltip>
+                            <TooltipTrigger asChild>
+                              <Avatar className="h-8 w-8 ring-1 ring-background ring-offset-[2px]  ring-offset-background">
+                                <AvatarImage src={avatar1?.src} />
+                                <AvatarFallback>AB</AvatarFallback>
+                              </Avatar>
+                            </TooltipTrigger>
+                            <TooltipContent color="primary">
+                              <p>{user.name}</p>
+                              <TooltipArrow className=" fill-primary" />
+                            </TooltipContent>
+                          </Tooltip>
+                        </TooltipProvider>
+                      ))}
+                    </AvatarGroup>
+                    <Popover>
+                      <PopoverTrigger>
+                        <Button
+                          type="button"
+                          size="icon"
+                          className="h-8 w-8 rounded-full"
+                        >
+                          <Icon
+                            icon="heroicons:user-plus"
+                            className="w-5 h-5 text-white"
+                          />
+                        </Button>
+                      </PopoverTrigger>
+                      <PopoverContent className="p-0">
+                        <div className="flex justify-between items-center bg-default-50  border-b border-default-300 px-3 py-2">
+                          <div className=" text-sm font-medium text-default-900 ">
+                            Add Member
+                          </div>
+                          <PopoverClose>
+                            <Button
+                              type="button"
+                              size="icon"
+                              className="w-6 h-6 bg-default-400 rounded-full"
+                            >
+                              <X className="w-4 h-4" />
+                            </Button>
+                          </PopoverClose>
+                        </div>
+                        <Command>
+                          <div className="p-2">
+                            <CommandInput
+                              placeholder="Search By Name..."
+                              inputWrapper="border border-default-200 rounded-md"
+                              className="h-9"
+                            ></CommandInput>
+                          </div>
+                          <CommandEmpty>No new members.</CommandEmpty>
+                          <CommandGroup>
+                            {departmentEmployees?.map((item, index) => (
+                              <CommandItem
+                                key={`assigned-members-${index}`}
+                                value={item.name}
+                                onSelect={() =>
+                                  handleSaveEditTask(task, {
+                                    members: {
+                                      employeeCode: item.employeeCode,
+                                      name: item.name,
+                                      role: "editor",
+                                    },
+                                  })
+                                }
+                                className="gap-2"
+                              >
+                                <Avatar className="w-8 h-8">
+                                  <AvatarImage src={avatar1?.src} />
+                                  <AvatarFallback>SN</AvatarFallback>
+                                </Avatar>
+                                <span className="font-base capitalize text-default-900">
+                                  {item.name}
+                                </span>
+                              </CommandItem>
+                            ))}
+                          </CommandGroup>
+                        </Command>
+                      </PopoverContent>
+                    </Popover>
+                    <Members
+                      task={task}
+                      session={session}
+                      refetchSprint={refetchSprint}
+                      project={project}
+                    />
                   </div>
                 );
                 break;

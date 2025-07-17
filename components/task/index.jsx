@@ -60,6 +60,8 @@ const Task = ({ session,navCollapsedSize }) => {
     enabled: !!session,
   });
 
+  console.log('taskGroups', taskGroups)
+
   const {
     data: sprintData,
     isLoading: sprintLoading,
@@ -145,6 +147,7 @@ const Task = ({ session,navCollapsedSize }) => {
         return item.projects.map((project) => ({
           id: project._id,
           label: project.title,
+          badge: project.tasks.length,
           type: "item",
           icon: <File />,
           font: fontMap.folder,
@@ -156,6 +159,7 @@ const Task = ({ session,navCollapsedSize }) => {
         id: item._id,
         label: groupTitle,
         type: "folder",
+        badge: item.taskCount,
         icon: iconMap[groupTitle] || <Folder />,
         font: fontMap.folder,
         children: item.projects.map((project) => ({

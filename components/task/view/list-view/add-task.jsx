@@ -2,7 +2,7 @@ import { Button } from "@/components/ui/button";
 import dayjs from "dayjs";
 import isSameOrBefore from "dayjs/plugin/isSameOrBefore";
 dayjs.extend(isSameOrBefore);
-import { Plus , ChevronDown} from "lucide-react";
+import { Plus, ChevronDown } from "lucide-react";
 
 import React, { useTransition, useState } from "react";
 
@@ -66,7 +66,6 @@ import { cn } from "@/lib/utils";
 
 import { useSession } from "next-auth/react";
 
-
 const schema = z.object({
   name: z.string().min(2, { message: "Task name is required." }),
   description: z.string().optional(),
@@ -79,16 +78,14 @@ const schema = z.object({
   status: z.string().optional(),
 });
 
-const AddTask = ({project, refetchSprint}) => {
+const AddTask = ({ project, refetchSprint }) => {
   const [open, setOpen] = useState(false);
   const [isPending, startTransition] = useTransition();
   const [selectedEmployees, setSelectedEmployees] = useState([]);
   const [multipleAssignees, setMultipleAssignees] = useState(false);
   const [employeePopoverOpen, setEmployeePopoverOpen] = useState(false);
   const session = useSession();
-  console.log('project', project)
-
-
+  console.log("project", project);
 
   const {
     data: employeeAndProjectsData,
@@ -102,15 +99,19 @@ const AddTask = ({project, refetchSprint}) => {
     staleTime: Infinity, // prevent re-fetching
     cacheTime: Infinity,
   });
- 
-// filter out the current user
+
+  // filter out the current user
+  // const employeeList = employeeAndProjectsData?.data?.employees?.filter(
+  //   (employee) =>{
+  //     return employee.employeeCode !== session?.data?.user?.id
+  //   }
+  // );
+
+  const memberCodes = project?.members?.map((m) => m.employeeCode);
+
   const employeeList = employeeAndProjectsData?.data?.employees?.filter(
-    (employee) =>{
-      return employee.employeeCode !== session?.data?.user?.id
-    }
+    (employee) => memberCodes?.includes(employee.employeeCode)
   );
-
-
 
   const {
     register,
@@ -174,7 +175,7 @@ const AddTask = ({project, refetchSprint}) => {
         // Prepare the task data
         const taskData = {
           ...data,
-          boardId:project?.boards.find((board) => board.order === 1)?.boardId,
+          boardId: project?.boards.find((board) => board.order === 1)?.boardId,
           projectId: project?._id,
           assignedTo: multipleAssignees
             ? selectedEmployees
@@ -288,7 +289,7 @@ const AddTask = ({project, refetchSprint}) => {
                 </div>
 
                 {/* Task Description */}
-                <div>
+                {/* <div>
                   <Label
                     htmlFor="description"
                     className="text-default-600 mb-1.5 font-medium"
@@ -301,7 +302,7 @@ const AddTask = ({project, refetchSprint}) => {
                     placeholder="Enter task description"
                     className="min-h-[100px] rounded-md border-input/50 focus:border-primary"
                   />
-                </div>
+                </div> */}
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                   <div>
                     <Label className="text-default-600 mb-1.5 font-medium">
@@ -353,7 +354,11 @@ const AddTask = ({project, refetchSprint}) => {
                     />
                   </div>
 
-                  <div>
+
+
+
+                  {project?.group?.title !== "Personal" && (
+                    <div>
                     <Label className="text-default-600 mb-1.5 font-medium">
                       Due Date
                     </Label>
@@ -372,6 +377,9 @@ const AddTask = ({project, refetchSprint}) => {
                       )}
                     />
                   </div>
+                  )}
+
+                  
                 </div>
 
                 {/* Project */}
