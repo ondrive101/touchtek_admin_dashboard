@@ -13,6 +13,8 @@ import ToDo from "@/lib/models/ToDo";
 import { nanoid } from "nanoid";
 import Task from "@/lib/models/Task";
 import dayjs from "dayjs";
+import isoWeek from "dayjs/plugin/isoWeek";
+dayjs.extend(isoWeek);
 import isSameOrBefore from "dayjs/plugin/isSameOrBefore";
 dayjs.extend(isSameOrBefore);
 // Session validation function
@@ -1046,7 +1048,6 @@ export async function POST(request) {
           (member) => member?.employeeCode === userId
         );
 
-        
         return isCreator || isMember;
       });
 
@@ -1574,6 +1575,22 @@ export async function POST(request) {
         dueDate: data.dueDate || null,
         priority: data.priority || "medium",
         actualTime: "0", //in hours
+        frequency: data.frequency || "one-time",
+        frequencyHistory: {
+          base: "",
+          daily: {
+            history: [],
+          },
+          weekly: {
+            history: [],
+          },
+          monthly: {
+            history: [],
+          },
+          yearly: {
+            history: [],
+          },
+        },
         estimatedTime: "0", //in hours
         files: [],
         completedAt: null,
@@ -2023,129 +2040,81 @@ export async function POST(request) {
             (board) => board.boardId === data.data.boardId
           );
 
-          // Check if task has userMap override for this user
-          const userBoardMapEntry =
-            task.perUserBoardMap?.[sessionValidation.user.employeeCode];
-
-          if (userBoardMapEntry && userBoardMapEntry.completedAt !== null) {
-            return NextResponse.json(
-              { status: "fail", message: "You can't move task once completed" },
-              { status: StatusCodes.BAD_REQUEST }
-            );
-          }
-
-          // ------------------------if user a creator of task
-          if (
-            sessionValidation.user.employeeCode ===
-            task.createdByDepartment.employeeId
-          ) {
-          }
-
-          if (board.name === "Verified") {
-            if (task.files.length < 1) {
-              return NextResponse.json(
-                {
-                  status: "fail",
-                  message:
-                    "At least one file is required to move this task to verified",
-                },
-                { status: StatusCodes.UNAUTHORIZED }
-              );
-            }
+          if (task.frequency === "one-time") {
+            // Check if task has userMap override for this user
+            const userBoardMapEntry =
+              task.perUserBoardMap?.[sessionValidation.user.employeeCode];
 
             if (
-              sessionValidation.user.employeeCode !==
-              task.createdByDepartment.employeeId
+              userBoardMapEntry &&
+              userBoardMapEntry.completedAt !== null &&
+              board.name !== "Verified"
             ) {
               return NextResponse.json(
                 {
                   status: "fail",
-                  message: "Only Creator can move this task to verified",
+                  message: "You can't move task once completed",
                 },
-                { status: StatusCodes.UNAUTHORIZED }
+                { status: StatusCodes.BAD_REQUEST }
               );
             }
 
-            if (task.status !== "Completed") {
-              task.completedAt = dayjs().toISOString();
+            // ------------------------if user a creator of task
+            if (
+              sessionValidation.user.employeeCode ===
+              task.createdByDepartment.employeeId
+            ) {
             }
 
-            task.verifiedAt = dayjs().toISOString();
+            if (board.name === "Verified") {
+              if (task.files.length < 1) {
+                return NextResponse.json(
+                  {
+                    status: "fail",
+                    message:
+                      "At least one file is required to move this task to verified",
+                  },
+                  { status: StatusCodes.UNAUTHORIZED }
+                );
+              }
 
-            const assignToUser = task.assignedTo[0];
+              if (
+                sessionValidation.user.employeeCode !==
+                task.createdByDepartment.employeeId
+              ) {
+                return NextResponse.json(
+                  {
+                    status: "fail",
+                    message: "Only Creator can move this task to verified",
+                  },
+                  { status: StatusCodes.UNAUTHORIZED }
+                );
+              }
 
-            //get verified board
-            const verifiedBoard = project.boards.find(
-              (board) => board.name === "Verified"
-            );
-            const assignToUserBoard =
-              task.perUserBoardMap[assignToUser].boardName;
+              if (task.status !== "Completed") {
+                task.completedAt = dayjs().toISOString();
+              }
 
-            task.perUserBoardMap[assignToUser] = {
-              ...task.perUserBoardMap[assignToUser],
-              boardId: verifiedBoard.boardId,
-              boardName: verifiedBoard.name,
-              completedAt:
-                assignToUserBoard !== "Verified" ||
-                assignToUserBoard !== "Completed"
-                  ? dayjs().toISOString()
-                  : assignToUserBoard.completedAt,
-              verifiedAt: dayjs().toISOString(),
-              updatedAt: dayjs().toISOString(),
-            };
+              task.verifiedAt = dayjs().toISOString();
 
-            task.perUserBoardMap[sessionValidation.user.employeeCode] = {
-              ...task.perUserBoardMap[sessionValidation.user.employeeCode],
-              boardId: data.data.boardId,
-              boardName: board.name,
-              updatedAt: dayjs().toISOString(),
-              completedAt:
-                task.perUserBoardMap[sessionValidation.user.employeeCode]
-                  .completedAt === null
-                  ? dayjs().toISOString()
-                  : task.perUserBoardMap[sessionValidation.user.employeeCode]
-                      .completedAt,
-              verifiedAt: dayjs().toISOString(),
-            };
-          }
+              const assignToUser = task.assignedTo[0];
 
-          if (board.name === "Completed") {
-            task.completedAt = dayjs().toISOString();
-            if (task.files.length < 1) {
-              return NextResponse.json(
-                {
-                  status: "fail",
-                  message:
-                    "At least one file is required to move this task to verified",
-                },
-                { status: StatusCodes.UNAUTHORIZED }
-              );
-            }
-
-            const forwardedUser = task.forwardTo.find(
-              (forwardTo) =>
-                forwardTo.by.employeeCode ===
-                sessionValidation.user.employeeCode
-            );
-
-            // also update board map to verified for that user
-            if (forwardedUser) {
               //get verified board
               const verifiedBoard = project.boards.find(
                 (board) => board.name === "Verified"
               );
-              const forwardedUserBoard =
-                task.perUserBoardMap[forwardedUser.to.employeeCode].boardName;
+              const assignToUserBoard =
+                task.perUserBoardMap[assignToUser].boardName;
 
-              task.perUserBoardMap[forwardedUser.to.employeeCode] = {
-                ...task.perUserBoardMap[forwardedUser.to.employeeCode],
+              task.perUserBoardMap[assignToUser] = {
+                ...task.perUserBoardMap[assignToUser],
                 boardId: verifiedBoard.boardId,
                 boardName: verifiedBoard.name,
                 completedAt:
-                  forwardedUserBoard !== "Verified" ||
-                  forwardedUserBoard !== "Completed"
+                  assignToUserBoard !== "Verified" ||
+                  assignToUserBoard !== "Completed"
                     ? dayjs().toISOString()
-                    : forwardedUserBoard.completedAt,
+                    : assignToUserBoard.completedAt,
                 verifiedAt: dayjs().toISOString(),
                 updatedAt: dayjs().toISOString(),
               };
@@ -2155,58 +2124,223 @@ export async function POST(request) {
                 boardId: data.data.boardId,
                 boardName: board.name,
                 updatedAt: dayjs().toISOString(),
-                completedAt: dayjs().toISOString(),
-              };
-            } else {
-              task.perUserBoardMap[sessionValidation.user.employeeCode] = {
-                ...task.perUserBoardMap[sessionValidation.user.employeeCode],
-                boardId: data.data.boardId,
-                boardName: board.name,
-                completedAt: dayjs().toISOString(),
-                updatedAt: dayjs().toISOString(),
-              };
-            }
-          }
-
-          if (board.name !== "Completed" && board.name !== "Verified") {
-            if (userBoardMapEntry && userBoardMapEntry.boardId) {
-              // Set user-specific board view, not global
-              task.perUserBoardMap[sessionValidation.user.employeeCode] = {
-                ...userBoardMapEntry,
-                boardId: data.data.boardId,
-                boardName: board.name,
-                updatedAt: dayjs().toISOString(),
-              };
-            }
-          }
-
-          // also update board for creator because creator will not perform task he is a creator
-          const assignToUser = task.assignedTo.some(
-            (emp) => emp === sessionValidation.user.employeeCode
-          );
-
-          if (assignToUser) {
-            // also update boardId for creator
-            const creatorBoardMapEntry =
-              task.perUserBoardMap?.[task.createdByDepartment.employeeId];
-
-            if (creatorBoardMapEntry && creatorBoardMapEntry.boardId) {
-              // Set user-specific board view, not global
-              task.perUserBoardMap[task.createdByDepartment.employeeId] = {
-                ...creatorBoardMapEntry,
-                boardId: data.data.boardId,
-                boardName: board.name,
                 completedAt:
-                  board.name === "Completed"
+                  task.perUserBoardMap[sessionValidation.user.employeeCode]
+                    .completedAt === null
                     ? dayjs().toISOString()
-                    : creatorBoardMapEntry.completedAt,
-                updatedAt: dayjs().toISOString(),
+                    : task.perUserBoardMap[sessionValidation.user.employeeCode]
+                        .completedAt,
+                verifiedAt: dayjs().toISOString(),
               };
             }
+
+            if (board.name === "Completed") {
+              task.completedAt = dayjs().toISOString();
+              if (task.files.length < 1) {
+                return NextResponse.json(
+                  {
+                    status: "fail",
+                    message:
+                      "At least one file is required to move this task to verified",
+                  },
+                  { status: StatusCodes.UNAUTHORIZED }
+                );
+              }
+
+              const forwardedUser = task.forwardTo.find(
+                (forwardTo) =>
+                  forwardTo.by.employeeCode ===
+                  sessionValidation.user.employeeCode
+              );
+
+              // also update board map to verified for that user
+              if (forwardedUser) {
+                //get verified board
+                const verifiedBoard = project.boards.find(
+                  (board) => board.name === "Verified"
+                );
+                const forwardedUserBoard =
+                  task.perUserBoardMap[forwardedUser.to.employeeCode].boardName;
+
+                task.perUserBoardMap[forwardedUser.to.employeeCode] = {
+                  ...task.perUserBoardMap[forwardedUser.to.employeeCode],
+                  boardId: verifiedBoard.boardId,
+                  boardName: verifiedBoard.name,
+                  completedAt:
+                    forwardedUserBoard !== "Verified" ||
+                    forwardedUserBoard !== "Completed"
+                      ? dayjs().toISOString()
+                      : forwardedUserBoard.completedAt,
+                  verifiedAt: dayjs().toISOString(),
+                  updatedAt: dayjs().toISOString(),
+                };
+
+                task.perUserBoardMap[sessionValidation.user.employeeCode] = {
+                  ...task.perUserBoardMap[sessionValidation.user.employeeCode],
+                  boardId: data.data.boardId,
+                  boardName: board.name,
+                  updatedAt: dayjs().toISOString(),
+                  completedAt: dayjs().toISOString(),
+                };
+              } else {
+                task.perUserBoardMap[sessionValidation.user.employeeCode] = {
+                  ...task.perUserBoardMap[sessionValidation.user.employeeCode],
+                  boardId: data.data.boardId,
+                  boardName: board.name,
+                  completedAt: dayjs().toISOString(),
+                  updatedAt: dayjs().toISOString(),
+                };
+              }
+            }
+
+            if (board.name !== "Completed" && board.name !== "Verified") {
+              if (userBoardMapEntry && userBoardMapEntry.boardId) {
+                // Set user-specific board view, not global
+                task.perUserBoardMap[sessionValidation.user.employeeCode] = {
+                  ...userBoardMapEntry,
+                  boardId: data.data.boardId,
+                  boardName: board.name,
+                  updatedAt: dayjs().toISOString(),
+                };
+              }
+            }
+
+            // also update board for creator because creator will not perform task he is a creator
+            const assignToUser = task.assignedTo.some(
+              (emp) => emp === sessionValidation.user.employeeCode
+            );
+
+            if (assignToUser) {
+              // also update boardId for creator
+              const creatorBoardMapEntry =
+                task.perUserBoardMap?.[task.createdByDepartment.employeeId];
+
+              if (creatorBoardMapEntry && creatorBoardMapEntry.boardId) {
+                // Set user-specific board view, not global
+                task.perUserBoardMap[task.createdByDepartment.employeeId] = {
+                  ...creatorBoardMapEntry,
+                  boardId: data.data.boardId,
+                  boardName: board.name,
+                  completedAt:
+                    board.name === "Completed"
+                      ? dayjs().toISOString()
+                      : creatorBoardMapEntry.completedAt,
+                  updatedAt: dayjs().toISOString(),
+                };
+              }
+            }
+          } else {
+            const taskType = task.frequency;
+            const history = task.frequencyHistory[taskType]?.history || [];
+            const latestHistory = history[history.length - 1];
+            console.log("calling task projects", taskType, latestHistory);
+            const now = dayjs();
+
+
+            if (!latestHistory) {
+              console.log("calling add frequency first time");
+              // Add new history
+              task.frequencyHistory[taskType].history.push({
+                date: now.toISOString(),
+                boardId: data.data.boardId,
+                boardName: board.name,
+                start: now
+                  .startOf(taskType === "weekly" ? "isoWeek" : taskType)
+                  .toISOString(),
+                end: now
+                  .endOf(taskType === "weekly" ? "isoWeek" : taskType)
+                  .toISOString(),
+                completedAt: now.toISOString(),
+                verifiedAt: now.toISOString(),
+              });
+            } else {
+                // Frequency matching logic
+            const frequencyMap = {
+              daily: now.isSame(latestHistory?.date, "day"),
+              weekly: now.isSame(latestHistory?.date, "isoWeek"),
+              monthly: now.isSame(latestHistory?.date, "month"),
+              yearly: now.isSame(latestHistory?.date, "year"),
+            };
+            console.log("frequencyMap", frequencyMap);
+            const isSamePeriod = frequencyMap[taskType] ?? false;
+            console.log("isSamePeriod", isSamePeriod);
+
+            if (!isSamePeriod) {
+              const newHistoryEntry = {
+                date: now.toISOString(),
+                boardId: data.data.boardId,
+                boardName: board.name,
+                start: now
+                  .startOf(taskType === "weekly" ? "isoWeek" : taskType)
+                  .toISOString(),
+                end: now
+                  .endOf(taskType === "weekly" ? "isoWeek" : taskType)
+                  .toISOString(),
+                completedAt: null,
+                verifiedAt: null,
+              };
+              
+              if (board.name === "Completed") {
+                newHistoryEntry.completedAt = now.toISOString();
+              }
+              
+              if (board.name === "Verified") {
+                if (!newHistoryEntry.completedAt) {
+                  newHistoryEntry.completedAt = now.toISOString();
+                }
+                newHistoryEntry.verifiedAt = now.toISOString();
+              }
+              
+              task.frequencyHistory[taskType].history.push(newHistoryEntry);
+            } else {
+              console.log("calling update frequency");
+              // Update existing latest history
+              const updatedHistory = {
+                ...latestHistory,
+                boardId: data.data.boardId,
+                boardName: board.name,
+              };
+
+              // Conditionally update completedAt and verifiedAt
+              if (board.name === "Completed") {
+                updatedHistory.completedAt = now.toISOString();
+              }
+              
+              if (board.name === "Verified") {
+                if (!updatedHistory.completedAt) {
+                  updatedHistory.completedAt = now.toISOString();
+                }
+                updatedHistory.verifiedAt = now.toISOString();
+              }
+
+              if (board.name !== "Verified" && board.name !== "Completed") {
+                updatedHistory.completedAt = null;
+                updatedHistory.verifiedAt = null;
+              }
+
+              // Update existing latest history
+              task.frequencyHistory[taskType].history[history.length - 1] =
+                updatedHistory;
+            }
+        }
+
+          
+            task.markModified("frequencyHistory");
           }
+
           task.markModified("perUserBoardMap");
         }
         if (data.data.dueDate !== undefined) {
+          if (task.frequency !== "one-time") {
+            return NextResponse.json(
+              {
+                status: "fail",
+                message: "You Cannot update due date of recurring task",
+              },
+              { status: StatusCodes.UNAUTHORIZED }
+            );
+          }
+
           if (
             task.dueDate !== null &&
             sessionValidation.user.employeeCode !==
@@ -2237,6 +2371,16 @@ export async function POST(request) {
               {
                 status: "fail",
                 message: "You Cannot Forward personal task",
+              },
+              { status: StatusCodes.UNAUTHORIZED }
+            );
+          }
+
+          if (task.frequency !== "one-time") {
+            return NextResponse.json(
+              {
+                status: "fail",
+                message: "You Cannot Forward recurring task",
               },
               { status: StatusCodes.UNAUTHORIZED }
             );
@@ -2361,7 +2505,6 @@ export async function POST(request) {
         }
 
         if (data.data.assignedTo !== undefined) {
-     
           const isCreator =
             sessionValidation.user.employeeCode ===
             task.createdByDepartment.employeeId;
@@ -2369,13 +2512,11 @@ export async function POST(request) {
             return NextResponse.json(
               {
                 status: "fail",
-                message:
-                  "Only creator can edit assignee.",
+                message: "Only creator can edit assignee.",
               },
               { status: StatusCodes.BAD_REQUEST }
             );
           }
-
 
           const isAlreadyForward = task.forwardTo.find(
             (forwardTo) =>
@@ -2385,12 +2526,12 @@ export async function POST(request) {
             return NextResponse.json(
               {
                 status: "fail",
-                message: "You Cannot Change Assignee once task is forwarded to other employee",
+                message:
+                  "You Cannot Change Assignee once task is forwarded to other employee",
               },
               { status: StatusCodes.BAD_REQUEST }
             );
           }
-
 
           if (
             data.data.assignedTo.employeeCode ===
@@ -2402,34 +2543,45 @@ export async function POST(request) {
             );
           }
 
-
           const oldEmployeeCode = task.assignedTo[0]; // or wherever the old code comes from
           const newEmployeeCode = data.data.assignedTo.employeeCode;
-          
+
           // If there's an existing entry for the old employee
           if (task.perUserBoardMap[oldEmployeeCode]) {
             // Clone the existing data
             const oldData = { ...task.perUserBoardMap[oldEmployeeCode] };
-          
+
             // Update with new values
             task.perUserBoardMap[newEmployeeCode] = {
               ...oldData,
-              reminders:[]
+              reminders: [],
             };
-          
+
             // Optional: remove the old key if not needed
             delete task.perUserBoardMap[oldEmployeeCode];
           }
 
-
-
           task.assignedTo = [data.data.assignedTo.employeeCode];
 
-        
           task.markModified("assignedTo");
           task.markModified("perUserBoardMap");
         }
-        if (data.data.name !== undefined) {
+        if (data.data.frequency !== undefined) {
+          if (data.data.frequency !== "one-time") {
+            task.frequency = data.data.frequency;
+            task.dueDate = null;
+            task.completedAt = null;
+            task.verifiedAt = null;
+
+            // remove all forward user from perUserBoardMap
+            task.forwardTo.forEach((forwardTo) => {
+              delete task.perUserBoardMap[forwardTo.to.employeeCode];
+            });
+
+            task.forwardTo = [];
+          } else {
+            task.frequency = data.data.frequency;
+          }
         }
         if (data.data.delete !== undefined) {
           const isForward = task.forwardTo.find(
@@ -2947,7 +3099,6 @@ export async function POST(request) {
       task.status = overBoard.name;
       task.markModified("perUserBoardMap");
       await task.save();
-
 
       return NextResponse.json({
         status: "success",

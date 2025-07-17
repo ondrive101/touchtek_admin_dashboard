@@ -413,6 +413,10 @@ const TaskTable = ({
                 const currentBoard = project?.boards?.find(
                   (b) => b.boardId === userBoardId
                 );
+                const taskType = task.frequency;
+                const history = task.frequencyHistory[taskType].history;
+                const todoBoard = project?.boards?.find((b) => b.name === 'To-do');
+                const todayHistory = history.find((h) => dayjs(h.date).isSame(dayjs(), 'day'));
                 cellValue = (
                   <DropdownMenu>
                     <DropdownMenuTrigger asChild>
@@ -421,7 +425,9 @@ const TaskTable = ({
                         // variant="soft"
                         className="flex items-center gap-1 text-sm font-medium  h-6 whitespace-nowrap cursor-pointer"
                       >
-                        {currentBoard.name}
+                        {taskType === "one-time"
+                          ? currentBoard.name
+                          : todayHistory?.boardName ?? todoBoard?.name}
                         <ChevronDown className="w-4 h-4" />
                       </Button>
                     </DropdownMenuTrigger>
@@ -445,14 +451,32 @@ const TaskTable = ({
                 break;
               case "frequency":
                 cellValue = (
-                  <Badge
-                    color="secondary"
-                    onClick={() => startEditing(task._id, key, task.type)}
-                  >
-                    <span className="capitalize cursor-pointer">
-                      {"one-time"}
-                    </span>
-                  </Badge>
+                  <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                      <Button
+                        type="button"
+                        className="flex items-center gap-1 text-sm font-medium  h-6 whitespace-nowrap cursor-pointer"
+                      >
+                        {task.frequency}
+                        <ChevronDown className="w-4 h-4" />
+                      </Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent className="w-[50px]" align="start">
+                      {["one-time", "daily", "weekly", "monthly", "yearly"]?.map(
+                        (frequency) => (
+                          <DropdownMenuItem
+                            onSelect={() => {
+                              handleSaveEditTask(task, { frequency });
+                            }}
+                            className="text-[10px] leading-[14px] font-semibold  text-default-600 py-1"
+                            key={`key-dropdown-${frequency}`}
+                          >
+                            {frequency}
+                          </DropdownMenuItem>
+                        )
+                      )}
+                    </DropdownMenuContent>
+                  </DropdownMenu>
                 );
                 break;
               case "forwardTo":
