@@ -3,15 +3,15 @@ import * as React from "react";
 import { Folder, File, Briefcase, User, Users, Clock } from "lucide-react";
 import { Nav } from "./sidebar";
 import { cn } from "@/lib/utils";
-import { Loader2,Plus } from "lucide-react";
+import { Loader2, Plus } from "lucide-react";
 import AddProject from "./add-project";
 import EditProject from "./edit-project";
 import { Button } from "@/components/ui/button";
 import Loader from "@/components/loading";
+import { PropagateLoader } from "react-spinners";
 
 import { TooltipProvider } from "@/components/ui/tooltip";
 import SprintView from "./view";
-
 
 import LayoutLoader from "@/components/layout-loader";
 import Blank from "@/components/blank";
@@ -33,14 +33,14 @@ import {
   getTaskProject,
 } from "@/action/task/controller";
 
-const Task = ({ session,navCollapsedSize }) => {
+const Task = ({ session, navCollapsedSize }) => {
   const [isCollapsed, setIsCollapsed] = React.useState(false);
   const [sprint, setSprint] = useState();
   const [selectedSprintID, setSelectedSprintID] = useState();
   const [showSidebar, setShowSidebar] = React.useState(false);
   const [showCreateProject, setShowCreateProject] = React.useState(false);
-  const [groupId, setGroupId] = React.useState('');
-  const [groupClicked, setGroupClicked] = React.useState('');
+  const [groupId, setGroupId] = React.useState("");
+  const [groupClicked, setGroupClicked] = React.useState("");
   const [loading, setLoading] = useState(false);
   const isDesktop = useMediaQuery("(max-width: 1280px)");
   const [filter, setFilter] = useState({
@@ -60,7 +60,7 @@ const Task = ({ session,navCollapsedSize }) => {
     enabled: !!session,
   });
 
-  console.log('taskGroups', taskGroups)
+  console.log("taskGroups", taskGroups);
 
   const {
     data: sprintData,
@@ -75,17 +75,16 @@ const Task = ({ session,navCollapsedSize }) => {
 
   useEffect(() => {
     if (sprintData) {
-      console.log('sprintData', sprintData)
+      console.log("sprintData", sprintData);
       setSprint(sprintData);
     }
   }, [sprintData]);
 
   useEffect(() => {
     if (groupId) {
-      console.log('groupId', groupId)
-      
+      console.log("groupId", groupId);
     }
-  }, [groupId,groupClicked]);
+  }, [groupId, groupClicked]);
 
   // useEffect(() => {
   //   if (selectedSprintID) {
@@ -107,9 +106,7 @@ const Task = ({ session,navCollapsedSize }) => {
     );
   }
 
-  if (sprintLoading) {
-    return <LayoutLoader />;
-  }
+
 
   if (sprintError) {
     return (
@@ -178,12 +175,11 @@ const Task = ({ session,navCollapsedSize }) => {
       return orderA - orderB;
     });
   const handleSprintSelect = async (node) => {
-    console.log('calling in', node)
+    console.log("calling in", node);
 
-    if(node.type === "item"){
+    if (node.type === "item") {
       setSelectedSprintID(node.id);
     }
-    
   };
   const handleCreateProject = async (data) => {
     try {
@@ -217,10 +213,8 @@ const Task = ({ session,navCollapsedSize }) => {
   };
 
   const handleGroupClick = async (node) => {
-   console.log(node)
+    console.log(node);
   };
-
-
 
   return (
     <>
@@ -304,13 +298,27 @@ const Task = ({ session,navCollapsedSize }) => {
                 {sprint?.data ? (
                   <Card className="h-full">
                     <CardContent className="overflow-y-auto no-scrollbar h-full px-0">
-                      <SprintView
-                        project={sprint?.data}
-                        session={session}
-                        refetchSprint={sprintRefetch}
-                        filter={filter}
-                        setFilter={setFilter}
-                      />
+                      {sprintLoading && (
+                        <div className=" h-screen flex items-center justify-center flex-col space-y-2">
+                          {/* <SiteLogo className=" h-10 w-10 text-primary" /> */}
+                          <span className=" inline-flex gap-1">
+                            <PropagateLoader
+                              color="#2db9c2"
+                              size={20}
+                              loading={sprintLoading}
+                            />
+                          </span>
+                        </div>
+                      )}
+                      {!sprintLoading && (
+                        <SprintView
+                          project={sprint?.data}
+                          session={session}
+                          refetchSprint={sprintRefetch}
+                          filter={filter}
+                          setFilter={setFilter}
+                        />
+                      )}
                     </CardContent>
                   </Card>
                 ) : (
@@ -360,8 +368,6 @@ const Task = ({ session,navCollapsedSize }) => {
         </Blank>
       )}
 
-
-
       {showCreateProject && (
         <AddProject
           // project={project}
@@ -372,7 +378,6 @@ const Task = ({ session,navCollapsedSize }) => {
           session={session}
           open={showCreateProject}
           setOpen={setShowCreateProject}
-      
         />
       )}
     </>

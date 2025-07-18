@@ -85,34 +85,12 @@ export default Footer;
 const FooterContent = () => {
   return (
     <div className="flex flex-col md:flex-row items-center justify-between gap-4 text-muted-foreground text-center text-xs md:text-sm">
-      
       {/* Left: Social Media Icons */}
       <div className=" flex space-x-3 justify-center ">
-        <Button
-          size="icon"
-          color="secondary"
-          className=" rounded-full  hover:opacity-10 "
-          variant="outline"
-        >
-          <Icon icon="flat-color-icons:google" className="size-6 " />
-        </Button>
-        <Button
-          size="icon"
-          className=" rounded-full bg-[#1877F2]  text-primary-foreground hover:bg-[#1877F2]/90"
-          variant="outline"
-        >
-          <Icon icon="ic:round-facebook" className="size-6   " />
-        </Button>
-        <Button color="dark" size="icon" className=" rounded-full">
-          <Icon icon="ic:baseline-apple" className="size-6  " />
-        </Button>
-        <Button
-          size="icon"
-          className=" rounded-full bg-[#1DA1F2]  text-primary-foreground hover:bg-[#1DA1F2]/90"
-          variant="outline"
-        >
-          <Icon icon="mdi:twitter" className="size-6   " />
-        </Button>
+        <Icon icon="flat-color-icons:google" className="size-6 " />
+        <Icon icon="ic:round-facebook" className="size-6   " />
+        <Icon icon="ic:baseline-apple" className="size-6  " />
+        <Icon icon="mdi:twitter" className="size-6   " />
       </div>
 
       {/* Center: Copyright */}
@@ -121,7 +99,7 @@ const FooterContent = () => {
       </p>
 
       {/* Right: Version Number */}
-      <div className="font-medium">v1.0.0</div>
+      <div className="font-medium">Version: H.V.01</div>
     </div>
   );
 };

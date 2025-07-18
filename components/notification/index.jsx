@@ -8,6 +8,7 @@ import NotificationPracticeBox from "./NotificationPracticeBox";
 import TaskView from "@/components/task/view/view-task";
 import { getNotificationMessages } from "@/action/reqQ/controller";
 import { useSession } from "next-auth/react";
+import { Badge } from "@/components/ui/badge";
 import { toast } from "react-hot-toast";
 import { Bell } from "@/components/svg";
 
@@ -21,12 +22,12 @@ dayjs.extend(relativeTime);
 dayjs.extend(isToday);
 dayjs.extend(isYesterday);
 
-
 const Notification = () => {
   const [activeChannel, setActiveChannel] = useState("tasks");
   const [activeChannelMessages, setActiveChannelMessages] = useState([]);
   const [taskDetailOpen, setTaskDetailOpen] = React.useState(false);
   const [selectedTask, setSelectedTask] = React.useState(null);
+  const [taskCount, setTaskCount] = React.useState(0);
   const [loading, setLoading] = useState(false);
   const [messages, setMessages] = useState([]);
   const session = useSession();
@@ -47,43 +48,32 @@ const Notification = () => {
   useEffect(() => {
     if (notificationData) {
       setActiveChannelMessages(notificationData?.data);
-      console.log('messages received', notificationData?.data)
+      // console.log('messages received', notificationData?.data)
+
+      const filteredMessages = notificationData?.data?.filter((msg) => {
+        const userBoardMap = msg.perUserBoardMap?.[session?.data?.user?.id];
+
+        // For tagged users, they might not have perUserBoardMap entry
+        if (msg.user === "tagged") {
+          // Tagged messages are shown in notifications unless explicitly archived
+          return (
+            !userBoardMap ||
+            userBoardMap.archive === false ||
+            userBoardMap.archive === undefined
+          );
+        }
+
+        if (userBoardMap) {
+          return (
+            userBoardMap.archive === false || userBoardMap.archive === undefined
+          );
+        }
+        return false; // Handle case where userBoardMap doesn't exist for non-tagged users
+      });
+
+      setTaskCount(filteredMessages?.length);
     }
   }, [notificationData]);
-
-  // useEffect(() => {
-  //   const fetchNotificationMessages = async () => {
-  //     try {
-  //       setLoading(true);
-  //       const payload = {
-  //         channel: activeChannel,
-  //       };
-
-  //       const response = await getNotificationMessages(
-  //         activeChannel,
-  //         session?.data
-  //       );
-  //       if (response.status === "success") {
-  //         setActiveChannelMessages(response?.data);
-  //       } else {
-  //         toast.error(response.message, {
-  //           autoClose: 1000,
-  //         });
-  //       }
-  //     } catch (error) {
-  //       console.log(error);
-  //       toast.error(error.message, {
-  //         autoClose: 1000,
-  //       });
-  //     } finally {
-  //       setLoading(false);
-  //     }
-  //   };
-
-  //   if (activeChannel) {
-  //     fetchNotificationMessages();
-  //   }
-  // }, [activeChannel]);
 
   const handleChannelChange = (channelId) => {
     setActiveChannel(channelId);
@@ -100,6 +90,9 @@ const Notification = () => {
                  hover:text-primary text-default-500 dark:text-default-800  rounded-full  "
         >
           <Bell className="h-5 w-5 " />
+          <Badge className=" w-4 h-4 p-0 text-xs  font-medium  items-center justify-center absolute left-[calc(100%-18px)] bottom-[calc(100%-16px)] ring-2 ring-primary-foreground">
+            {taskCount}
+          </Badge>
         </Button>
       </DialogTrigger>
       <DialogContent size="full">

@@ -125,7 +125,7 @@ const DashBoardLayoutProvider = ({ children, trans}) => {
           </div>
         </div>
         <Footer trans={trans} />
-        <ThemeCustomize trans={trans} />
+        {/* <ThemeCustomize trans={trans} /> */}
    
       </>
     );

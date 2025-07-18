@@ -263,9 +263,9 @@ export async function POST(request) {
         payload.push(...taskList);
       }
 
-      if (reqBody.data === "birthdays") {
-        payload.push(...birthdayWishes);
-      }
+      // if (reqBody.data === "birthdays") {
+      //   payload.push(...birthdayWishes);
+      // }
 
       return NextResponse.json({
         status: "success",
