@@ -45,6 +45,7 @@ import {
   Mail,
   SiteLogo,
 } from "@/components/svg";
+import { FileCheck } from "lucide-react";
 
 export const menusConfig = {
   mainNav: [
@@ -2054,7 +2055,7 @@ export const menusConfig = {
       // },
          {
         title: "Tasks",
-        icon: User,
+        icon: FileCheck,
         href: "/super/kanban",
       },
       // {
@@ -2195,11 +2196,11 @@ export const menusConfig = {
         icon: Envelope,
         href: "/super/email",
       },
-      {
-        title: "calendar",
-        icon: Calendar,
-        href: "/super/calendar",
-      },
+      // {
+      //   title: "calendar",
+      //   icon: Calendar,
+      //   href: "/super/calendar",
+      // },
     ],
     inventory: [
       {

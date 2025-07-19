@@ -4,7 +4,9 @@ import { useState } from "react";
 import TaskView from "../view-task";
 import { cn } from "@/lib/utils";
 import { toast } from "react-hot-toast";
-import { ChevronDown, Plus, Trash2, X } from "lucide-react";
+import { ChevronDown, Plus, Trash2, X, } from "lucide-react";
+import { CircularProgress, Progress } from "@/components/ui/progress";
+import { Switch } from "@/components/ui/switch";
 import avatar1 from "@/public/images/avatar/avatar-4.jpg";
 import Attachments from "./attachments";
 import AddReminder from "./add-reminder";
@@ -12,6 +14,19 @@ import SetTarget from "./set-target";
 import Forward from "./forward";
 import Members from "./members";
 import Followers from "./followers";
+const prioritiesColorMap = {
+  high: "bg-red-500 text-white hover:bg-red-600",
+  medium: "bg-yellow-500 text-black hover:bg-yellow-600",
+  low: "bg-blue-500 text-white hover:bg-blue-600",
+  urgent: "bg-rose-600 text-white hover:bg-rose-600",
+};
+const statusColorMap = {
+  completed: "bg-emerald-600 text-white hover:bg-emerald-600",     // ✅ success/complete
+  "to-do": "bg-amber-400 text-black hover:bg-amber-500",          // ⏳ upcoming/to-do
+  "in-progress": "bg-sky-500 text-white hover:bg-sky-600",      // 🔄 active work
+  verified: "bg-purple-600 text-white hover:bg-purple-600",        // ✅ verified/approved
+};
+
 import {
   Avatar,
   AvatarFallback,
@@ -389,7 +404,11 @@ const TaskTable = ({
                       <Button
                         type="button"
                         // variant="soft"
-                        className="flex items-center gap-1 text-sm font-medium  h-6 whitespace-nowrap cursor-pointer"
+                        className={cn(
+                          "flex items-center gap-1 text-sm font-medium  h-6 whitespace-nowrap cursor-pointer",
+                          prioritiesColorMap[task.priority.toLowerCase()] ||
+                            "bg-gray-300 text-black"
+                        )}
                       >
                         {task.priority}
                         <ChevronDown className="w-4 h-4" />
@@ -422,13 +441,21 @@ const TaskTable = ({
                 const history = task?.frequencyHistory?.[taskType]?.history;
                 const todoBoard = project?.boards?.find((b) => b.name === 'To-do');
                 const todayHistory = history?.find((h) => dayjs(h.date).isSame(dayjs(), 'day'));
+                const boardName = taskType === "one-time"
+                  ? currentBoard.name
+                  : todayHistory?.boardName ?? todoBoard?.name;
                 cellValue = (
                   <DropdownMenu>
                     <DropdownMenuTrigger asChild>
                       <Button
                         type="button"
                         // variant="soft"
-                        className="flex items-center gap-1 text-sm font-medium  h-6 whitespace-nowrap cursor-pointer"
+                        className={cn(
+                          "flex items-center gap-1 text-sm font-medium  h-6 whitespace-nowrap cursor-pointer",
+                          statusColorMap[boardName.toLowerCase()] ||
+                            "bg-gray-300 text-black"
+                        )}
+                        
                       >
                         {taskType === "one-time"
                           ? currentBoard.name
@@ -830,6 +857,12 @@ const TaskTable = ({
                     {task?.data?.target?.unit
                       ? ` ${task.data.target.unit}`
                       : ""}
+                        {task?.data?.target?.unit
+                      ? ` (${(task.data.target.targetAchive.value/task.data.target.value * 100).toFixed(2)} %)`
+                      : ""}
+
+
+
                   </div>
                 );
                 break;
@@ -856,7 +889,7 @@ const TaskTable = ({
                           "DD-MM-YYYY hh:mm A"
                         )
                       : ""}
-                    <Icon
+                    {/* <Icon
                       icon="heroicons:check-circle"
                       className="w-5 h-5 text-green-500"
                       onClick={() =>
@@ -866,7 +899,18 @@ const TaskTable = ({
                           )?.boardId,
                         })
                       }
-                    />
+                    /> */}
+                     <Switch
+                              size="sm"
+                              color="primary"
+                              checked={userBoardMap?.completedAt}
+                              disabled={userBoardMap?.completedAt}
+                              onCheckedChange={(value) => handleSaveEditTask(task, {
+                                boardId: project?.boards?.find(
+                                  (board) => board.name === "Completed"
+                                )?.boardId,
+                              })}
+                            />
                   </div>
                 );
                 break;
@@ -878,7 +922,7 @@ const TaskTable = ({
                           "DD-MM-YYYY hh:mm A"
                         )
                       : ""}
-                    <Icon
+                    {/* <Icon
                       icon="heroicons:check-circle"
                       className="w-5 h-5 text-green-500"
                       onClick={() =>
@@ -888,7 +932,18 @@ const TaskTable = ({
                           )?.boardId,
                         })
                       }
-                    />
+                    /> */}
+                          <Switch
+                              size="sm"
+                              color="primary"
+                              checked={userBoardMap?.verifiedAt}
+                              disabled={userBoardMap?.verifiedAt}
+                              onCheckedChange={(value) => handleSaveEditTask(task, {
+                                boardId: project?.boards?.find(
+                                  (board) => board.name === "Verified"
+                                )?.boardId,
+                              })}
+                            />
                   </div>
                 );
                 break;
@@ -931,7 +986,7 @@ const TaskTable = ({
                 className={cn(
                   "border border-default-200 text-center cursor-pointer",
                   column.id === "name" &&
-                    "sticky left-0 z-10 bg-white min-w-[200px]"
+                    "sticky left-0 z-10 bg-white min-w-[200px] bg-background drop-shadow-md"
                 )}
                 padding="list"
               >

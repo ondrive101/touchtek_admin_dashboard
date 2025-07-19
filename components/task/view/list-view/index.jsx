@@ -19,56 +19,33 @@ import { updateSprint } from "@/action/task/controller";
 const Wrapper = styled.div`
   .custom-scrollbar {
     overflow-x: auto;
-    
+
     &::-webkit-scrollbar {
       height: 8px;
-      width: 8px;
     }
-    
+
     &::-webkit-scrollbar-track {
       background: #f3f4f6;
       border-radius: 4px;
     }
-    
+
     &::-webkit-scrollbar-thumb {
-      background-color: #9ca3af;
+      background-color: #3b82f6; /* default blue */
       border-radius: 4px;
       border: 1px solid #e5e7eb;
     }
-    
-    &::-webkit-scrollbar-thumb:hover {
-      background-color: #6b7280;
+
+    /* Fix: Use hover on container to affect thumb */
+    .custom-scrollbar:hover::-webkit-scrollbar-thumb {
+      background-color: #2563eb; /* darker blue on hover */
     }
-    
+
     &::-webkit-scrollbar-corner {
       background: #f3f4f6;
     }
   }
-  
-  /* Alternative: Apply directly to specific elements */
-  .table-container {
-    overflow-x: auto;
-    
-    &::-webkit-scrollbar {
-      height: 8px;
-    }
-    
-    &::-webkit-scrollbar-track {
-      background: #f3f4f6;
-      border-radius: 4px;
-    }
-    
-    &::-webkit-scrollbar-thumb {
-      background-color: #9ca3af;
-      border-radius: 4px;
-      border: 1px solid #e5e7eb;
-    }
-    
-    &::-webkit-scrollbar-thumb:hover {
-      background-color: #6b7280;
-    }
-  }
 `;
+
 
 import {
   flexRender,
@@ -116,6 +93,7 @@ const TaskList = ({
   const [columnVisibility, setColumnVisibility] = React.useState({});
   const [isPending, startTransition] = useTransition();
   const [rowSelection, setRowSelection] = React.useState({});
+  const [isHideCompleted, setIsHideCompleted] = React.useState(true);
 
   const [sorting, setSorting] = React.useState([]);
   const [taskDetailOpen, setTaskDetailOpen] = React.useState(false);
@@ -128,6 +106,12 @@ const TaskList = ({
       (entry) => entry.user === userId
     );
 
+    const userGroupByEntry = project?.data?.userGroupBy?.find(
+      (entry) => entry.user === userId
+    );
+
+    setGroupBy(userGroupByEntry?.groupBy || "dueDate");
+
     const visible = userColumnsEntry?.visibleColumns || [];
 
     const visibility = Object.fromEntries(
@@ -135,7 +119,7 @@ const TaskList = ({
     );
 
     setColumnVisibility(visibility);
-  }, [project?.data?.userColumns, session?.user?.id]);
+  }, [project?.data?.userColumns, project?.data?.userGroupBy,session?.user?.id]);
 
   // filter out the current user
   const employeeList = departmentEmployees?.filter((employee) => {
@@ -155,6 +139,17 @@ const TaskList = ({
 
   const filteredTasks = React.useMemo(() => {
     let tasks = project?.tasks || [];
+    tasks = tasks.filter((task) => {
+      const userBoardMap = task.perUserBoardMap?.[session.user.id];
+    
+      if (isHideCompleted) {
+        // Hide task if it is completed (i.e., completedAt is NOT null)
+        return userBoardMap?.completedAt === null;
+      }
+    
+      // Show all if not hiding completed
+      return true;
+    });
 
     if (incomingOutgoing === "incoming") {
       tasks = tasks.filter((task) => task.type === "incoming");
@@ -189,7 +184,7 @@ const TaskList = ({
       flatten(task);
       return flatValues.some((val) => val.includes(query));
     });
-  }, [project?.tasks, searchQuery, incomingOutgoing, selectedEmployee]);
+  }, [project?.tasks, searchQuery,isHideCompleted, incomingOutgoing, selectedEmployee]);
 
   // Helper function to toggle specific group
   const toggleGroup = (groupName) => {
@@ -310,10 +305,10 @@ const TaskList = ({
     {
       accessorKey: "name",
       header: () => (
-        <div className="flex items-center gap-2 min-w-[180px] text-center">
+        <div className="flex items-center gap-2 min-w-[180px] text-center ">
           <Icon
             icon="heroicons:user"
-            className="w-4 h-4 text-muted-foreground"
+            className="w-3 h-3 text-muted-foreground"
           />
           Name
         </div>
@@ -328,7 +323,7 @@ const TaskList = ({
         <div className="flex items-center gap-2 min-w-[130px] justify-center">
           <Icon
             icon="heroicons:users"
-            className="w-4 h-4 text-muted-foreground"
+            className="w-3 h-3 text-muted-foreground"
           />
           Created By
         </div>
@@ -342,7 +337,7 @@ const TaskList = ({
         <div className="flex items-center gap-2 min-w-[60px] justify-center">
           <Icon
             icon="heroicons:arrow-path"
-            className="w-4 h-4 text-muted-foreground"
+            className="w-3 h-3 text-muted-foreground"
           />
           Department
         </div>
@@ -356,7 +351,7 @@ const TaskList = ({
         <div className="flex items-center gap-2 min-w-[130px] justify-center">
           <Icon
             icon="heroicons:users"
-            className="w-4 h-4 text-muted-foreground"
+            className="w-3 h-3 text-muted-foreground"
           />
           Assigned To
         </div>
@@ -370,7 +365,7 @@ const TaskList = ({
         <div className="flex items-center gap-2 min-w-[150px] justify-center">
           <Icon
             icon="heroicons:calendar"
-            className="w-4 h-4 text-muted-foreground"
+            className="w-3 h-3 text-muted-foreground"
           />
           Due Date
         </div>
@@ -384,7 +379,7 @@ const TaskList = ({
         <div className="flex items-center text-center gap-2 min-w-[150px] justify-center">
           <Icon
             icon="heroicons:bell"
-            className="w-4 h-4 text-muted-foreground"
+            className="w-3 h-3 text-muted-foreground"
           />
           Reminder
         </div>
@@ -398,7 +393,7 @@ const TaskList = ({
         <div className="flex items-center gap-2 min-w-[60px] justify-center">
           <Icon
             icon="heroicons:arrow-path"
-            className="w-4 h-4 text-muted-foreground"
+            className="w-3 h-3 text-muted-foreground"
           />
           Priority
         </div>
@@ -412,7 +407,7 @@ const TaskList = ({
         <div className="flex items-center gap-2 min-w-[80px] justify-center">
           <Icon
             icon="heroicons:users"
-            className="w-4 h-4 text-muted-foreground"
+            className="w-3 h-3 text-muted-foreground"
           />
           Status
         </div>
@@ -426,7 +421,7 @@ const TaskList = ({
         <div className="flex items-center gap-2 min-w-[70px] justify-center">
           <Icon
             icon="heroicons:users"
-            className="w-4 h-4 text-muted-foreground"
+            className="w-3 h-3 text-muted-foreground"
           />
           Frequency
         </div>
@@ -440,7 +435,7 @@ const TaskList = ({
         <div className="flex items-center gap-2 min-w-[140px] justify-center">
           <Icon
             icon="heroicons:arrow-path"
-            className="w-4 h-4 text-muted-foreground"
+            className="w-3 h-3 text-muted-foreground"
           />
           Forward
         </div>
@@ -454,7 +449,7 @@ const TaskList = ({
         <div className="flex items-center gap-2 min-w-[140px] justify-center">
           <Icon
             icon="heroicons:arrow-path"
-            className="w-4 h-4 text-muted-foreground"
+            className="w-3 h-3 text-muted-foreground"
           />
           Followers
         </div>
@@ -468,7 +463,7 @@ const TaskList = ({
         <div className="flex items-center gap-2 min-w-[140px] justify-center">
           <Icon
             icon="heroicons:arrow-path"
-            className="w-4 h-4 text-muted-foreground"
+            className="w-3 h-3 text-muted-foreground"
           />
           Members
         </div>
@@ -482,7 +477,7 @@ const TaskList = ({
         <div className="flex items-center gap-2 min-w-[50px] justify-center">
           <Icon
             icon="heroicons:calendar"
-            className="w-4 h-4 text-muted-foreground"
+            className="w-3 h-3 text-muted-foreground"
           />
           Prove
         </div>
@@ -493,10 +488,10 @@ const TaskList = ({
     {
       accessorKey: "target",
       header: () => (
-        <div className="flex items-center gap-2 min-w-[80px] justify-center">
+        <div className="flex items-center gap-2 min-w-[140px] justify-center">
           <Icon
             icon="heroicons:calendar"
-            className="w-4 h-4 text-muted-foreground"
+            className="w-3 h-3 text-muted-foreground"
           />
           Target
         </div>
@@ -507,10 +502,10 @@ const TaskList = ({
     {
       accessorKey: "achive",
       header: () => (
-        <div className="flex items-center gap-2 min-w-[80px] justify-center">
+        <div className="flex items-center gap-2 min-w-[140px] justify-center">
           <Icon
             icon="heroicons:calendar"
-            className="w-4 h-4 text-muted-foreground"
+            className="w-3 h-3 text-muted-foreground"
           />
           Achive
         </div>
@@ -521,10 +516,10 @@ const TaskList = ({
     {
       accessorKey: "due",
       header: () => (
-        <div className="flex items-center gap-2 min-w-[80px] justify-center">
+        <div className="flex items-center gap-2 min-w-[140px] justify-center">
           <Icon
             icon="heroicons:calendar"
-            className="w-4 h-4 text-muted-foreground"
+            className="w-3 h-3 text-muted-foreground"
           />
           Due
         </div>
@@ -538,7 +533,7 @@ const TaskList = ({
         <div className="flex items-center gap-2 min-w-[160px] justify-center">
           <Icon
             icon="heroicons:calendar"
-            className="w-4 h-4 text-muted-foreground"
+            className="w-3 h-3 text-muted-foreground"
           />
           Timeline
         </div>
@@ -553,7 +548,7 @@ const TaskList = ({
         <div className="flex items-center gap-2 min-w-[160px] ">
           <Icon
             icon="heroicons:calendar"
-            className="w-4 h-4 text-muted-foreground"
+            className="w-3 h-3 text-muted-foreground"
           />
           Completed At
         </div>
@@ -567,7 +562,7 @@ const TaskList = ({
         <div className="flex items-center gap-2 min-w-[160px] justify-center">
           <Icon
             icon="heroicons:calendar"
-            className="w-4 h-4 text-muted-foreground"
+            className="w-3 h-3 text-muted-foreground"
           />
           Verified At
         </div>
@@ -582,7 +577,7 @@ const TaskList = ({
         <div className="flex items-center gap-2 min-w-[70px] justify-center">
           <Icon
             icon="heroicons:users"
-            className="w-4 h-4 text-muted-foreground"
+            className="w-3 h-3 text-muted-foreground"
           />
           Type
         </div>
@@ -597,7 +592,7 @@ const TaskList = ({
         <div className="flex items-center gap-2 min-w-[65px] justify-center">
           <Icon
             icon="heroicons:ellipsis-horizontal-16-solid"
-            className="w-4 h-4 text-muted-foreground"
+            className="w-3 h-3 text-muted-foreground"
           />
           Actions
         </div>
@@ -634,7 +629,7 @@ const TaskList = ({
     }
   };
 
-  const handleSaveColumnSettings = async () => {
+  const handleSaveColumnSettings = async (type, requiredData) => {
     const visibleColumns = Object.entries(columnVisibility)
       .filter(([_, isVisible]) => isVisible)
       .map(([columnId]) => columnId);
@@ -642,13 +637,25 @@ const TaskList = ({
     console.log(visibleColumns);
     startTransition(async () => {
       try {
-        const data = {
-          type: "updateColumn",
-          sprint: project._id,
-          data: {
-            visibleColumns,
-          },
-        };
+        let data;
+        if (type === "updateColumn") {
+          data = {
+            type: "updateColumn",
+            sprint: project._id,
+            data: {
+              visibleColumns,
+            },
+          };
+        }
+        if (type === "groupBy") {
+          data = {
+            type: "groupBy",
+            sprint: project._id,
+            data: {
+              groupBy: requiredData.key,
+            },
+          };
+        }
         // Call the API to create or update task
         const response = await updateSprint(data, session);
 
@@ -742,7 +749,10 @@ const TaskList = ({
             ].map((key, index) => (
               <DropdownMenuItem
                 key={index}
-                onClick={() => setGroupBy(key)}
+                onClick={() => {
+                  setGroupBy(key);
+                  handleSaveColumnSettings("groupBy", {key});
+                }}
                 className="capitalize"
               >
                 {key}
@@ -781,6 +791,7 @@ const TaskList = ({
                     <p className="text-sm leading-5 capitalize text-foreground">
                       {column.id}
                     </p>
+
                     <Switch
                       size="sm"
                       color="primary"
@@ -805,99 +816,110 @@ const TaskList = ({
           <Button
             variant="outline"
             size="sm"
-            onClick={() => handleSaveColumnSettings()}
+            onClick={() => handleSaveColumnSettings('updateColumn')}
             className="text-xs"
           >
             Save
           </Button>
         )}
+        <p className="text-xs text-muted-foreground">
+          {isHideCompleted ? "Hide" : "Show"} Completed
+        </p>
+
+        <Switch
+          size="sm"
+          color="primary"
+          checked={isHideCompleted}
+          onCheckedChange={(value) => setIsHideCompleted(!!value)}
+        />
       </div>
 
       {/* Main Table with Header */}
       <Card className=" custom-scrollbar ">
-        <CardContent className="p-0" >
-        <div className="table-container">
-        <Table className="mb-4">
-          <TableHeader>
-            {table.getHeaderGroups().map((headerGroup, index) => (
-              <TableRow key={index}>
-                {headerGroup.headers.map((header, index) => (
-                  <TableHead
-                    key={index}
-                    className={cn(
-                      "text-xs",
-                      header.column.id === "name" &&
-                        "sticky left-0 z-20 bg-white min-w-[200px] "
-                    )}
-                  >
-                    {flexRender(
-                      header.column.columnDef.header,
-                      header.getContext()
-                    )}
-                  </TableHead>
+        <CardContent className="p-0">
+          <div className="table-container">
+            <Table className="mb-4">
+              <TableHeader>
+                {table.getHeaderGroups().map((headerGroup, index) => (
+                  <TableRow key={index}>
+                    {headerGroup.headers.map((header, index) => (
+                      <TableHead
+                        key={index}
+                        className={cn(
+                          "text-xs",
+                          header.column.id === "name" &&
+                            "sticky left-0 z-20 bg-white min-w-[200px] bg-background drop-shadow-md "
+                        )}
+                      >
+                        {flexRender(
+                          header.column.columnDef.header,
+                          header.getContext()
+                        )}
+                      </TableHead>
+                    ))}
+                  </TableRow>
                 ))}
-              </TableRow>
-            ))}
-          </TableHeader>
+              </TableHeader>
 
-          {/* Task Groups */}
+              {/* Task Groups */}
 
-          <TableBody>
-            {Object.entries(groupedTasks).map(([groupName, tasks]) => (
-              <React.Fragment key={groupName}>
-                {/* Group Header */}
-                <TableRow>
-                  <TableCell
-                    className="sticky left-0 z-10 bg-white min-w-[200px] border-b "
-                    colSpan={1}
-                  >
-                    <div
-                      className="font-semibold text-foreground cursor-pointer select-none flex items-center capitalize"
-                      onClick={() => toggleGroup(groupName)}
-                    >
-                      <ChevronDown
-                        className={`w-4 h-4 mr-1 transition-transform ${
-                          collapsedGroups[groupName] ? "-rotate-90" : ""
-                        }`}
-                      />
-                      {groupName}
-                      {(collapsedGroups[groupName] || tasks.length === 0) && (
-                        <Badge
-                          variant="secondary"
-                          className="ml-2 w-4 h-4 p-0 text-xs font-medium items-center justify-center"
+              <TableBody>
+                {Object.entries(groupedTasks).map(([groupName, tasks]) => (
+                  <React.Fragment key={groupName}>
+                    {/* Group Header */}
+                    <TableRow>
+                      <TableCell
+                        className="sticky left-0 z-10 bg-white min-w-[200px]  bg-background drop-shadow-md "
+                        colSpan={1}
+                      >
+                        <div
+                          className="font-semibold text-foreground cursor-pointer select-none flex items-center capitalize"
+                          onClick={() => toggleGroup(groupName)}
                         >
-                          {tasks.length}
-                        </Badge>
-                      )}
-                    </div>
-                  </TableCell>
+                          <ChevronDown
+                            className={`w-4 h-4 mr-1 transition-transform ${
+                              collapsedGroups[groupName] ? "-rotate-90" : ""
+                            }`}
+                          />
+                          {groupName}
+                          {(collapsedGroups[groupName] ||
+                            tasks.length === 0) && (
+                            <Badge
+                              variant="secondary"
+                              className="ml-2 w-4 h-4 p-0 text-xs font-medium items-center justify-center"
+                            >
+                              {tasks.length}
+                            </Badge>
+                          )}
+                        </div>
+                      </TableCell>
 
-                  <TableCell
-                    colSpan={columns.length - 1}
-                    className="border-b bg-white"
-                  />
-                </TableRow>
+                      <TableCell
+                        colSpan={columns.length - 1}
+                        className="border-b bg-white"
+                      />
+                    </TableRow>
 
-                {/* Tasks */}
-                {!collapsedGroups[groupName] && tasks.length > 0 && (
-                  <TaskTable
-                    tasks={tasks}
-                    refetchSprint={refetchSprint}
-                    session={session}
-                    project={project}
-                    departmentEmployees={employeeList}
-                    columns={table.getVisibleFlatColumns()}
-                    handleTaskClick={handleTaskClick}
-                  />
-                )}
-              </React.Fragment>
-            ))}
-          </TableBody>
-        </Table>
-        </div>
+                    {/* Tasks */}
+                    {!collapsedGroups[groupName] && tasks.length > 0 && (
+                      <TaskTable
+                        tasks={tasks}
+                        refetchSprint={refetchSprint}
+                        session={session}
+                        project={project}
+                        departmentEmployees={employeeList}
+                        columns={table.getVisibleFlatColumns()}
+                        handleTaskClick={handleTaskClick}
+                      />
+                    )}
+                  </React.Fragment>
+                ))}
+              </TableBody>
+            </Table>
+          </div>
         </CardContent>
       </Card>
-      </Wrapper>
+    </Wrapper>
   );
 };
 

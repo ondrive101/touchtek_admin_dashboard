@@ -1575,6 +1575,13 @@ export async function POST(request) {
         );
       }
 
+      if(data.assignedTo[0] === sessionValidation.user.employeeCode) {
+        return NextResponse.json(
+          { status: "fail", message: "You can't assign task to yourself" },
+          { status: StatusCodes.BAD_REQUEST }
+        );
+      }
+
       const perUserBoardMap = {};
 
       if (group.title !== "Personal") {
@@ -2084,8 +2091,6 @@ export async function POST(request) {
             { status: StatusCodes.UNAUTHORIZED }
           );
         }
-
-
 
 
         //update task
@@ -3545,6 +3550,30 @@ export async function POST(request) {
           project.data.userColumns.push(payload);
         }
         project.markModified("data.userColumns");
+        await project.save();
+      }
+
+      if (data.type === "groupBy") {
+        const payload = {
+          user: sessionValidation.user.employeeCode,
+          groupBy: data.data.groupBy,
+        };
+
+        console.log("project", payload);
+        const existingEntryIndex = project.data.userGroupBy?.findIndex(
+          (uc) => uc.user === sessionValidation.user.employeeCode
+        );
+
+        if (existingEntryIndex >= 0) {
+          // Update existing
+          project.data.userGroupBy[existingEntryIndex].groupBy =
+            data.data.groupBy;
+        } else {
+          // Create new
+          project.data.userGroupBy = project.data.userGroupBy || [];
+          project.data.userGroupBy.push(payload);
+        }
+        project.markModified("data.userGroupBy");
         await project.save();
       }
 

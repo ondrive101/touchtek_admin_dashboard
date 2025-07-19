@@ -179,13 +179,13 @@ const ProjectLayout = ({
                 )}
               </div>
 
-              <div className="flex items-center gap-1 rounded border p-1 bg-muted">
+              <div className="flex items-center gap-1 rounded border p-1 bg-muted mb-1">
                 <Button
                   variant="ghost"
                   size="xs"
                   className={cn(
                     "px-2 text-xs",
-                    incomingOutgoing === "incoming" && "bg-primary text-white"
+                    incomingOutgoing === "incoming" && "bg-red-500 text-white"
                   )}
                   onClick={() =>
                     setIncomingOutgoing((prev) =>
@@ -202,7 +202,7 @@ const ProjectLayout = ({
                   size="sm"
                   className={cn(
                     "px-2 text-xs",
-                    incomingOutgoing === "outgoing" && "bg-primary text-white"
+                    incomingOutgoing === "outgoing" && "bg-teal-500 text-white"
                   )}
                   onClick={() =>
                     setIncomingOutgoing((prev) =>

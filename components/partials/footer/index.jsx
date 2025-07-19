@@ -85,14 +85,49 @@ export default Footer;
 const FooterContent = () => {
   return (
     <div className="flex flex-col md:flex-row items-center justify-between gap-4 text-muted-foreground text-center text-xs md:text-sm">
-      {/* Left: Social Media Icons */}
-      <div className=" flex space-x-3 justify-center ">
-        <Icon icon="flat-color-icons:google" className="size-6 " />
-        <Icon icon="ic:round-facebook" className="size-6   " />
-        <Icon icon="ic:baseline-apple" className="size-6  " />
-        <Icon icon="mdi:twitter" className="size-6   " />
-      </div>
 
+
+<div className="flex space-x-4 justify-center">
+      {/* Instagram */}
+      <a
+        href="https://www.instagram.com/touchtekindia?igsh=enc1dWFzMWY2NWg1"
+        target="_blank"
+        rel="noopener noreferrer"
+        aria-label="Instagram"
+      >
+        <Icon icon="mdi:instagram" className="size-6 hover:opacity-80 transition" />
+      </a>
+
+      {/* Website */}
+      <a
+        href="https://touchtek.in/"
+        target="_blank"
+        rel="noopener noreferrer"
+        aria-label="Website"
+      >
+        <Icon icon="mdi:web" className="size-6 hover:opacity-80 transition" />
+      </a>
+
+      {/* Facebook */}
+      <a
+        href="https://www.facebook.com/people/Touchtek-India/61573722944708/"
+        target="_blank"
+        rel="noopener noreferrer"
+        aria-label="Facebook"
+      >
+        <Icon icon="ic:round-facebook" className="size-6 hover:opacity-80 transition" />
+      </a>
+
+      {/* YouTube */}
+      <a
+        href="https://youtube.com/@touchtekindia?si=I1wDSVpTaW0CPaEx"
+        target="_blank"
+        rel="noopener noreferrer"
+        aria-label="YouTube"
+      >
+        <Icon icon="mdi:youtube" className="size-6 hover:opacity-80 transition text-red-600" />
+      </a>
+    </div>
       {/* Center: Copyright */}
       <p>
         COPYRIGHT © Touchtek {new Date().getFullYear()} All rights Reserved

@@ -101,15 +101,19 @@ const TreeNode = ({
             >
               {label}
             </span>
-  {node.badge && (
-    <Badge
+
+
+
+            {
+              node.badge > 0 && (
+                <Badge
       variant="secondary"
       className="text-xs px-1.5 py-0.5 rounded-full"
     >
       {node.badge}
     </Badge>
-  )}
-          
+              )}
+   
           </div>
 
           <div className="flex items-center gap-2">

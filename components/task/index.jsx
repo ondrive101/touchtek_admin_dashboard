@@ -136,7 +136,7 @@ const Task = ({ session, navCollapsedSize }) => {
 
       const fontMap = {
         folder: "font-semibold text-[15px]",
-        item: "text-[14px] font-normal ",
+        item: "text-[13px]  cursor-pointer text-default-700",
       };
 
       // Handle Daily Task separately (flattened as items)
@@ -162,6 +162,7 @@ const Task = ({ session, navCollapsedSize }) => {
         children: item.projects.map((project) => ({
           id: project._id,
           label: project.title,
+          badge:project.tasks.length,
           type: "item",
           icon: <File />,
           font: fontMap.item,

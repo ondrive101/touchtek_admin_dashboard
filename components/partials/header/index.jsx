@@ -7,6 +7,7 @@ import ProfileInfo from "./profile-info";
 import VerticalHeader from "./vertical-header";
 import Notification from "@/components/notification";
 import AddTask from "./add-task";
+import {Search} from "lucide-react";
 
 import HorizontalMenu from "./horizontal-menu";
 import NotificationMessage from "./notification-message";
@@ -127,6 +128,19 @@ const Header = ({ handleOpenSearch, trans }) => {
               sidebarType={sidebarType}
               handleOpenSearch={handleOpenSearch}
             />
+                   <div className="flex items-center md:gap-6 gap-3 rounded-md border backdrop-blur-lg p-2 w-[30%] cursor-pointer">
+           <div>
+             <button
+               className=" inline-flex  gap-2 items-center text-default-600 text-sm"
+              //  onClick={handleOpenSearch}
+             >
+               <span>
+                 <Search className=" h-4 w-4" />
+               </span>
+               <span className=" md:block hidden"> Search...</span>
+             </button>
+           </div>
+      </div>
             <NavTools
               isDesktop={isDesktop}
               isMobile={isMobile}
