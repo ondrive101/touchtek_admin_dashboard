@@ -22,18 +22,22 @@ cloudinary.config({
 // Utility function to upload buffer to Cloudinary
 const uploadToCloudinary = (buffer, options) => {
   return new Promise((resolve, reject) => {
+    const timeout = setTimeout(() => {
+      reject(new Error("Upload timed out after 15s"));
+    }, 15000); // safety timeout
+
     const stream = cloudinary.uploader.upload_stream(
       options,
       (error, result) => {
-        if (error)
-          reject(new Error("Cloudinary upload failed: " + error.message));
+        clearTimeout(timeout);
+        if (error) reject(new Error("Cloudinary upload failed: " + error.message));
         else resolve(result);
       }
     );
+
     streamifier.createReadStream(buffer).pipe(stream);
   });
 };
-
 // Session validation function
 
 const validateSession = async (session) => {
@@ -198,6 +202,8 @@ export async function POST(request) {
         filePublicId: "",
       };
 
+      console.log(data)
+
       // Upload file to Cloudinary
       const options = {
         folder: folder,
@@ -251,34 +257,16 @@ export async function POST(request) {
 
           //find task by id
           const task = await Task.findById(data.source);
+          console.log(task)
           if (!task) {
             return NextResponse.json(
               { status: "fail", message: "Task not found" },
               { status: StatusCodes.BAD_REQUEST }
             );
           }
+          console.log(task.data)
 
           task.data.comments.push(comment);
-
-          //add timeline comment
-          const commentEntry = {
-            action: "comment-audio",
-            time: new Date().toISOString(),
-            content: {
-              audio: {
-                file: file,
-                filePublicId: filePublicId,
-              },
-            },
-            by: {
-              name: sessionValidation.user.name,
-              employeeCode: sessionValidation.user.employeeCode,
-              connectionID: sessionValidation.user.connectionID,
-              departmentId: sessionValidation.user.department.code,
-              departmentName: sessionValidation.user.department.name,
-            },
-          };
-          task.data.timeline.push(commentEntry);
 
           //add activity
           const activityEntry = {
