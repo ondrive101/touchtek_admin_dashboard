@@ -29,6 +29,8 @@ const Kanban = async () => {
             },
           ]}
         />
+    
+    
       <Main
         session={session}
         departmentEmployees={departmentEmployees?.data}

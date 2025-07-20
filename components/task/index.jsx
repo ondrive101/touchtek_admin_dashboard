@@ -218,7 +218,7 @@ const Task = ({ session, navCollapsedSize }) => {
   };
 
   return (
-    <>
+    <div className="">
       {taskGroups?.data?.length > 0 ? (
         <div className="app-height overflow-hidden  relative z-10">
           {/*small screens */}
@@ -381,7 +381,7 @@ const Task = ({ session, navCollapsedSize }) => {
           setOpen={setShowCreateProject}
         />
       )}
-    </>
+</div> 
   );
 };
 

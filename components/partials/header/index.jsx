@@ -8,7 +8,7 @@ import VerticalHeader from "./vertical-header";
 import Notification from "@/components/notification";
 import AddTask from "./add-task";
 import {Search} from "lucide-react";
-
+import StickyNotes from "./sticky";
 import HorizontalMenu from "./horizontal-menu";
 import NotificationMessage from "./notification-message";
 
@@ -30,6 +30,7 @@ const NavTools = ({ isDesktop, isMobile, sidebarType }) => {
 
       {/* <NotificationMessage /> */}
       <Notification/>
+      <StickyNotes/>
 
 
       <div className="ltr:pl-2 rtl:pr-2">
