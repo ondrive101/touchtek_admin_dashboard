@@ -7,6 +7,7 @@ import { comparePassword } from "@/lib/utils/password";
 dayjs.extend(isSameOrBefore);
 import User from "@/lib/models/User";
 import Product from "@/lib/models/Product";
+import StickyNote from "@/lib/models/StickyNote";
 import Supplier from "@/lib/models/Supplier";
 import { hashPassword } from "@/lib/utils/password";
 import { generatCode } from "@/lib/utils/required";
@@ -132,7 +133,7 @@ export async function POST(request) {
   if (reqBody.route === "getNotificationMessages") {
     try {
       const employeeList = await Employee.find({}).sort({});
-      const projects = await TaskProject.find({}).sort({})
+      const projects = await TaskProject.find({}).sort({});
 
       const today = dayjs().startOf("day");
 
@@ -189,7 +190,7 @@ export async function POST(request) {
       const filteredTasks = tasks.filter((task) => {
         const isCreator = task.createdByDepartment?.employeeId === userId;
         const isAssignTo = task.assignedTo?.includes(userId);
-        const isTagged = task.tag?.includes(userId)
+        const isTagged = task.tag?.includes(userId);
         // const isForwardTo = task.forwardTo.find()
 
         if (isCreator || isAssignTo || isTagged) return true;
@@ -201,28 +202,27 @@ export async function POST(request) {
       });
 
       const taskList = filteredTasks.map((task) => {
-  
-        const project = projects.find((p) => p._id.toString() === task.projectId);
+        const project = projects.find(
+          (p) => p._id.toString() === task.projectId
+        );
         // console.log('project', project)
-  
-      
-          
+
         const isCreator = task.createdByDepartment?.employeeId === userId;
         const isAssignTo = task.assignedTo?.includes(userId);
         const isTagged = task.data?.comments?.some((comment) =>
           (comment.tag || []).some((member) => member?.employeeCode === userId)
         );
-        const isForwardTo = task.forwardTo?.includes(userId)
+        const isForwardTo = task.forwardTo?.includes(userId);
 
         const p = task;
-        p.project = project
+        p.project = project;
         p.user = isCreator
           ? "creator"
           : isAssignTo
           ? "assignTo"
           : isTagged
           ? "tagged"
-          :isForwardTo
+          : isForwardTo
           ? "forward"
           : "";
 
@@ -393,6 +393,141 @@ export async function POST(request) {
         message: "return successfully",
         // data: profile,
       });
+    } catch (e) {
+      return NextResponse.json(
+        {
+          status: "fail",
+          message: e.message || "An error occurred...",
+        },
+        { status: StatusCodes.BAD_REQUEST }
+      );
+    }
+  }
+
+  if (reqBody.route === "createStickyNote") {
+    console.log("payload received", reqBody);
+    try {
+      // validate fields
+      if (!reqBody.data.title || !reqBody.data.content || !reqBody.data.color) {
+        return NextResponse.json(
+          { status: "fail", message: "Title, content and color are required" },
+          { status: StatusCodes.BAD_REQUEST }
+        );
+      }
+
+      const payload = {
+        title: reqBody.data.title,
+        content: reqBody.data.content,
+        color: reqBody.data.color,
+        createdByDepartment: {
+          departmentId: sessionValidation.user.department.code,
+          teamId: sessionValidation.user.team.teamID,
+          employeeId: sessionValidation.user.employeeCode,
+          connectionID: sessionValidation.user.connectionID,
+        },
+        data: {
+          base: "",
+        },
+        status: "active",
+      };
+      const stickyNote = await StickyNote.create(payload);
+      if (!stickyNote) {
+        return NextResponse.json(
+          { status: "fail", message: "unable to create new sticky note" },
+          { status: StatusCodes.BAD_REQUEST }
+        );
+      }
+      return NextResponse.json({
+        status: "success",
+        message: "return successfully",
+        data: stickyNote,
+      });
+    } catch (e) {
+      return NextResponse.json(
+        {
+          status: "fail",
+          message: e.message || "An error occurred...",
+        },
+        { status: StatusCodes.BAD_REQUEST }
+      );
+    }
+  }
+
+  if (reqBody.route === "getStickyNotes") {
+    try {
+      console.log("called getStickyNotes", sessionValidation.user.employeeCode);
+  
+    const List = await StickyNote.find({
+      "createdByDepartment.employeeId": sessionValidation.user.employeeCode,
+      status: "active"
+    }).sort({
+      createdAt: -1,
+    });
+
+      console.log("List", List);
+
+      return NextResponse.json({
+        status: "success",
+        message: "return successfully",
+        data: List,
+      });
+    } catch (e) {
+      return NextResponse.json(
+        {
+          status: "fail",
+          message: e.message || "An error occurred...",
+        },
+        { status: StatusCodes.BAD_REQUEST }
+      );
+    }
+  }
+
+  if (reqBody.route === "updateStickyNote") {
+    console.log("payload received", reqBody);
+    try {
+
+      if(reqBody.data.type === "delete"){
+        const stickyNote = await StickyNote.findOneAndDelete({
+          _id: reqBody.data.data.id,
+        });
+        if (!stickyNote) {
+          return NextResponse.json(
+            { status: "fail", message: "Sticky note not found" },
+            { status: StatusCodes.BAD_REQUEST }
+          );
+        }
+        return NextResponse.json({
+          status: "success",
+          message: "Sticky note deleted successfully",
+        });
+        
+      }
+      if(reqBody.data.type === "update"){
+        const updateData = {};
+        if (reqBody.data.data.title !== undefined) updateData.title = reqBody.data.data.title;
+        if (reqBody.data.data.content !== undefined) updateData.content = reqBody.data.data.content;
+        if (reqBody.data.data.color !== undefined) updateData.color = reqBody.data.data.color;
+
+        const stickyNote = await StickyNote.findOneAndUpdate(
+          { _id: reqBody.data.data.id },
+          updateData,
+          { new: true, runValidators: true }
+        );
+        if (!stickyNote) {
+          return NextResponse.json(
+            { status: "fail", message: "Sticky note not found" },
+            { status: StatusCodes.BAD_REQUEST }
+          );
+        }
+     
+
+        return NextResponse.json({
+          status: "success",
+          message: "Sticky note updated successfully",
+        });
+        
+      }
+    
     } catch (e) {
       return NextResponse.json(
         {

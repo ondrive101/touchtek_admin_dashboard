@@ -125,3 +125,101 @@ export async function editProfile(data,session) {
     };
   }
 }
+
+
+export async function createStickyNote(data,session) {
+  try {
+    const sessionNew = {
+      user: (({ image, ...rest }) => rest)(session.user),
+    };
+
+    const payload = {
+      route: "createStickyNote",
+      data,
+      session: sessionNew,
+      createdByDepartment: {
+        employeeId: session.user.id,
+        employeeCode: session.user.employeeCode,
+        employeeName: session.user.name,
+        employeeImage: session.user.image,
+      },
+    };
+
+
+    const response = await api.post("/reqQ/controller/main", payload);
+    return response.data;
+  } catch (error) {
+    console.error("Error creating sticky note:", error);
+    return {
+      status: "fail",
+      success: false,
+      message:
+        error.response?.data?.message ||
+        error.message ||
+        error.response?.data?.error ||
+        "Something went wrong!",
+    };
+  }
+}
+
+export async function getStickyNotes(session) {
+  try {
+    const sessionNew = {
+      user: (({ image, ...rest }) => rest)(session.user),
+    };
+
+    const payload = {
+      route: "getStickyNotes",
+      session: sessionNew,
+    };
+
+
+    const response = await api.post("/reqQ/controller/main", payload);
+    return response.data;
+  } catch (error) {
+    console.error("Error getting sticky notes:", error);
+    return {
+      status: "fail",
+      success: false,
+      message:
+        error.response?.data?.message ||
+        error.message ||
+        error.response?.data?.error ||
+        "Something went wrong!",
+    };
+  }
+}
+export async function updateStickyNote(data,session) {
+  try {
+    const sessionNew = {
+      user: (({ image, ...rest }) => rest)(session.user),
+    };
+
+    const payload = {
+      route: "updateStickyNote",
+      data,
+      session: sessionNew,
+      createdByDepartment: {
+        employeeId: session.user.id,
+        employeeCode: session.user.employeeCode,
+        employeeName: session.user.name,
+        employeeImage: session.user.image,
+      },
+    };
+
+
+    const response = await api.post("/reqQ/controller/main", payload);
+    return response.data;
+  } catch (error) {
+    console.error("Error updating sticky note:", error);
+    return {
+      status: "fail",
+      success: false,
+      message:
+        error.response?.data?.message ||
+        error.message ||
+        error.response?.data?.error ||
+        "Something went wrong!",
+    };
+  }
+}

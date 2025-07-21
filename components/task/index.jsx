@@ -1,6 +1,6 @@
 "use client";
 import * as React from "react";
-import { Folder, File, Briefcase, User, Users, Clock } from "lucide-react";
+import { Folder, File, Briefcase, User, Users, Clock, Menu } from "lucide-react";
 import { Nav } from "./sidebar";
 import { cn } from "@/lib/utils";
 import { Loader2, Plus } from "lucide-react";
@@ -48,7 +48,7 @@ const Task = ({ session, navCollapsedSize }) => {
     boardFilter: "all",
     priorityFilter: "all",
   });
-
+  const openSidebar = () => setShowSidebar(true);
   const {
     data: taskGroups,
     isLoading: taskGroupsLoading,
@@ -59,8 +59,6 @@ const Task = ({ session, navCollapsedSize }) => {
     queryFn: () => getTaskGroups(session),
     enabled: !!session,
   });
-
-  console.log("taskGroups", taskGroups);
 
   const {
     data: sprintData,
@@ -75,7 +73,6 @@ const Task = ({ session, navCollapsedSize }) => {
 
   useEffect(() => {
     if (sprintData) {
-      console.log("sprintData", sprintData);
       setSprint(sprintData);
     }
   }, [sprintData]);
@@ -85,14 +82,6 @@ const Task = ({ session, navCollapsedSize }) => {
       console.log("groupId", groupId);
     }
   }, [groupId, groupClicked]);
-
-  // useEffect(() => {
-  //   if (selectedSprintID) {
-  //     getTaskProject(selectedSprintID, filter, session).then((res) => {
-  //       setSprint(res);
-  //     });
-  //   }
-  // }, [filter]);
 
   if (taskGroupsLoading) {
     return <LayoutLoader />;
@@ -106,8 +95,6 @@ const Task = ({ session, navCollapsedSize }) => {
     );
   }
 
-
-
   if (sprintError) {
     return (
       <div className="text-red-500 text-center mt-4">
@@ -116,7 +103,6 @@ const Task = ({ session, navCollapsedSize }) => {
     );
   }
 
-  // With this:
   const defaultLayout = [265, 440, 655];
   const total = defaultLayout.reduce((a, b) => a + b, 0);
   const layoutInPercentages = defaultLayout.map((val) =>
@@ -136,10 +122,9 @@ const Task = ({ session, navCollapsedSize }) => {
 
       const fontMap = {
         folder: "font-semibold text-[15px]",
-        item: "text-[13px]  cursor-pointer text-default-700",
+        item: "text-[13px] cursor-pointer text-default-700",
       };
 
-      // Handle Daily Task separately (flattened as items)
       if (groupTitle === "Daily Task") {
         return item.projects.map((project) => ({
           id: project._id,
@@ -151,7 +136,6 @@ const Task = ({ session, navCollapsedSize }) => {
         }));
       }
 
-      // Other groups as folders with children
       return {
         id: item._id,
         label: groupTitle,
@@ -162,7 +146,7 @@ const Task = ({ session, navCollapsedSize }) => {
         children: item.projects.map((project) => ({
           id: project._id,
           label: project.title,
-          badge:project.tasks.length,
+          badge: project.tasks.length,
           type: "item",
           icon: <File />,
           font: fontMap.item,
@@ -175,13 +159,17 @@ const Task = ({ session, navCollapsedSize }) => {
       const orderB = b.order ?? 9999;
       return orderA - orderB;
     });
-  const handleSprintSelect = async (node) => {
-    console.log("calling in", node);
 
+  const handleSprintSelect = async (node) => {
     if (node.type === "item") {
       setSelectedSprintID(node.id);
+      // Close mobile sidebar after selection
+      if (isDesktop) {
+        setShowSidebar(false);
+      }
     }
   };
+
   const handleCreateProject = async (data) => {
     try {
       setLoading(true);
@@ -220,32 +208,71 @@ const Task = ({ session, navCollapsedSize }) => {
   return (
     <div className="">
       {taskGroups?.data?.length > 0 ? (
-        <div className="app-height overflow-hidden  relative z-10">
-          {/*small screens */}
+        <div className="app-height overflow-hidden relative z-10">
+          {/* Mobile Menu Button */}
+          {isDesktop && (
+            <div className="md:hidden fixed top-4 left-4 z-[1000]">
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setShowSidebar(true)}
+                className="bg-background/80 backdrop-blur-sm"
+              >
+                <Menu className="h-4 w-4" />
+              </Button>
+            </div>
+          )}
+
+          {/* Mobile sidebar backdrop */}
           {isDesktop && showSidebar && (
             <div
-              className=" bg-background/60 backdrop-filter
-         backdrop-blur-sm absolute w-full flex-1 inset-0 z-[99] rounded-md"
+              className="bg-background/60 backdrop-filter backdrop-blur-sm absolute w-full flex-1 inset-0 z-[99] rounded-md"
               onClick={() => setShowSidebar(false)}
-            ></div>
+            />
           )}
-          {isDesktop && showSidebar && (
+
+          {/* Mobile sidebar */}
+          {isDesktop && (
             <div
               className={cn(
-                "absolute h-full top-0 md:w-[260px] w-[200px] z-[999]",
+                "absolute h-full top-0 md:w-[280px] w-[260px] z-[999] transition-all duration-300 ease-in-out",
                 {
-                  "left-0": isDesktop && showSidebar,
-                  "-left-full": isDesktop && !showSidebar,
+                  "left-0": showSidebar,
+                  "-left-full": !showSidebar,
                 }
               )}
             >
               <Card className="h-full pb-0 overflow-auto no-scrollbar">
-                <CardContent>{/* make it for small screens */}</CardContent>
+                <CardHeader className="pb-3">
+                  <div className="flex justify-between items-center">
+                    <h3 className="font-semibold text-lg">Projects</h3>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => setShowSidebar(false)}
+                      className="h-6 w-6 p-0"
+                    >
+                      ×
+                    </Button>
+                  </div>
+                </CardHeader>
+                <CardContent className="pt-0">
+                  <Nav
+                    isCollapsed={false}
+                    data={groupNavigationData}
+                    onSelect={handleSprintSelect}
+                    setGroupId={setGroupId}
+                    setShowCreateProject={setShowCreateProject}
+                    setGroupClicked={setGroupClicked}
+                    handleGroupClick={handleGroupClick}
+                  />
+                </CardContent>
               </Card>
             </div>
           )}
+
           <TooltipProvider delayDuration={0}>
-            {/* large screens */}
+            {/* Desktop layout with resizable panels */}
             <ResizablePanelGroup
               direction="horizontal"
               onLayout={(sizes) => {
@@ -253,8 +280,9 @@ const Task = ({ session, navCollapsedSize }) => {
                   sizes
                 )}`;
               }}
-              className="relative "
+              className="relative"
             >
+              {/* Desktop sidebar */}
               {!isDesktop && (
                 <ResizablePanel
                   defaultSize={layoutInPercentages[0]}
@@ -271,7 +299,7 @@ const Task = ({ session, navCollapsedSize }) => {
                   className={cn(
                     "",
                     isCollapsed &&
-                      "min-w-[50px] transition-all duration-300 ease-in-out "
+                      "min-w-[50px] transition-all duration-300 ease-in-out"
                   )}
                 >
                   <Card className="h-full overflow-auto no-scrollbar">
@@ -288,21 +316,26 @@ const Task = ({ session, navCollapsedSize }) => {
                         setShowCreateProject={setShowCreateProject}
                         setGroupClicked={setGroupClicked}
                         handleGroupClick={handleGroupClick}
-                        // handleCreateProject={handleCreateProject}
                       />
                     </CardContent>
                   </Card>
                 </ResizablePanel>
               )}
+              
               {!isDesktop && <ResizableHandle withHandle />}
-              <ResizablePanel defaultSize={layoutInPercentages[1]} minSize={30}>
+              
+              {/* Main content area */}
+              <ResizablePanel 
+                defaultSize={isDesktop ? 100 : layoutInPercentages[1]} 
+                minSize={30}
+                className={cn(isDesktop && "ml-0")}
+              >
                 {sprint?.data ? (
                   <Card className="h-full">
                     <CardContent className="overflow-y-auto no-scrollbar h-full px-0">
                       {sprintLoading && (
-                        <div className=" h-screen flex items-center justify-center flex-col space-y-2">
-                          {/* <SiteLogo className=" h-10 w-10 text-primary" /> */}
-                          <span className=" inline-flex gap-1">
+                        <div className="h-screen flex items-center justify-center flex-col space-y-2">
+                          <span className="inline-flex gap-1">
                             <PropagateLoader
                               color="#2db9c2"
                               size={20}
@@ -318,6 +351,7 @@ const Task = ({ session, navCollapsedSize }) => {
                           refetchSprint={sprintRefetch}
                           filter={filter}
                           setFilter={setFilter}
+                          openSidebar={openSidebar}
                         />
                       )}
                     </CardContent>
@@ -336,6 +370,17 @@ const Task = ({ session, navCollapsedSize }) => {
                         <p className="mt-1 text-sm font-medium text-default-400">
                           Please select a sprint to view its details
                         </p>
+                        {/* Mobile: Show button to open sidebar */}
+                        {isDesktop && (
+                          <Button
+                            variant="outline"
+                            onClick={() => setShowSidebar(true)}
+                            className="mt-4"
+                          >
+                            <Menu className="w-4 h-4 mr-2" />
+                            Browse Projects
+                          </Button>
+                        )}
                       </div>
                     </CardContent>
                   </Card>
@@ -346,10 +391,10 @@ const Task = ({ session, navCollapsedSize }) => {
         </div>
       ) : (
         <Blank className="max-w-[353px] mx-auto space-y-4">
-          <div className=" text-xl font-semibold text-default-900">
+          <div className="text-xl font-semibold text-default-900">
             No Task Projects Here
           </div>
-          <div className=" text-default-600 text-sm">
+          <div className="text-default-600 text-sm">
             There is no task project create. If you create a new task project
             then click this button & create new board.
           </div>
@@ -371,8 +416,6 @@ const Task = ({ session, navCollapsedSize }) => {
 
       {showCreateProject && (
         <AddProject
-          // project={project}
-          // refetchSprint={refetchSprint}
           taskGroupsRefetch={taskGroupsRefetch}
           groupClicked={groupClicked}
           groupId={groupId}
@@ -381,7 +424,7 @@ const Task = ({ session, navCollapsedSize }) => {
           setOpen={setShowCreateProject}
         />
       )}
-</div> 
+    </div>
   );
 };
 

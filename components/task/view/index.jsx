@@ -5,7 +5,7 @@ import ProjectHeader from "./project-header";
 import EditProject from "../edit-project";
 import PageLink from "./page-link";
 import { Icon } from "@iconify/react";
-import { Plus } from "lucide-react";
+import { Plus, Menu } from "lucide-react"; // ← Add Menu import
 import Team from "./team";
 import ListView from "./list-view";
 import { Crown } from "@/components/svg";
@@ -29,6 +29,7 @@ import { getDepartmentEmployees } from "@/action/task/controller";
 import avatar from "@/public/images/avatar/avatar-4.jpg";
 import { cn } from "@/lib/utils";
 import { Loader2 } from "lucide-react";
+import { useMediaQuery } from "@/hooks/use-media-query"; // ← Add this import
 
 const ProjectLayout = ({
   project,
@@ -36,6 +37,7 @@ const ProjectLayout = ({
   refetchSprint,
   filter,
   setFilter,
+  openSidebar // ← Already received
 }) => {
   const [incomingOutgoing, setIncomingOutgoing] = React.useState("");
   const [activeTab, setActiveTab] = useState("list");
@@ -43,6 +45,10 @@ const ProjectLayout = ({
   const [loading, setLoading] = React.useState(true);
   const [isPending, startTransition] = useTransition();
   const [open, setOpen] = React.useState(false);
+  
+  // ← Add mobile detection
+  const isMobile = useMediaQuery("(max-width: 1280px)");
+
   const {
     data: departmentEmployees,
     isLoading: departmentEmployeesLoading,
@@ -61,7 +67,7 @@ const ProjectLayout = ({
   if (departmentEmployeesError) {
     return <div>Error fetching department employees</div>;
   }
-  // console.log("selectedEmployee", selectedEmployee);
+
   const handleDeselectEmployee = () => {
     setSelectedEmployee(null);
   };
@@ -76,17 +82,14 @@ const ProjectLayout = ({
             status: "deleted",
           },
         };
-        // Call the API to create or update task
         const response = await updateSprint(data, session);
 
         if (response.status === "success") {
-          // Show success message
           toast.success(response.message, {
             duration: 1000,
           });
 
           setOpen(false);
-          // reload page 2 second
           setTimeout(() => {
             window.location.reload();
           }, 2000);
@@ -115,17 +118,29 @@ const ProjectLayout = ({
         defaultToast={false}
       />
 
-      <Card className="mb-4 ">
-        <CardFooter className="gap-x-4 gap-y-3  lg:gap-x-6 pb-0 pt-2 flex-wrap">
+      <Card className="mb-4">
+        <CardFooter className="gap-x-4 gap-y-3 lg:gap-x-6 pb-0 pt-2 flex-wrap">
           <div className="flex-1">
             <div className="flex flex-wrap justify-between gap-4">
               <div className="flex items-center justify-between text-xl font-medium text-default-950 gap-2">
-                {/* Project Title */}
+                
+                {/* ← Mobile Menu Button - Add this before everything else */}
+                {isMobile && openSidebar && (
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="h-8 w-8 xl:hidden flex-shrink-0"
+                    onClick={openSidebar}
+                  >
+                    <Menu className="w-5 h-5" />
+                  </Button>
+                )}
+
+                {/* Project Avatar */}
                 {project?.title !== "daily task" && (
                   <TooltipProvider>
                     <Tooltip>
                       <TooltipTrigger>
-                        {/* <Crown className="h-8 w-8" /> */}
                         <Avatar className="h-8 w-8">
                           <AvatarImage src={avatar?.src} />
                           <AvatarFallback className="capitalize">
@@ -141,8 +156,11 @@ const ProjectLayout = ({
                     </Tooltip>
                   </TooltipProvider>
                 )}
-                <h1 className="truncate capitalize">{project?.title} </h1>
+                
+                {/* Project Title */}
+                <h1 className="truncate capitalize">{project?.title}</h1>
 
+                {/* Project Actions */}
                 {project?.title !== "daily task" && (
                   <div className="flex items-center gap-2 bg-blue-100/30 border border-blue-100 px-3 py-1 rounded-md">
                     <Button
@@ -150,7 +168,6 @@ const ProjectLayout = ({
                       variant="ghost"
                       color="destructive"
                       className="h-7 w-7"
-                      // onClick={() => setOpen(true)}
                       onClick={() => toast.error("This feature is disabled")}
                     >
                       <Icon icon="heroicons:trash" className="h-4 w-4" />
@@ -165,7 +182,7 @@ const ProjectLayout = ({
 
                 {/* Selected Employee with Deselect Button */}
                 {selectedEmployee && (
-                  <div className="flex items-center gap-2 bg-blue-100  px-3 py-1 rounded-md">
+                  <div className="flex items-center gap-2 bg-blue-100 px-3 py-1 rounded-md">
                     <span className="capitalize text-sm">
                       {selectedEmployee?.name}
                     </span>
@@ -179,6 +196,7 @@ const ProjectLayout = ({
                 )}
               </div>
 
+              {/* Incoming/Outgoing Buttons */}
               <div className="flex items-center gap-1 rounded border p-1 bg-muted mb-1">
                 <Button
                   variant="ghost"
@@ -223,6 +241,8 @@ const ProjectLayout = ({
           />
         </CardFooter>
       </Card>
+
+      {/* Tab Content */}
       {activeTab === "team" && (
         <Team
           project={project}
