@@ -229,7 +229,7 @@ const AddTask = () => {
           hover:text-primary text-default-500 dark:text-default-800 rounded-full"
         onClick={() => setOpen(true)}
       >
-        <Plus className="w-5 h-5" />
+        <Plus className="w-4 h-4" />
       </Button>
 
       <Dialog open={open} onOpenChange={onClose}>

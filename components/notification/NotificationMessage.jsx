@@ -8,7 +8,7 @@ function insertDateDividers(messagesRaw = []) {
   // Step 1: Normalize and parse all message timestamps
   const messages = messagesRaw?.map((msg) => {
     if (msg.isDateDivider) return msg; // already a divider
-    const parsedTime = dayjs(msg.time, [
+    const parsedTime = dayjs(msg.time , [
       "YYYY-MM-DD HH:mm:ss",
       "Today at HH:mm",
       "Yesterday at HH:mm",
@@ -107,6 +107,8 @@ export const NotificationTaskMessage = ({ message, handleTaskClick,session,handl
       type: "comment",
     })),
   ];
+
+  console.log("unifiedMessages", unifiedMessages);
 
   // Sort and insert date dividers
   const timelineItems = insertDateDividers(unifiedMessages);

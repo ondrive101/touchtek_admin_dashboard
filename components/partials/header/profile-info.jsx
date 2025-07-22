@@ -27,8 +27,8 @@ const ProfileInfo = () => {
             <Image
               src={session?.user?.image}
               alt={session?.user?.name ?? ""}
-              width={36}
-              height={36}
+              width={27}
+              height={27}
               className="rounded-full"
             />
           )}

@@ -125,7 +125,7 @@ const FooterContent = () => {
         rel="noopener noreferrer"
         aria-label="YouTube"
       >
-        <Icon icon="mdi:youtube" className="size-6 hover:opacity-80 transition text-red-600" />
+        <Icon icon="mdi:youtube" className="size-6 hover:opacity-80 transition" />
       </a>
     </div>
       {/* Center: Copyright */}

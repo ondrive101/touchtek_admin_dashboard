@@ -94,7 +94,7 @@ const TaskList = ({
   const [columnVisibility, setColumnVisibility] = React.useState({});
   const [isPending, startTransition] = useTransition();
   const [rowSelection, setRowSelection] = React.useState({});
-  const [isHideCompleted, setIsHideCompleted] = React.useState(true);
+  const [isHideCompleted, setIsHideCompleted] = React.useState();
 
   const [sorting, setSorting] = React.useState([]);
   const [taskDetailOpen, setTaskDetailOpen] = React.useState(false);
@@ -111,7 +111,13 @@ const TaskList = ({
       (entry) => entry.user === userId
     );
 
+    const userHiddenTasksEntry = project?.data?.hiddenTasks?.find(
+      (entry) => entry.user === userId
+    );
+
     setGroupBy(userGroupByEntry?.groupBy || "dueDate");
+    setIsHideCompleted(userHiddenTasksEntry?.hiddenTasks);
+    console.log("userHiddenTasksEntry", userHiddenTasksEntry);
 
     const visible = userColumnsEntry?.visibleColumns || [];
 
@@ -120,7 +126,7 @@ const TaskList = ({
     );
 
     setColumnVisibility(visibility);
-  }, [project?.data?.userColumns, project?.data?.userGroupBy,session?.user?.id]);
+  }, [project?.data?.userColumns, project?.data?.hiddenTasks, project?.data?.userGroupBy,session?.user?.id]);
 
   // filter out the current user
   const employeeList = departmentEmployees?.filter((employee) => {
@@ -145,7 +151,7 @@ const TaskList = ({
     
       if (isHideCompleted) {
         // Hide task if it is completed (i.e., completedAt is NOT null)
-        return userBoardMap?.completedAt === null;
+        return userBoardMap?.hidden === false;
       }
     
       // Show all if not hiding completed
@@ -657,6 +663,15 @@ const TaskList = ({
             },
           };
         }
+        if (type === "hiddenTasks") {
+          data = {
+            type: "hiddenTasks",
+            sprint: project._id,
+            data: {
+              hiddenTasks: requiredData.hiddenTasks,
+            },
+          };
+        }
         // Call the API to create or update task
         const response = await updateSprint(data, session);
 
@@ -831,7 +846,10 @@ const TaskList = ({
           size="sm"
           color="primary"
           checked={isHideCompleted}
-          onCheckedChange={(value) => setIsHideCompleted(!!value)}
+          onCheckedChange={() => {
+            setIsHideCompleted(!isHideCompleted);
+            handleSaveColumnSettings("hiddenTasks", {hiddenTasks: !isHideCompleted});
+          }}
         />
       </div>
 

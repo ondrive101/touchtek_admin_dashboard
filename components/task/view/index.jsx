@@ -163,15 +163,21 @@ const ProjectLayout = ({
                 {/* Project Actions */}
                 {project?.title !== "daily task" && (
                   <div className="flex items-center gap-2 bg-blue-100/30 border border-blue-100 px-3 py-1 rounded-md">
+
+            
+
+
+                    {project?.group?.title === "Personal" && (
                     <Button
                       size="icon"
                       variant="ghost"
                       color="destructive"
                       className="h-7 w-7"
-                      onClick={() => toast.error("This feature is disabled")}
+                      onClick={() => setOpen(true)}
                     >
                       <Icon icon="heroicons:trash" className="h-4 w-4" />
                     </Button>
+                    )}
                     <EditProject
                       project={project}
                       session={session}

@@ -76,6 +76,28 @@ import {
   getDepartmentEmployees,
 } from "@/action/task/controller";
 import { Edit, Trash } from "lucide-react";
+const getBrowserAudioConfig = () => {
+  const isSafari = /^((?!chrome|android).)*safari/i.test(navigator.userAgent);
+  
+  if (isSafari && MediaRecorder.isTypeSupported('audio/mp4')) {
+    return {
+      mimeType: 'audio/mp4',
+      blobType: 'audio/mp4'
+    };
+  } else if (MediaRecorder.isTypeSupported('audio/webm')) {
+    return {
+      mimeType: 'audio/webm',
+      blobType: 'audio/webm'
+    };
+  }
+  
+  // Fallback
+  return {
+    mimeType: undefined,
+    blobType: 'audio/wav'
+  };
+};
+
 
 const handleAudioRecording = () => {
   // console.log("handleAudioRecording called.");
@@ -87,6 +109,13 @@ const handleAudioRecording = () => {
   const startRecording = async () => {
     // console.log("About to request mic access...");
     try {
+      // Check MediaRecorder support first
+      if (!window.MediaRecorder) {
+        const message =
+          "MediaRecorder not supported in this browser. Please update your browser or use Chrome/Firefox.";
+        toast.error(message);
+        return { status: "error", message };
+      }
       // Check if there's at least one audio input device available
       const devices = await navigator.mediaDevices.enumerateDevices();
       const hasMic = devices.some((device) => device.kind === "audioinput");
@@ -104,7 +133,12 @@ const handleAudioRecording = () => {
 
       // Request mic access
       stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      mediaRecorder = new MediaRecorder(stream);
+      
+    // ✅ ADD getBrowserAudioConfig HERE
+    const audioConfig = getBrowserAudioConfig();
+    const options = audioConfig.mimeType ? { mimeType: audioConfig.mimeType } : {};
+    
+      mediaRecorder = new MediaRecorder(stream, options);
 
       audioChunks = [];
 
@@ -149,11 +183,14 @@ const handleAudioRecording = () => {
         });
       }
 
-      mediaRecorder.onstop = () => {
-        const audioBlob = new Blob(audioChunks, { type: "audio/webm" });
-        stream?.getTracks().forEach((track) => track.stop());
-        resolve({ status: "stopped", blob: audioBlob });
-      };
+       mediaRecorder.onstop = () => {
+      // ✅ ADD getBrowserAudioConfig HERE
+      const audioConfig = getBrowserAudioConfig();
+      const audioBlob = new Blob(audioChunks, { type: audioConfig.blobType }); // ✅ Use dynamic type
+      
+      stream?.getTracks().forEach((track) => track.stop());
+      resolve({ status: "stopped", blob: audioBlob });
+    };
 
       mediaRecorder.stop();
     });
@@ -228,7 +265,6 @@ const TaskSheet = ({
 
   comments?.forEach((comment) => {
     // console.log(comment?.content);
-
   });
 
   // reset edit mode on close
@@ -434,8 +470,7 @@ const TaskSheet = ({
               content: {
                 taskId: task._id,
                 replyText: replyCommentText,
-                commentId: commentId
-              
+                commentId: commentId,
               },
               tag: newTagComment,
               text: newComment,
@@ -460,7 +495,7 @@ const TaskSheet = ({
               type: "comment-text",
               content: {
                 taskId: task._id,
-                previousEdits: []
+                previousEdits: [],
               },
               tag: newTagComment,
               text: newComment,
@@ -491,7 +526,6 @@ const TaskSheet = ({
           setComments(response.data?.data?.comments);
           setActivity(response.data?.data?.activity);
           setLoading(false);
-       
         }
         if (response.status === "fail" || response.status === "error") {
           toast.error(response.message, {
@@ -572,7 +606,6 @@ const TaskSheet = ({
         const response = await addTaskFile(formDataObj, session);
 
         if (response.status === "success") {
-      
           toast.success("Audio added successfully", {
             duration: 1000,
           });
@@ -649,14 +682,16 @@ const TaskSheet = ({
         side="right"
         onClose={() => handleClose()}
         closeIcon={<X className="h-4 w-4 relative top-4" />}
-        className={cn("w-[85%] md:max-w-[600px] p-0 z-[1000]")}
+        className={cn("w-[85%] md:max-w-[600px] p-0 z-[1000] flex-grow")}
       >
         <ScrollArea className="h-[100%]" ref={scrollAreaRef}>
-          <SheetHeader className="sm:flex-row justify-between gap-3 space-y-0 border-b border-default-200  px-2 xl:px-5 py-5">
-            <div className="flex items-center gap-4 ">
-              {editTaskMode ? (
-                <>
-                  <Popover open={openBoard} onOpenChange={setOpenBoard}>
+        
+    
+            <SheetHeader className="sm:flex-row justify-between gap-3 space-y-0 border-b border-default-200  px-2 xl:px-5 py-5">
+              <div className="flex items-center gap-4 ">
+                {editTaskMode ? (
+                  <>
+                    <Popover open={openBoard} onOpenChange={setOpenBoard}>
                     <PopoverTrigger asChild>
                       <Button
                         type="button"
@@ -740,7 +775,7 @@ const TaskSheet = ({
                     />
                     Complete
                   </Button>
-                  
+
                   <Button
                     color="secondary"
                     variant="outline"
@@ -759,7 +794,9 @@ const TaskSheet = ({
                 <Icon
                   icon="heroicons:eye"
                   className="size-5 text-gray-500 cursor-pointer"
-                  onClick={()=> toast.error("This functionality not ready yet")}
+                  onClick={() =>
+                    toast.error("This functionality not ready yet")
+                  }
                 />
                 <Avatar className="h-5 w-5">
                   <AvatarImage src={avatar1?.src} />
@@ -768,7 +805,13 @@ const TaskSheet = ({
                   </AvatarFallback>
                 </Avatar>
                 <div className="h-6 border-l border-gray-300"></div>
-                <Attachments files={files} task={task} session={session} refetchSprint={refetchSprint} setFiles={setFiles}/>
+                <Attachments
+                  files={files}
+                  task={task}
+                  session={session}
+                  refetchSprint={refetchSprint}
+                  setFiles={setFiles}
+                />
 
                 {editTaskMode ? (
                   <div className="flex gap-2">
@@ -799,7 +842,9 @@ const TaskSheet = ({
                 <Icon
                   icon="heroicons:ellipsis-horizontal"
                   className="size-5 text-gray-500 cursor-pointer"
-                  onClick={()=> toast.error("This functionality not ready yet")}
+                  onClick={() =>
+                    toast.error("This functionality not ready yet")
+                  }
                 />
                 <Icon
                   icon="heroicons:arrows-pointing-out"
@@ -904,9 +949,12 @@ const TaskSheet = ({
               <div className="mt-6 text-xs text-gray-600 font-semibold mb-2">
                 Description
               </div>
-              <Textarea placeholder="Type Here.." variant="ghost" />
+              <Textarea placeholder="Type Here.." variant="ghost" rows="11"/>
             </div>
           </div>
+
+  
+       
 
           {/* Bottom section */}
           <Tabs
@@ -929,265 +977,254 @@ const TaskSheet = ({
             </TabsList>
             <TabsContent value="activity">
               {/* <ScrollArea className="h-[200px]"> */}
-                {activity?.length > 0 ? (
-                  activity
-                    ?.sort((a, b) => new Date(a.time) - new Date(b.time))
-                    .map((activity, index) => (
-                      <div
-                        className="p-4 overflow-y-auto max-h-48"
-                        key={activity?.id}
-                      >
-                        <div className="flex gap-3">
-                          {activity.action === "create-task" ? (
-                            <>
-                              {activity?.by?.name} created this task on{" "}
-                              {dayjs(activity?.time).format(
-                                "DD-MMM-YYYY HH:mm"
-                              )}
-                            </>
-                          ) : activity.action === "edit-task" ? (
-                            <>
-                              {activity?.by?.name} edited this task on{" "}
-                              {dayjs(activity?.time).format(
-                                "DD-MMM-YYYY HH:mm"
-                              )}
-                            </>
+              {activity?.length > 0 ? (
+                activity
+                  ?.sort((a, b) => new Date(a.time) - new Date(b.time))
+                  .map((activity, index) => (
+                    <div
+                      className="p-4 overflow-y-auto max-h-48"
+                      key={activity?.id}
+                    >
+                      <div className="flex gap-3">
+                        {activity.action === "create-task" ? (
+                          <>
+                            {activity?.by?.name} created this task on{" "}
+                            {dayjs(activity?.time).format("DD-MMM-YYYY HH:mm")}
+                          </>
+                        ) : activity.action === "edit-task" ? (
+                          <>
+                            {activity?.by?.name} edited this task on{" "}
+                            {dayjs(activity?.time).format("DD-MMM-YYYY HH:mm")}
+                          </>
+                        ) : (
+                          <>
+                            <Avatar className="h-6 w-6">
+                              <AvatarImage src={avatar1?.src} />
+                              <AvatarFallback className="capitalize">
+                                {activity?.by?.name?.charAt(0) || "U"}
+                              </AvatarFallback>
+                            </Avatar>
+                            <div className="text-sm">
+                              <div className="font-bold text-gray-900 leading-none capitalize">
+                                {activity?.by?.name}
+                                <span className="font-normal text-gray-500 ml-2">
+                                  {activity?.action === "delete-comment-text"
+                                    ? "deleted comment text on"
+                                    : activity?.action ===
+                                      "delete-comment-audio"
+                                    ? "deleted comment audio on"
+                                    : activity?.action === "comment-text"
+                                    ? "commented a text on"
+                                    : activity?.action === "comment-audio"
+                                    ? "commented audio on"
+                                    : activity?.action === "comment-edit"
+                                    ? "edited comment on"
+                                    : activity?.action === "comment-reply"
+                                    ? "replied to comment on"
+                                    : activity?.action === "comment-like"
+                                    ? "liked comment on"
+                                    : activity?.action === "deleteComment"
+                                    ? "deleted comment on"
+                                    : ""}{" "}
+                                  {dayjs(activity?.time).format(
+                                    "D-MMM-YYYY HH:mm"
+                                  )}
+                                </span>
+                              </div>
+                              <div>
+                                {activity?.action === "comment-audio" ||
+                                activity?.action === "delete-comment-audio" ? (
+                                  <audio
+                                    controls
+                                    src={activity?.content?.audio?.file}
+                                    className="h-6 rounded-md w-full/2 mt-2"
+                                  />
+                                ) : activity?.action === "comment-text" ||
+                                  activity?.action === "delete-comment-text" ? (
+                                  activity?.content?.text
+                                ) : (
+                                  ""
+                                )}
+                              </div>
+                            </div>
+                          </>
+                        )}
+                      </div>
+                    </div>
+                  ))
+              ) : (
+                <div className="p-4 overflow-y-auto max-h-48">
+                  <div className="flex gap-3">
+                    <div className="text-sm">
+                      <div className="font-medium text-gray-500 leading-none capitalize text-center">
+                        No comments
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              )}
+            </TabsContent>
+            <TabsContent value="comment">
+              {/* <ScrollArea className="h-[200px]" ref={scrollAreaRef}> */}
+              {comments?.length > 0 ? (
+                comments?.map((comment, index) => (
+                  <div
+                    className="p-4 overflow-y-auto max-h-48 hover:bg-gray-100"
+                    key={comment?.id}
+                  >
+                    <div className="flex gap-3">
+                      <Avatar className="h-6 w-6">
+                        <AvatarImage src={avatar1?.src} />
+                        <AvatarFallback className="capitalize">
+                          {task?.createdByDepartment?.employeeName?.charAt(0) ||
+                            "U"}
+                        </AvatarFallback>
+                      </Avatar>
+
+                      <div className="text-sm relative group w-full">
+                        <div className="font-bold text-gray-900 leading-none capitalize flex items-center">
+                          {comment?.author}
+                          <span className="font-normal text-gray-500 ml-2">
+                            {dayjs(comment?.timestamp).format(
+                              "DD-MMM-YYYY HH:mm"
+                            )}
+                          </span>
+                          {comment?.content?.isLiked === true && (
+                            <ThumbsUp className="w-4 h-4 text-yellow-500 hover:text-yellow-600 cursor-pointer ml-2" />
+                          )}
+                        </div>
+
+                        <div className="pr-8">
+                          {" "}
+                          {/* Give padding-right so icons don't overlap */}
+                          {comment?.type === "comment-audio" ? (
+                            <audio
+                              controls
+                              src={comment?.data?.audio?.file}
+                              className="h-6 rounded-md w-full/2 mt-2"
+                            />
                           ) : (
-                            <>
-                              <Avatar className="h-6 w-6">
-                                <AvatarImage src={avatar1?.src} />
-                                <AvatarFallback className="capitalize">
-                                  {activity?.by?.name?.charAt(0) || "U"}
-                                </AvatarFallback>
-                              </Avatar>
-                              <div className="text-sm">
-                                <div className="font-bold text-gray-900 leading-none capitalize">
-                                  {activity?.by?.name}
-                                  <span className="font-normal text-gray-500 ml-2">
-                                    { activity?.action ===
-                                        "delete-comment-text"
-                                      ? "deleted comment text on"
-                                      : activity?.action ===
-                                        "delete-comment-audio"
-                                      ? "deleted comment audio on"
-                                      :activity?.action === "comment-text"
-                                      ? "commented a text on"
-                                      :activity?.action === "comment-audio"
-                                      ? "commented audio on"
-                                      :activity?.action === "comment-edit"
-                                      ? "edited comment on"
-                                      :activity?.action === "comment-reply"
-                                      ? "replied to comment on"
-                                      :activity?.action === "comment-like"
-                                      ? "liked comment on"
-                                      :activity?.action === "deleteComment"
-                                      ? "deleted comment on"
-                                      :  ""}{" "}
-                                    {dayjs(activity?.time).format(
-                                      "D-MMM-YYYY HH:mm"
-                                    )}
-                                  </span>
-                                </div>
+                            <div>
+                              {editMode && editingComment === comment.id ? (
+                                <Textarea
+                                  defaultValue={""}
+                                  className="w-full mt-1"
+                                  onChange={(e) =>
+                                    setEditedCommentText(e.target.value)
+                                  }
+                                />
+                              ) : editMode && replyComment === comment.id ? (
+                                <Textarea
+                                  defaultValue={""}
+                                  className="w-full mt-1"
+                                  onChange={(e) =>
+                                    setReplyCommentText(e.target.value)
+                                  }
+                                />
+                              ) : (
                                 <div>
-                                  {activity?.action === "comment-audio" ||
-                                  activity?.action ===
-                                    "delete-comment-audio" ? (
-                                    <audio
-                                      controls
-                                      src={activity?.content?.audio?.file}
-                                      className="h-6 rounded-md w-full/2 mt-2"
-                                    />
-                                  ) : activity?.action === "comment-text" ||
-                                    activity?.action ===
-                                      "delete-comment-text" ? (
-                                    activity?.content?.text
-                                  ) : (
-                                    ""
+                                  {/* Display main comment text */}
+                                  <div className="mt-1">{comment?.text}</div>
+                                  {/* Display old text if it exists (indicating an edit) */}
+                                  {comment?.content?.oldText && (
+                                    <div className="mt-2 text-gray-500 italic bg-gray-100 p-2 rounded-md">
+                                      <span className="font-semibold">
+                                        Previous version:{" "}
+                                      </span>
+                                      {comment?.content?.oldText}
+                                    </div>
+                                  )}
+                                  {/* Display reply text if it exists (indicating a reply) */}
+                                  {comment?.content?.replyText && (
+                                    <div className="mt-2 text-gray-700 bg-blue-50 p-2 rounded-md border-l-4 border-blue-500">
+                                      <span className="font-semibold">
+                                        Reply:{" "}
+                                      </span>
+                                      {comment?.content?.replyText}
+                                    </div>
                                   )}
                                 </div>
-                              </div>
+                              )}
+                            </div>
+                          )}
+                        </div>
+
+                        {/* Edit & Delete icons (visible on hover) */}
+                        <div className="absolute top-0 right-0 flex gap-2 opacity-0 group-hover:opacity-100 transition-opacity ">
+                          {editMode &&
+                          (editingComment === comment.id ||
+                            replyComment === comment.id) ? (
+                            <Check
+                              className="w-4 h-4 text-blue-500 hover:text-blue-600 cursor-pointer"
+                              disabled={loading}
+                              onClick={() => {
+                                handleSaveComment(comment.id);
+                              }}
+                            />
+                          ) : (
+                            <>
+                              <ThumbsUp
+                                className="w-4 h-4 text-yellow-500 hover:text-yellow-600 cursor-pointer"
+                                onClick={() =>
+                                  handleUpdateComment("comment-like", {
+                                    commentId: comment.id,
+                                  })
+                                }
+                              />
+                              <Reply
+                                className="w-4 h-4 text-red-500 hover:text-red-600 cursor-pointer"
+                                onClick={() => {
+                                  setEditMode(true);
+                                  setReplyComment(comment.id);
+                                }}
+                              />
+                              <Edit
+                                className="w-4 h-4 text-blue-500 hover:text-blue-600 cursor-pointer"
+                                onClick={() => {
+                                  setEditMode(true);
+                                  setEditingComment(comment.id);
+                                }}
+                              />
+                            </>
+                          )}
+                          {editMode &&
+                          (editingComment === comment.id ||
+                            replyComment === comment.id) ? (
+                            <X
+                              className="w-4 h-4 text-red-500 hover:text-red-600 cursor-pointer"
+                              onClick={() => {
+                                setEditMode(false);
+                                setEditingComment(null);
+                                setEditedCommentText("");
+                                setReplyComment(null);
+                                setReplyCommentText("");
+                              }}
+                            />
+                          ) : (
+                            <>
+                              <Trash
+                                className="w-4 h-4 text-red-500 hover:text-red-600 cursor-pointer"
+                                onClick={() => handleDeleteComment(comment.id)}
+                              />
                             </>
                           )}
                         </div>
                       </div>
-                    ))
-                ) : (
-                  <div className="p-4 overflow-y-auto max-h-48">
-                    <div className="flex gap-3">
-                      <div className="text-sm">
-                        <div className="font-medium text-gray-500 leading-none capitalize text-center">
-                          No comments
-                        </div>
+                    </div>
+                  </div>
+                ))
+              ) : (
+                <div className="p-4 overflow-y-auto max-h-48">
+                  <div className="flex gap-3">
+                    <div className="text-sm">
+                      <div className="font-medium text-gray-500 leading-none capitalize text-center">
+                        No comments
                       </div>
                     </div>
                   </div>
-                )}
-       
-            </TabsContent>
-            <TabsContent value="comment">
-              {/* <ScrollArea className="h-[200px]" ref={scrollAreaRef}> */}
-                {comments?.length > 0 ? (
-                  comments?.map((comment, index) => (
-                    <div
-                      className="p-4 overflow-y-auto max-h-48 hover:bg-gray-100"
-                      key={comment?.id}
-                    >
-                      <div className="flex gap-3">
-                        <Avatar className="h-6 w-6">
-                          <AvatarImage src={avatar1?.src} />
-                          <AvatarFallback className="capitalize">
-                            {task?.createdByDepartment?.employeeName?.charAt(
-                              0
-                            ) || "U"}
-                          </AvatarFallback>
-                        </Avatar>
+                </div>
+              )}
 
-                        <div className="text-sm relative group w-full">
-                          <div className="font-bold text-gray-900 leading-none capitalize flex items-center">
-                            {comment?.author}
-                            <span className="font-normal text-gray-500 ml-2">
-                              {dayjs(comment?.timestamp).format(
-                                "DD-MMM-YYYY HH:mm"
-                              )}
-                            </span>
-                            {comment?.content?.isLiked === true && (
-                              <ThumbsUp className="w-4 h-4 text-yellow-500 hover:text-yellow-600 cursor-pointer ml-2" />
-                            )}
-                          </div>
-
-                          <div className="pr-8">
-                            {" "}
-                            {/* Give padding-right so icons don't overlap */}
-                            {comment?.type === "comment-audio" ? (
-                              <audio
-                                controls
-                                src={comment?.data?.audio?.file}
-                                className="h-6 rounded-md w-full/2 mt-2"
-                              />
-                            ) : (
-                              <div>
-                                {editMode && editingComment === comment.id ? (
-                                  <Textarea
-                                    defaultValue={''}
-                                    className="w-full mt-1"
-                                    onChange={(e) =>
-                                      setEditedCommentText(e.target.value)
-                                    }
-                                  />
-                                ) : editMode && replyComment === comment.id ? (
-                                  <Textarea
-                                    defaultValue={''}
-                                    className="w-full mt-1"
-                                    onChange={(e) =>
-                                      setReplyCommentText(e.target.value)
-                                    }
-                                  />
-                                ) : (
-                                  <div>
-                                    {/* Display main comment text */}
-                                    <div className="mt-1">{comment?.text}</div>
-                                    {/* Display old text if it exists (indicating an edit) */}
-                                    {comment?.content?.oldText && (
-                                      <div className="mt-2 text-gray-500 italic bg-gray-100 p-2 rounded-md">
-                                        <span className="font-semibold">
-                                          Previous version:{" "}
-                                        </span>
-                                        {comment?.content?.oldText}
-                                      </div>
-                                    )}
-                                    {/* Display reply text if it exists (indicating a reply) */}
-                                    {comment?.content?.replyText && (
-                                      <div className="mt-2 text-gray-700 bg-blue-50 p-2 rounded-md border-l-4 border-blue-500">
-                                        <span className="font-semibold">
-                                          Reply:{" "}
-                                        </span>
-                                        {comment?.content?.replyText}
-                                      </div>
-                                    )}
-                                  </div>
-                                )}
-                              </div>
-                            )}
-                          </div>
-
-                          {/* Edit & Delete icons (visible on hover) */}
-                          <div className="absolute top-0 right-0 flex gap-2 opacity-0 group-hover:opacity-100 transition-opacity ">
-                            {editMode &&
-                            (editingComment === comment.id ||
-                              replyComment === comment.id) ? (
-                              <Check
-                                className="w-4 h-4 text-blue-500 hover:text-blue-600 cursor-pointer"
-                                disabled={loading}
-                                onClick={() => {
-                                  handleSaveComment(comment.id);
-                                }}
-                              />
-                            ) : (
-                              <>
-                                <ThumbsUp
-                                  className="w-4 h-4 text-yellow-500 hover:text-yellow-600 cursor-pointer"
-                                  onClick={() =>
-                                    handleUpdateComment("comment-like", {
-                                      commentId: comment.id,
-                                    })
-                                  }
-                                />
-                                <Reply
-                                  className="w-4 h-4 text-red-500 hover:text-red-600 cursor-pointer"
-                                  onClick={() => {
-                                    setEditMode(true);
-                                    setReplyComment(comment.id);
-                                  }}
-                                />
-                                <Edit
-                                  className="w-4 h-4 text-blue-500 hover:text-blue-600 cursor-pointer"
-                                  onClick={() => {
-                                    setEditMode(true);
-                                    setEditingComment(comment.id);
-                                  }}
-                                />
-                              </>
-                            )}
-                            {editMode &&
-                            (editingComment === comment.id ||
-                              replyComment === comment.id) ? (
-                              <X
-                                className="w-4 h-4 text-red-500 hover:text-red-600 cursor-pointer"
-                                onClick={() => {
-                                  setEditMode(false);
-                                  setEditingComment(null);
-                                  setEditedCommentText("");
-                                  setReplyComment(null);
-                                  setReplyCommentText("");
-                                }}
-                              />
-                            ) : (
-                              <>
-                                <Trash
-                                  className="w-4 h-4 text-red-500 hover:text-red-600 cursor-pointer"
-                                  onClick={() =>
-                                    handleDeleteComment(comment.id)
-                                  }
-                                />
-                              </>
-                            )}
-                          </div>
-                        </div>
-                      </div>
-                    </div>
-                  ))
-                ) : (
-                  <div className="p-4 overflow-y-auto max-h-48 mb-12">
-                    <div className="flex gap-3">
-                      <div className="text-sm">
-                        <div className="font-medium text-gray-500 leading-none capitalize text-center">
-                          No comments
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                )}
-            
               {/* Comment input */}
               <div className=" border border-gray-200 my-4 mx-2 rounded-md">
                 {isRecording && (
@@ -1331,6 +1368,7 @@ const TaskSheet = ({
               </div>
             </TabsContent>
           </Tabs>
+       
         </ScrollArea>
       </SheetContent>
     </Sheet>

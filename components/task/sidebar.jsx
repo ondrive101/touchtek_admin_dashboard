@@ -55,11 +55,11 @@ export function Nav({ isCollapsed = false,onSelect,data,setGroupId,setShowCreate
     );
   }
   return (
-    <div className="w-56 bg-background flex flex-col p-2">
+    <div className="w-56 bg-background flex flex-col p-0">
       {/* Header */}
-      <div className="p-4 border-b border-default-200 flex items-center justify-between">
-        <h2 className="text-lg font-semibold text-default-800">Groups</h2>
-        {/* <Notification /> */}
+      <div className="p-1 border-b border-default-200 flex items-center justify-between">
+        <h2 className="text-lg font-semibold text-default-800">Activity</h2>
+
       </div>
       {/* Tree Navigation */}
       <div className="flex-1 overflow-auto pb-4 pt-2">

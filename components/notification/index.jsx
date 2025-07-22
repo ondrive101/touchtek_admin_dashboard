@@ -89,8 +89,8 @@ const Notification = () => {
                 data-[state=open]:bg-default-100  dark:data-[state=open]:bg-default-200 
                  hover:text-primary text-default-500 dark:text-default-800  rounded-full  "
         >
-          <Bell className="h-5 w-5 " />
-          <Badge className=" w-4 h-4 p-0 text-xs  font-medium  items-center justify-center absolute left-[calc(100%-18px)] bottom-[calc(100%-16px)] ring-2 ring-primary-foreground">
+          <Bell className="h-4 w-4 " />
+          <Badge className=" w-3 h-3 p-0 text-xs  font-medium  items-center justify-center absolute left-[calc(100%-18px)] bottom-[calc(100%-16px)] ring-2 ring-primary-foreground">
             {taskCount}
           </Badge>
         </Button>
@@ -112,9 +112,9 @@ const Notification = () => {
               notificationRefetch={notificationRefetch}
             />
           )}
-          <aside className="w-full md:w-[320px] p-6 flex flex-col space-y-6 bg-white rounded-tr-2xl rounded-br-2xl">
+          {/* <aside className="w-full md:w-[320px] p-6 flex flex-col space-y-6 bg-white rounded-tr-2xl rounded-br-2xl">
             <NotificationPracticeBox />
-          </aside>
+          </aside> */}
         </div>
       </DialogContent>
 

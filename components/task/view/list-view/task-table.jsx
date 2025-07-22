@@ -26,6 +26,10 @@ const statusColorMap = {
   "in-progress": "bg-sky-500 text-white hover:bg-sky-600",      // 🔄 active work
   verified: "bg-purple-600 text-white hover:bg-purple-600",        // ✅ verified/approved
 };
+const typeColorMap = {
+  incoming: "bg-emerald-600 text-white hover:bg-emerald-600",     // ✅ success/complete
+  outgoing: "bg-amber-400 text-black hover:bg-amber-500",          // ⏳ upcoming/to-do
+};
 
 import {
   Avatar,
@@ -922,17 +926,7 @@ const TaskTable = ({
                           "DD-MM-YYYY hh:mm A"
                         )
                       : ""}
-                    {/* <Icon
-                      icon="heroicons:check-circle"
-                      className="w-5 h-5 text-green-500"
-                      onClick={() =>
-                        handleSaveEditTask(task, {
-                          boardId: project?.boards?.find(
-                            (board) => board.name === "Verified"
-                          )?.boardId,
-                        })
-                      }
-                    /> */}
+            
                           <Switch
                               size="sm"
                               color="primary"
@@ -949,8 +943,12 @@ const TaskTable = ({
                 break;
               case "type":
                 cellValue = (
-                  <Badge
-                    color="secondary"
+             <Badge
+                    className={cn(
+                      "flex items-center gap-1 text-sm font-medium h-6 whitespace-nowrap cursor-pointer",
+                      typeColorMap[task.type.toLowerCase()] ||
+                        "bg-gray-300 text-black"
+                    )}
                     onClick={() => startEditing(task._id, key, task.type)}
                   >
                     <span className="capitalize cursor-pointer">
@@ -972,6 +970,24 @@ const TaskTable = ({
                     >
                       <Icon icon="heroicons:trash" className="h-4 w-4" />
                     </Button>
+                    <Button
+                      size="icon"
+                      variant="ghost"
+                      className="h-7 w-7"
+                      onClick={() =>
+                        handleSaveEditTask(task, { hidden: "true" })
+                      }
+                    >
+
+
+                      {userBoardMap?.hidden ? (
+                        <Icon icon="heroicons:eye-slash" className="h-4 w-4" />
+                      ) : (
+                        <Icon icon="heroicons:eye" className="h-4 w-4" />
+                      )}
+                      
+                    </Button>
+                  
                   </div>
                 );
                 break;

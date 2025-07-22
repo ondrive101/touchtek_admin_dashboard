@@ -23,14 +23,14 @@ const NavTools = ({ isDesktop, isMobile, sidebarType }) => {
     <div className="nav-tools flex items-center  gap-2">
       {/* {isDesktop && <Language />} */}
       <AddTask />
-      {isDesktop && <FullScreen />}
+      {/* {isDesktop && <FullScreen />} */}
       {/* <Clock /> */}
 
       <ThemeButton />
 
       {/* <NotificationMessage /> */}
       <Notification/>
-      <StickyNotes/>
+      {/* <StickyNotes/> */}
 
 
       <div className="ltr:pl-2 rtl:pr-2">
@@ -123,20 +123,20 @@ const Header = ({ handleOpenSearch, trans }) => {
           "sticky top-0": navbarType === "sticky",
         })}
       >
-        <div className="w-full bg-card/90 backdrop-blur-lg md:px-6 px-[15px] py-3 border-b">
+        <div className="w-full bg-card/90 backdrop-blur-lg md:px-6 px-[15px] py-0 border-b">
           <div className="flex justify-between items-center h-full">
             <VerticalHeader
               sidebarType={sidebarType}
               handleOpenSearch={handleOpenSearch}
             />
-                   <div className="flex items-center md:gap-6 gap-3 rounded-md border backdrop-blur-lg p-2 w-[30%] cursor-pointer">
+                   <div className="flex items-center md:gap-6 gap-2 rounded-md border backdrop-blur-lg p-1 w-[50%] cursor-pointer">
            <div>
              <button
                className=" inline-flex  gap-2 items-center text-default-600 text-sm"
               //  onClick={handleOpenSearch}
              >
                <span>
-                 <Search className=" h-4 w-4" />
+                 <Search className=" h-3 w-3" />
                </span>
                <span className=" md:block hidden"> Search...</span>
              </button>

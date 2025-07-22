@@ -256,12 +256,6 @@ const Reminder = ({ task, session, refetchSprint }) => {
           <Bell className="h-4 w-4" />
         </Button>
 
-        {/* Reminder indicator */}
-        {/* {hasExistingReminder && userBoardMapEntry?.reminders?.length > 0 && (
-          <div className="absolute -top-2 -right-2 bg-primary text-white text-xs rounded-full w-5 h-5 flex items-center justify-center">
-            <Bell className="h-3 w-3" />
-          </div>
-        )} */}
       </div>
 
       <Dialog open={open} onOpenChange={onClose}>

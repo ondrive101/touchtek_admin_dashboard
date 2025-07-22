@@ -44,6 +44,10 @@ export function BasicDataTable({ list, session }) {
   const [clickedButton, setClickedButton] = useState(null);
   const [loading, setLoading] = useState(false);
   const [selectedRow, setSelectedRow] = useState(null);
+  const [pagination, setPagination] = useState({
+    pageIndex: 0,
+    pageSize: 15, // Default page size
+  });
 
   const columns = [
     {
@@ -251,6 +255,7 @@ export function BasicDataTable({ list, session }) {
     onColumnVisibilityChange: setColumnVisibility,
     onRowSelectionChange: setRowSelection,
     state: {
+      pagination,
       sorting,
       columnFilters,
       columnVisibility,

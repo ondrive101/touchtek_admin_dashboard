@@ -1111,6 +1111,30 @@ export async function POST(request) {
     console.log("body received", reqBody);
     try {
       if (reqBody.data.type === "main") {
+       
+
+        if(user?.department?.name !== "admin"){
+          return NextResponse.json(
+            { status: "fail", message: "Only admin can perform this action. Please contact admin" },
+            { status: StatusCodes.BAD_REQUEST }
+          );
+
+          
+        }
+
+        const groups = await TaskGroup.find({})
+        if(groups.length > 0){
+          return NextResponse.json(
+            { status: "fail", message: "Groups already exists! Try to refresh the page" },
+            { status: StatusCodes.BAD_REQUEST }
+          );
+        }
+
+
+
+
+
+
         //step 1: fetch all departments employees
         const departments = await Department.find({});
 
@@ -1245,6 +1269,12 @@ export async function POST(request) {
             customColums: {
               base: "",
             },
+            customColums: {
+              base: "",
+            },
+            userColumns:[],
+            userGroupBy:[],
+            hiddenTasks:[],
             defaultView: "list",
           },
         };
@@ -1349,6 +1379,9 @@ export async function POST(request) {
             customColums: {
               base: "",
             },
+            userColumns:[],
+            userGroupBy:[],
+            hiddenTasks:[],
             defaultView: reqBody.data.defaultView,
           },
         };
@@ -1590,6 +1623,10 @@ export async function POST(request) {
             boardId: data.boardId, // initial board
             boardName: board.name,
             priority: data.priority || "medium", // per-user priority if needed
+            hidden: false,
+            data:{
+              base:''
+            },
             archive: false,
             reminders: [],
             completedAt: null,
@@ -1607,6 +1644,10 @@ export async function POST(request) {
           boardId: data.boardId,
           boardName: board.name,
           priority: data.priority || "medium",
+          hidden: false,
+          data:{
+            base:''
+          },
           archive: false,
           reminders: [],
           completedAt: null,
@@ -2558,6 +2599,10 @@ export async function POST(request) {
                 .boardId,
               boardName: project.boards.find((board) => board.order === 1).name,
               priority: data.priority || "medium",
+              hidden: false,
+              data:{
+                base:''
+              },
               archive: false,
               reminders: [],
               completedAt: null,
@@ -2707,6 +2752,22 @@ export async function POST(request) {
             status: "success",
             message: "return successfully",
           });
+        }
+        if (data.data.hidden !== undefined) {
+           // Check if task has userMap override for this user
+        const userBoardMapEntry =
+        task.perUserBoardMap?.[sessionValidation.user.employeeCode];
+
+      if (!userBoardMapEntry) {
+        return NextResponse.json(
+          { status: "fail", message: "UserMap entry not found" },
+          { status: StatusCodes.BAD_REQUEST }
+        );
+      }
+
+      userBoardMapEntry.hidden = !userBoardMapEntry.hidden;
+      task.markModified("perUserBoardMap");
+       
         }
 
         if (data.data.tag !== undefined) {
@@ -3574,6 +3635,30 @@ export async function POST(request) {
           project.data.userGroupBy.push(payload);
         }
         project.markModified("data.userGroupBy");
+        await project.save();
+      }
+
+      if (data.type === "hiddenTasks") {
+        const payload = {
+          user: sessionValidation.user.employeeCode,
+          hiddenTasks: data.data.hiddenTasks,
+        };
+
+        console.log("project", payload);
+        const existingEntryIndex = project.data.hiddenTasks?.findIndex(
+          (uc) => uc.user === sessionValidation.user.employeeCode
+        );
+
+        if (existingEntryIndex >= 0) {
+          // Update existing
+          project.data.hiddenTasks[existingEntryIndex].hiddenTasks =
+            data.data.hiddenTasks;
+        } else {
+          // Create new
+          project.data.hiddenTasks = project.data.hiddenTasks || [];
+          project.data.hiddenTasks.push(payload);
+        }
+        project.markModified("data.hiddenTasks");
         await project.save();
       }
 

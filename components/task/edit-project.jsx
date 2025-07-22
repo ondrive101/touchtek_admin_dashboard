@@ -217,7 +217,7 @@ const EditProject = ({ project, session, refetchSprint }) => {
                 </div>
 
                 {/* Date Range */}
-                {/* {groupClicked.label !== "Personal" && ( */}
+                {project?.group?.title !== "Personal" && (
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                   <div>
                     <Label
@@ -273,7 +273,7 @@ const EditProject = ({ project, session, refetchSprint }) => {
                     )}
                   </div>
                 </div>
-                {/* )} */}
+                )}
 
                 {/* Default View */}
                 <div>
