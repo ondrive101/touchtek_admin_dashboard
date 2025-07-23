@@ -95,7 +95,7 @@ const FooterContent = () => {
         rel="noopener noreferrer"
         aria-label="Instagram"
       >
-        <Icon icon="mdi:instagram" className="size-6 hover:opacity-80 transition" />
+        <Icon icon="mdi:instagram" className="size-4 hover:opacity-80 transition" />
       </a>
 
       {/* Website */}
@@ -105,7 +105,7 @@ const FooterContent = () => {
         rel="noopener noreferrer"
         aria-label="Website"
       >
-        <Icon icon="mdi:web" className="size-6 hover:opacity-80 transition" />
+        <Icon icon="mdi:web" className="size-4 hover:opacity-80 transition" />
       </a>
 
       {/* Facebook */}
@@ -115,7 +115,7 @@ const FooterContent = () => {
         rel="noopener noreferrer"
         aria-label="Facebook"
       >
-        <Icon icon="ic:round-facebook" className="size-6 hover:opacity-80 transition" />
+        <Icon icon="ic:round-facebook" className="size-4 hover:opacity-80 transition" />
       </a>
 
       {/* YouTube */}
@@ -125,7 +125,7 @@ const FooterContent = () => {
         rel="noopener noreferrer"
         aria-label="YouTube"
       >
-        <Icon icon="mdi:youtube" className="size-6 hover:opacity-80 transition" />
+        <Icon icon="mdi:youtube" className="size-4 hover:opacity-80 transition" />
       </a>
     </div>
       {/* Center: Copyright */}

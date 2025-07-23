@@ -3,6 +3,9 @@ import {
   NotificationBirthdayMessage,
   NotificationTaskMessage,
 } from "./NotificationMessage";
+import dayjs from "dayjs";
+import isSameOrBefore from "dayjs/plugin/isSameOrBefore";
+dayjs.extend(isSameOrBefore);
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { toast } from "react-hot-toast";
 import { useSession } from "next-auth/react";
@@ -117,8 +120,10 @@ if (activeTab === "notifications") {
 if (activeSubTab !== "all") {
   filteredMessages = filteredMessages.filter((msg) => msg.user === activeSubTab);
 }
+
+console.log("filteredMessages", filteredMessages);
   return (
-    <div className="flex-1 flex flex-col border-r border-gray-200 px-6 py-4 space-y-6 text-sm text-[#334155]">
+    <div className="flex-1 flex flex-col border-r border-gray-200 px-6 py-4 space-y-1 text-sm text-[#334155]">
       {/* Top Tabs */}
       <nav className="flex space-x-6 border-b border-gray-300 pb-3 text-sm font-semibold text-[#1e293b]">
         <button
@@ -215,7 +220,9 @@ if (activeSubTab !== "all") {
 
       {/* Notification Card */}
       <ScrollArea className="h-[90%] p-2">
-        {filteredMessages?.map((message, index) => (
+        {filteredMessages?.sort((a, b) => {
+  return dayjs(b.latestCommentActivity?.time).diff(dayjs(a.latestCommentActivity?.time));
+}).map((message, index) => (
           <NotificationTaskMessage
             key={index}
             message={message}

@@ -93,7 +93,7 @@ const TreeNode = ({
         <div
           onClick={hasChildren ? handleExpand : handleSelect}
           className={cn(
-            "flex justify-between items-center py-2 px-3 gap-2 w-full rounded-md cursor-pointer transition-colors duration-200",
+            "flex justify-between items-center py-2 px-3 gap-2 w-full rounded-md cursor-pointer transition-colors duration-200 p-2",
             "hover:bg-gray-50 dark:hover:bg-gray-800",
             shouldHighlightGroup && [
               "bg-blue-50 dark:bg-blue-900/20",
@@ -177,7 +177,7 @@ const TreeNode = ({
 
       {/* Children */}
       {hasChildren && isExpanded && (
-        <div className="ml-4 border-l border-gray-200 dark:border-gray-700 pl-3 mt-1">
+        <div className="ml-4 border-l border-gray-200 dark:border-gray-700 pl-1 mt-1">
           {children.map((child) => (
             <TreeNode
               key={child.id}

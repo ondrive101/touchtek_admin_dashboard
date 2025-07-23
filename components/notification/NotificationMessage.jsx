@@ -8,7 +8,7 @@ function insertDateDividers(messagesRaw = []) {
   // Step 1: Normalize and parse all message timestamps
   const messages = messagesRaw?.map((msg) => {
     if (msg.isDateDivider) return msg; // already a divider
-    const parsedTime = dayjs(msg.time , [
+    const parsedTime = dayjs(msg.time, [
       "YYYY-MM-DD HH:mm:ss",
       "Today at HH:mm",
       "Yesterday at HH:mm",
@@ -94,18 +94,26 @@ export const NotificationBirthdayMessage = ({
   );
 };
 
-export const NotificationTaskMessage = ({ message, handleTaskClick,session,handleArchiveClick }) => {
-  console.log("messageData", message?.data?.activity);
+export const NotificationTaskMessage = ({
+  message,
+  handleTaskClick,
+  session,
+  handleArchiveClick,
+}) => {
+  // console.log("message", message);
+  // console.log("messageData", message?.data?.activity);
   // Normalize and merge activity + comment
   const unifiedMessages = [
-    ...(message?.data?.activity || []).map((item) => ({
-      ...item,
-      type: "activity",
-    })),
-    ...(message?.data?.comments || []).map((item) => ({
-      ...item,
-      type: "comment",
-    })),
+    ...(message?.data?.activity || [])
+      .filter((item) => item.source === "comment") // Only include activities with source === "comment"
+      .map((item) => ({
+        ...item,
+        type: "activity",
+      })),
+    // ...(message?.data?.comments || []).map((item) => ({
+    //   ...item,
+    //   type: "comment",
+    // })),
   ];
 
   console.log("unifiedMessages", unifiedMessages);
@@ -119,27 +127,34 @@ export const NotificationTaskMessage = ({ message, handleTaskClick,session,handl
 
   return (
     <div
-      className="mt-6 bg-[#f8fafc] rounded-md border border-gray-200 p-5"
+      className="mt-2 bg-[#f8fafc] rounded-md border border-gray-200 p-2"
       // onClick={() => handleTaskClick(message)}
     >
       <div className="flex justify-between items-start">
         <div className="flex items-center space-x-2 text-gray-500 text-xs">
-          <i className="far fa-clock"></i>
-          <span>Task</span>
+          <Badge>
+            <span className="capitalize cursor-pointer">
+              {message?.project?.title}
+            </span>
+          </Badge>
         </div>
         <button
           className="flex items-center space-x-1 border border-gray-300 rounded-md px-3 py-1 text-xs text-gray-700 hover:bg-gray-100 transition-colors duration-200"
           type="button"
-     
         >
           <i className="far fa-folder-open"></i>
-          <span onClick={() => handleArchiveClick(message)}>{userBoardMap?.archive ? "Unarchive" : "Archive"}</span>
+          <span onClick={() => handleArchiveClick(message)}>
+            {userBoardMap?.archive ? "Unarchive" : "Archive"}
+          </span>
         </button>
       </div>
-      <h3 className="mt-2 font-bold text-xs text-[#1e293b] leading-tight uppercase" onClick={() => handleTaskClick(message)}>
+      <h3
+        className="mt-2 font-bold text-xs text-[#1e293b] leading-tight uppercase"
+        onClick={() => handleTaskClick(message)}
+      >
         {message?.name}
       </h3>
-     
+
       <div className="mt-4 space-y-4" onClick={() => handleTaskClick(message)}>
         {timelineItems.map((item, index) =>
           item.isDateDivider ? (
@@ -152,33 +167,65 @@ export const NotificationTaskMessage = ({ message, handleTaskClick,session,handl
               <div className="flex-1 border-t border-gray-300"></div>
             </div>
           ) : item.type === "activity" ? (
-            <p key={index} className="text-[10px] text-gray-600 leading-tight">
-              <strong>{item?.by?.name}</strong>
-              {item?.action === "create-task"
-                ? " created task"
-                : item?.action === "edit-task"
-                ? " edited task"
-                : ""}
-              {item?.action === "edit-task" &&
-                ": " +
-                  Object.entries(item.content.newText)
-                    .map(([key, value]) => `${key} to "${value}"`)
-                    .join(", ")}
-              <span className="ml-1 text-[9px] text-[#94a3b8]">
-                {dayjs(item?.time).format("dddd, MMMM D, YYYY h:mm A")}
-              </span>
-            </p>
+            <div class="flex items-start space-x-3">
+              <img
+                alt="Profile picture of pdmkarmabir@touchtek.in, a person with short hair and beard"
+                class="w-6 h-6 rounded-full object-cover"
+                height="24"
+                src="https://storage.googleapis.com/a1aa/image/c03fca43-9c61-41ee-8478-c73086c8529c.jpg"
+                width="24"
+              />
+              <div class="text-[10px] text-gray-600 flex-1">
+                <p>
+                  <strong class="text-[12px] text-[#1e293b]">
+                    {item?.by?.name}
+                  </strong>
+                  <span class="ml-2 text-[9px] text-[#94a3b8]">
+                    {dayjs(item?.time).format("dddd, MMMM D, YYYY h:mm A")}
+                  </span>
+                </p>
+                <p class="text-[12px] font-semibold text-[#1e293b] mt-1 leading-tight">
+                  {item?.action === "comment-audio" ||
+                  item?.action === "delete-comment-audio" ? (
+                    <audio
+                      controls
+                      src={item?.content?.audio?.file}
+                      className="h-6 rounded-md w-full/2 mt-2"
+                    />
+                  ) : item?.action === "comment-text" ||
+                    item?.action === "delete-comment-text" ? (
+                    item?.content?.text
+                  ) : (
+                    ""
+                  )}
+                </p>
+              </div>
+            </div>
           ) : (
             <>
-            
-            
-            
+              <p
+                key={index}
+                className="text-[10px] text-gray-600 leading-tight"
+              >
+                <strong>{item?.by?.name}</strong>
+                {item?.action === "create-task"
+                  ? " created task"
+                  : item?.action === "edit-task"
+                  ? " edited task"
+                  : ""}
+                {item?.action === "edit-task" &&
+                  ": " +
+                    Object.entries(item.content.newText)
+                      .map(([key, value]) => `${key} to "${value}"`)
+                      .join(", ")}
+                <span className="ml-1 text-[9px] text-[#94a3b8]">
+                  {dayjs(item?.time).format("dddd, MMMM D, YYYY h:mm A")}
+                </span>
+              </p>
             </>
-      
           )
         )}
       </div>
-      
     </div>
   );
 };

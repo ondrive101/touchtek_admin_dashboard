@@ -7,6 +7,13 @@ import NotificationTask from "./NotificationTask";
 import NotificationPracticeBox from "./NotificationPracticeBox";
 import TaskView from "@/components/task/view/view-task";
 import { getNotificationMessages } from "@/action/reqQ/controller";
+import {
+  Tooltip,
+  TooltipArrow,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
 import { useSession } from "next-auth/react";
 import { Badge } from "@/components/ui/badge";
 import { toast } from "react-hot-toast";
@@ -23,6 +30,7 @@ dayjs.extend(isToday);
 dayjs.extend(isYesterday);
 
 const Notification = () => {
+  const [open, setOpen] = useState(false);
   const [activeChannel, setActiveChannel] = useState("tasks");
   const [activeChannelMessages, setActiveChannelMessages] = useState([]);
   const [taskDetailOpen, setTaskDetailOpen] = React.useState(false);
@@ -31,6 +39,10 @@ const Notification = () => {
   const [loading, setLoading] = useState(false);
   const [messages, setMessages] = useState([]);
   const session = useSession();
+  const onClose = () => {
+    setOpen(false);
+  };
+
 
   // console.log('session in notification', session)
 
@@ -80,53 +92,68 @@ const Notification = () => {
   };
 
   return (
-    <Dialog>
-      <DialogTrigger asChild>
-        <Button
-          variant="ghost"
-          size="icon"
-          className="relative md:h-9 md:w-9 h-8 w-8 hover:bg-default-100 dark:hover:bg-default-200 
+    <>
+      <TooltipProvider>
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <Button
+              variant="ghost"
+              size="icon"
+              className="relative md:h-9 md:w-9 h-8 w-8 hover:bg-default-100 dark:hover:bg-default-200 
                 data-[state=open]:bg-default-100  dark:data-[state=open]:bg-default-200 
                  hover:text-primary text-default-500 dark:text-default-800  rounded-full  "
-        >
-          <Bell className="h-4 w-4 " />
-          <Badge className=" w-3 h-3 p-0 text-xs  font-medium  items-center justify-center absolute left-[calc(100%-18px)] bottom-[calc(100%-16px)] ring-2 ring-primary-foreground">
-            {taskCount}
-          </Badge>
-        </Button>
-      </DialogTrigger>
-      <DialogContent size="full">
-        <div className="w-full bg-white rounded-2xl flex flex-col md:flex-row shadow-lg overflow-hidden">
-          <NotificationSidebar
-            activeChannel={activeChannel}
-            onChannelChange={handleChannelChange}
-          />
-
-          {activeChannel === "tasks" && (
-            <NotificationTask
+                 onClick={() => {
+                  setOpen(true);
+                  notificationRefetch();
+                 }}
+            >
+              <Bell className="h-4 w-4 " />
+              <Badge className=" w-3 h-3 p-0 text-xs  font-medium  items-center justify-center absolute left-[calc(100%-18px)] bottom-[calc(100%-16px)] ring-2 ring-primary-foreground">
+                {taskCount}
+              </Badge>
+            </Button>
+          </TooltipTrigger>
+          <TooltipContent>
+            <TooltipArrow className="fill-primary" />
+            <p>Notification</p>
+          </TooltipContent>
+        </Tooltip>
+      </TooltipProvider>
+      <Dialog open={open} onOpenChange={onClose}>
+      
+        <DialogContent size="full">
+          <div className="w-full bg-white rounded-2xl flex flex-col md:flex-row shadow-lg overflow-hidden">
+            <NotificationSidebar
               activeChannel={activeChannel}
-              messages={activeChannelMessages}
-              setSelectedTask={setSelectedTask}
-              setTaskDetailOpen={setTaskDetailOpen}
-              session={session?.data}
-              notificationRefetch={notificationRefetch}
+              onChannelChange={handleChannelChange}
             />
-          )}
-          {/* <aside className="w-full md:w-[320px] p-6 flex flex-col space-y-6 bg-white rounded-tr-2xl rounded-br-2xl">
+
+            {activeChannel === "tasks" && (
+              <NotificationTask
+                activeChannel={activeChannel}
+                messages={activeChannelMessages}
+                setSelectedTask={setSelectedTask}
+                setTaskDetailOpen={setTaskDetailOpen}
+                session={session?.data}
+                notificationRefetch={notificationRefetch}
+              />
+            )}
+            {/* <aside className="w-full md:w-[320px] p-6 flex flex-col space-y-6 bg-white rounded-tr-2xl rounded-br-2xl">
             <NotificationPracticeBox />
           </aside> */}
-        </div>
-      </DialogContent>
+          </div>
+        </DialogContent>
 
-      <TaskView
-        task={selectedTask}
-        open={taskDetailOpen}
-        setOpen={setTaskDetailOpen}
-        project={selectedTask?.project}
-        session={session?.data}
-        refetchSprint={notificationRefetch}
-      />
-    </Dialog>
+        <TaskView
+          task={selectedTask}
+          open={taskDetailOpen}
+          setOpen={setTaskDetailOpen}
+          project={selectedTask?.project}
+          session={session?.data}
+          refetchSprint={notificationRefetch}
+        />
+      </Dialog>
+    </>
   );
 };
 

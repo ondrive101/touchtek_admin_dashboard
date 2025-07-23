@@ -170,12 +170,11 @@ export async function POST(request) {
         "data.items.productCode": product.productCode || null,
       }).lean();
 
-
       return NextResponse.json({
         status: "success",
         message: "return successfully",
         data: {
-          product:processedProduct,
+          product: processedProduct,
           purchaseOrders,
           salesOrders,
         },
@@ -325,15 +324,16 @@ export async function POST(request) {
           ...item, // Spread existing item properties
           empCode, // Add the generated empCode
           status: "active",
-          approvals: {
-            initial: {
-              status: "approved",
-              approvedBy: "",
-              approvedAt: "",
-            },
+          data: {
+            base: "",
           },
-          createdBy: sessionValidation.user._id,
           createdByName: sessionValidation.user.name,
+          createdByDepartment: {
+            departmentId: sessionValidation.user.department.code,
+            teamId: sessionValidation.user.team.teamID,
+            employeeId: sessionValidation.user.employeeCode,
+            connectionID: sessionValidation.user.connectionID,
+          },
         };
 
         // Create and save new employee
@@ -679,6 +679,9 @@ export async function POST(request) {
           { status: StatusCodes.BAD_REQUEST }
         );
       }
+
+  
+
       // Step 2: find department and employee
       const [department, employee] = await Promise.all([
         Department.findById(departmentId),
@@ -691,6 +694,22 @@ export async function POST(request) {
           message: "Department or Employee not found",
         });
       }
+
+          // restrict action if already added in any department
+          const isAlreadyAdded = await Department.findOne({
+            "teams.attachedEmployees.employeeCode":
+            employee.employeeCode,
+          });
+    
+          if (isAlreadyAdded) {
+            return NextResponse.json(
+              {
+                status: "fail",
+                message: `employee already connected in any of department! user cannot be added in multiple department at once`,
+              },
+              { status: StatusCodes.BAD_REQUEST }
+            );
+          }
 
       // Step 3: Hash default admin password
       const hashedPassword = await hashPassword(password);
@@ -730,6 +749,12 @@ export async function POST(request) {
       // Step 5: Update department
       department.markModified(`teams.${teamIndex}.attachedEmployees`);
       await department.save();
+
+      // Step 6: update department login mail in employee object
+      employee.data.departmentEmail = email;
+      employee.markModified("data");
+      await employee.save();
+
       return NextResponse.json({
         status: "success",
         message: "return successfully",
@@ -786,6 +811,13 @@ export async function POST(request) {
       // Step 5: Save changes
       department.markModified(`teams.${teamIndex}.attachedEmployees`);
       await department.save();
+          // Step 6: update department login mail in employee object
+          const employee = await Employee.findOne({
+            employeeCode,
+          });
+          employee.data.departmentEmail = '';
+          employee.markModified("data");
+          await employee.save();
 
       return NextResponse.json({
         status: "success",
@@ -1067,9 +1099,6 @@ export async function POST(request) {
         });
       }
 
-
-
-
       const reponse = await Department.findByIdAndDelete(departmentId);
 
       if (!reponse) {
@@ -1335,30 +1364,27 @@ export async function POST(request) {
     try {
       const { id } = reqBody;
       const customer = await Customer.findById(id);
-  
 
       // step1: get all sales order related to that customer
       const salesOrders = await Sales.find({ "data.customer.id": id }).sort({
         createdAt: -1,
       });
 
-
       // Calculate total order amount
-    const totalOrdersAmount = salesOrders.reduce((sum, order) => {
-      const grandTotal = order?.data?.financialSummary?.grandTotal || 0;
-      return sum + Number(grandTotal);
-    }, 0);
+      const totalOrdersAmount = salesOrders.reduce((sum, order) => {
+        const grandTotal = order?.data?.financialSummary?.grandTotal || 0;
+        return sum + Number(grandTotal);
+      }, 0);
 
-
-    const totalOrdersAverage = totalOrdersAmount / salesOrders.length;
+      const totalOrdersAverage = totalOrdersAmount / salesOrders.length;
 
       const payload = {
         customer,
         salesOrders,
         totalOrdersAmount,
-        totalOrdersAverage
+        totalOrdersAverage,
       };
-     
+
       return NextResponse.json({
         status: "success",
         message: "return successfully",
@@ -1374,7 +1400,6 @@ export async function POST(request) {
       );
     }
   }
-
 
   // If no route is matched
   return NextResponse.json(

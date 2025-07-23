@@ -303,6 +303,7 @@ const AddItem = ({ session }) => {
                                 </SelectTrigger>
                                 <SelectContent className="z-[1000]">
                                   <SelectItem value="Accounts">Accounts</SelectItem>
+                                  <SelectItem value="Admin">Admin</SelectItem>
                                   <SelectItem value="HR">HR</SelectItem>
                                   <SelectItem value="IT">IT</SelectItem>
                                   <SelectItem value="CRM">CRM</SelectItem>

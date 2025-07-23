@@ -685,13 +685,11 @@ const TaskSheet = ({
         className={cn("w-[85%] md:max-w-[600px] p-0 z-[1000] flex-grow")}
       >
         <ScrollArea className="h-[100%]" ref={scrollAreaRef}>
-        
-    
-            <SheetHeader className="sm:flex-row justify-between gap-3 space-y-0 border-b border-default-200  px-2 xl:px-5 py-5">
-              <div className="flex items-center gap-4 ">
-                {editTaskMode ? (
-                  <>
-                    <Popover open={openBoard} onOpenChange={setOpenBoard}>
+          <SheetHeader className="sm:flex-row justify-between gap-3 space-y-0 border-b border-default-200  px-2 xl:px-5 py-5">
+            <div className="flex items-center gap-4 ">
+              {editTaskMode ? (
+                <>
+                  <Popover open={openBoard} onOpenChange={setOpenBoard}>
                     <PopoverTrigger asChild>
                       <Button
                         type="button"
@@ -949,12 +947,9 @@ const TaskSheet = ({
               <div className="mt-6 text-xs text-gray-600 font-semibold mb-2">
                 Description
               </div>
-              <Textarea placeholder="Type Here.." variant="ghost" rows="11"/>
+              <Textarea placeholder="Type Here.." variant="ghost" rows="11" />
             </div>
           </div>
-
-  
-       
 
           {/* Bottom section */}
           <Tabs
@@ -1067,7 +1062,9 @@ const TaskSheet = ({
             <TabsContent value="comment">
               {/* <ScrollArea className="h-[200px]" ref={scrollAreaRef}> */}
               {comments?.length > 0 ? (
-                comments?.map((comment, index) => (
+                comments
+                ?.sort((a, b) => new Date(a.timestamp) - new Date(b.timestamp))
+                .map((comment, index) => (
                   <div
                     className="p-4 overflow-y-auto max-h-48 hover:bg-gray-100"
                     key={comment?.id}
@@ -1360,15 +1357,20 @@ const TaskSheet = ({
                     {loading ? (
                       <Loader2 className="h-3 w-3 animate-spin" />
                     ) : (
-                      <span className="text-gray-500">Send</span>
+                      <Button
+                      type="button"
+                      variant="soft"
+                      className="flex items-center gap-1 text-sm font-medium  h-6 whitespace-nowrap"
+                    >Send
+                      <Send className="h-3 w-3" />
+                    </Button>
                     )}
-                    <Send className="h-3 w-3" />
+                  
                   </div>
                 </div>
               </div>
             </TabsContent>
           </Tabs>
-       
         </ScrollArea>
       </SheetContent>
     </Sheet>

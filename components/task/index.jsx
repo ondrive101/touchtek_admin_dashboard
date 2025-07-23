@@ -59,7 +59,7 @@ const Task = ({ session, navCollapsedSize }) => {
     queryFn: () => getTaskGroups(session),
     enabled: !!session,
   });
-
+console.log('session us',session)
   const {
     data: sprintData,
     isLoading: sprintLoading,
@@ -122,7 +122,7 @@ const Task = ({ session, navCollapsedSize }) => {
 
       const fontMap = {
         folder: "font-semibold text-[15px]",
-        item: "text-[13px] cursor-pointer text-default-700",
+        item: "text-[12px] cursor-pointer text-default-700",
       };
 
       if (groupTitle === "Daily Task") {
@@ -209,19 +209,7 @@ const Task = ({ session, navCollapsedSize }) => {
     <div className="">
       {taskGroups?.data?.length > 0 ? (
         <div className="app-height overflow-hidden relative z-10">
-          {/* Mobile Menu Button */}
-          {isDesktop && (
-            <div className="md:hidden fixed top-4 left-4 z-[1000]">
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => setShowSidebar(true)}
-                className="bg-background/80 backdrop-blur-sm"
-              >
-                <Menu className="h-4 w-4" />
-              </Button>
-            </div>
-          )}
+    
 
           {/* Mobile sidebar backdrop */}
           {isDesktop && showSidebar && (
@@ -399,18 +387,18 @@ const Task = ({ session, navCollapsedSize }) => {
             then click this button & create new board.
           </div>
 
-          {loading ? (
-            <Button>
-              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-              Loading ...
-            </Button>
-          ) : (
-            <Button
-              onClick={() => handleCreateProject({ type: "main", data: {} })}
-            >
-              <Plus className="w-4 h-4 mr-1" /> Create Project
-            </Button>
-          )}
+          {session?.user?.department === 'admin' && (
+  loading ? (
+    <Button>
+      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+      Loading ...
+    </Button>
+  ) : (
+    <Button onClick={() => handleCreateProject({ type: "main", data: {} })}>
+      <Plus className="w-4 h-4 mr-1" /> Create Project
+    </Button>
+  )
+)}
         </Blank>
       )}
 

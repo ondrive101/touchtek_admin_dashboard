@@ -121,7 +121,7 @@ export default function ProfileForm({ profile = {}, handleSaveProfile }) {
               name="officialEmail"
               value={formData.officialEmail || ""}
               onChange={handleChange}
-              className="flex-1 bg-gray-200 text-gray-700 text-xs rounded-lg py-2 px-3 focus:outline-none border-transparent h-auto cursor-not-allowed"
+              className="w-full bg-gray-100 text-gray-700 text-xs rounded-lg py-2 px-3 focus:outline-none border-transparent focus:border-orange-400 focus:ring-0 h-auto"
             />
           </div>
         </div>

@@ -366,15 +366,13 @@ export async function POST(request) {
           ...data,
           empCode: isFirstEmployee ? 1 : series.empCode + 1,
           status: "active",
-          approvals: {
-            initial: {
-              status: "approved",
-              approvedBy: "",
-              approvedAt: "",
-            },
-          },
-          createdBy: sessionValidation.user._id,
           createdByName: sessionValidation.user.name,
+          createdByDepartment: {
+            departmentId: sessionValidation.user.department.code,
+            teamId: sessionValidation.user.team.teamID,
+            employeeId: sessionValidation.user.employeeCode,
+            connectionID: sessionValidation.user.connectionID,
+          },
         };
 
         // create product series or update

@@ -20,7 +20,12 @@ import { getSession, signIn} from "next-auth/react";
 
 
 const schema = z.object({
-  email: z.string().email({ message: "Your email is invalid." }),
+  email: z.union([
+    z.string().email({ message: "Invalid email format." }),
+    z.string().regex(/^[A-Za-z0-9]+$/, {
+      message: "Invalid format. Must be a valid email or alphanumeric employee code.",
+    }),
+  ]),
   password: z.string().min(4),
 });
 const LogInForm = () => {
@@ -128,7 +133,7 @@ const LogInForm = () => {
         <div className="relative">
           <Input
             removeWrapper
-            type="email"
+            type="text"
             id="email"
             size={!isDesktop2xl ? "xl" : "lg"}
             placeholder=" "

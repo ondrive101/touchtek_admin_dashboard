@@ -216,6 +216,10 @@ export async function POST(request) {
 
         const p = task;
         p.project = project;
+        p.latestCommentActivity = task.data?.activity
+        ?.filter(activity => activity?.source === 'comment')
+        ?.sort((a, b) => dayjs(b.time).diff(dayjs(a.time)))
+        ?.[0] || null;
         p.user = isCreator
           ? "creator"
           : isAssignTo
@@ -327,7 +331,7 @@ export async function POST(request) {
         if (data.name !== undefined) updatedFields.name = data.name;
         if (data.email !== undefined) updatedFields.email = data.email;
         if (data.officialEmail !== undefined) updatedFields.officialEmail = data.officialEmail;
-        if (data.address !== undefined) updatedFields.address = data.address;
+        if (data.address !== undefined) updatedFields.currentAddress = data.address;
         if (data.phone !== undefined) updatedFields.contactNumber = data.phone;
         if (data.dob !== undefined) updatedFields.dateOfBirth = data.dob;
         if (data.gender !== undefined) updatedFields.gender = data.gender;

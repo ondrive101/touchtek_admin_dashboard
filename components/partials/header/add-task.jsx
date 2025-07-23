@@ -35,6 +35,13 @@ import {
   DialogClose,
 } from "@/components/ui/dialog";
 import {
+  Tooltip,
+  TooltipArrow,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
+import {
   Select,
   SelectContent,
   SelectItem,
@@ -221,16 +228,26 @@ const AddTask = () => {
 
   return (
     <>
-      <Button
-        variant="ghost"
-        size="icon"
-        className="relative md:h-9 md:w-9 h-8 w-8 hover:bg-default-100 dark:hover:bg-default-200
+      <TooltipProvider>
+         <Tooltip>
+        <TooltipTrigger asChild>
+          <Button
+            variant="ghost"
+            size="icon"
+            className="relative md:h-9 md:w-9 h-8 w-8 hover:bg-default-100 dark:hover:bg-default-200
           data-[state=open]:bg-default-100 dark:data-[state=open]:bg-default-200
           hover:text-primary text-default-500 dark:text-default-800 rounded-full"
-        onClick={() => setOpen(true)}
-      >
-        <Plus className="w-4 h-4" />
-      </Button>
+            onClick={() => setOpen(true)}
+          >
+            <Plus className="w-4 h-4" />
+          </Button>
+        </TooltipTrigger>
+        <TooltipContent>
+          <TooltipArrow className="fill-primary" />
+          <p>Add Task</p>
+        </TooltipContent>
+        </Tooltip>
+      </TooltipProvider>
 
       <Dialog open={open} onOpenChange={onClose}>
         <DialogContent hiddenCloseIcon size="xl">
@@ -383,30 +400,31 @@ const AddTask = () => {
                   </div>
 
                   <div>
-                  <Label>Project</Label>
-                  <Controller
-                    control={control}
-                    name="project"
-                    render={({ field }) => (
-                      <Select onValueChange={field.onChange} defaultValue={field.value}>
-                        <SelectTrigger className="border-input/50 rounded-md z-[1000]">
-                          <SelectValue placeholder="Select project" />
-                        </SelectTrigger>
-                        <SelectContent className="z-[1000]">
-                          {employeeAndProjectsData?.data?.projects?.map((proj) => (
-                            <SelectItem key={proj._id} value={proj._id}>
-                              {proj.title} ({proj.code})
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                    )}
-                  />
-           
-                </div>
-
-
-
+                    <Label>Project</Label>
+                    <Controller
+                      control={control}
+                      name="project"
+                      render={({ field }) => (
+                        <Select
+                          onValueChange={field.onChange}
+                          defaultValue={field.value}
+                        >
+                          <SelectTrigger className="border-input/50 rounded-md z-[1000]">
+                            <SelectValue placeholder="Select project" />
+                          </SelectTrigger>
+                          <SelectContent className="z-[1000]">
+                            {employeeAndProjectsData?.data?.projects?.map(
+                              (proj) => (
+                                <SelectItem key={proj._id} value={proj._id}>
+                                  {proj.title} ({proj.code})
+                                </SelectItem>
+                              )
+                            )}
+                          </SelectContent>
+                        </Select>
+                      )}
+                    />
+                  </div>
 
                   <div>
                     <Label className="text-default-600 mb-1.5 font-medium">
