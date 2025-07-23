@@ -17,6 +17,7 @@ export default function ProfileForm({ profile = {}, handleSaveProfile }) {
     gender: (profile?.gender?.toLowerCase() || "male"),
     name: (profile?.name || ""),
     email: (profile?.email || ""),
+    officialEmail: (profile?.officialEmail || ""),
     address: (profile?.address || ""),
     phone: (profile?.contactNumber || ""),
     dob: (profile?.dateOfBirth || ""),
@@ -104,7 +105,7 @@ export default function ProfileForm({ profile = {}, handleSaveProfile }) {
               value={formData.email || ""}
               onChange={handleChange}
               disabled
-              className="flex-1 bg-gray-200 text-gray-700 text-xs rounded-lg py-2 px-3 focus:outline-none border-transparent h-auto cursor-not-allowed"
+              className="flex-1 bg-gray-200 text-gray-700 text-xs rounded-lg px-3 focus:outline-none border-transparent h-auto cursor-not-allowed"
             />
             <div className="flex items-center space-x-1 text-green-500 text-xs font-semibold">
               <CheckCircle className="h-4 w-4" />
@@ -112,6 +113,19 @@ export default function ProfileForm({ profile = {}, handleSaveProfile }) {
             </div>
           </div>
         </div>
+        <div>
+          <Label className="block text-xs text-gray-500 font-semibold mb-1">Official Email</Label>
+          <div className="flex items-center space-x-3">
+            <Input
+              type="email"
+              name="officialEmail"
+              value={formData.officialEmail || ""}
+              onChange={handleChange}
+              className="flex-1 bg-gray-200 text-gray-700 text-xs rounded-lg py-2 px-3 focus:outline-none border-transparent h-auto cursor-not-allowed"
+            />
+          </div>
+        </div>
+        
 
         <div>
           <Label className="block text-xs text-gray-500 font-semibold mb-1">Address</Label>

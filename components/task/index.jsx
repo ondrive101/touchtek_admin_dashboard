@@ -289,7 +289,7 @@ const Task = ({ session, navCollapsedSize }) => {
                   collapsedSize={navCollapsedSize}
                   collapsible={true}
                   minSize={15}
-                  maxSize={15}
+                  maxSize={20}
                   onCollapse={(collapsed) => {
                     setIsCollapsed(collapsed);
                     document.cookie = `react-resizable-panels:collapsed=${JSON.stringify(

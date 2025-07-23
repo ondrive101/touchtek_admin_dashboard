@@ -61,14 +61,6 @@ const Profile = () => {
             autoClose: 1000,
           });
           setLoading(false);
-
-
-          // setTimeout(() => {
-          //   signOut();
-            
-          // }, 3000);
-          
-          
          
         }
         if (response.status === "fail" || response.status === "error") {

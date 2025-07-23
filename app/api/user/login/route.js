@@ -3,6 +3,7 @@ import { StatusCodes } from "http-status-codes";
 import dbConnect from "@/lib/mongoose";
 import User from "@/lib/models/User";
 import avatar3 from "@/public/images/avatar/avatar-6.jpg";
+import Employee from "@/lib/models/Employee";
 import Department from "@/lib/models/Department";
 import { comparePassword } from "@/lib/utils/password";
 
@@ -76,6 +77,17 @@ export async function POST(request, response) {
     if (matchedEmployee.status === "inactive") {
       return NextResponse.json(
         { message: "Your account is inactive" },
+        { status: StatusCodes.BAD_REQUEST }
+      );
+    }
+
+    const employee = await Employee.findOne({
+      employeeCode: matchedEmployee.employeeCode,
+    });
+
+    if (!employee) {
+      return NextResponse.json(
+        { message: "Employee not found" },
         { status: StatusCodes.BAD_REQUEST }
       );
     }

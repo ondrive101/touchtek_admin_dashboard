@@ -293,6 +293,7 @@ export async function POST(request) {
         gender: employee.gender,
         name: employee.name,
         email: employee.email,
+        officialEmail: employee.officialEmail,
         department: employee.department,
         address: employee.currentAddress,
         contactNumber: employee.contactNumber,
@@ -325,6 +326,7 @@ export async function POST(request) {
         const updatedFields = {};
         if (data.name !== undefined) updatedFields.name = data.name;
         if (data.email !== undefined) updatedFields.email = data.email;
+        if (data.officialEmail !== undefined) updatedFields.officialEmail = data.officialEmail;
         if (data.address !== undefined) updatedFields.address = data.address;
         if (data.phone !== undefined) updatedFields.contactNumber = data.phone;
         if (data.dob !== undefined) updatedFields.dateOfBirth = data.dob;
