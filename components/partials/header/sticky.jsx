@@ -40,9 +40,9 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { cn } from "@/lib/utils";
 import { Icon } from "@iconify/react";
 import { Badge } from "@/components/ui/badge";
-import { PropagateLoader } from "react-spinners"; // Add this import
+import { PropagateLoader } from "react-spinners";
 
-// Zod schema for sticky note validation
+// Zod schema for sticky note validation - title is still required but hidden
 const stickyNoteSchema = z.object({
   title: z.string().min(1, "Title is required").max(100, "Title too long"),
   content: z
@@ -108,6 +108,8 @@ const StickyNotes = () => {
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedColor, setSelectedColor] = useState(STICKY_NOTE_COLORS[0]);
   const [draggedNote, setDraggedNote] = useState(null);
+  const [deletingNoteId, setDeletingNoteId] = useState(null);
+  const [isCreatingAndEditing, setIsCreatingAndEditing] = useState(false); // New state to track creation flow
   const session = useSession();
 
   // Query to fetch sticky notes
@@ -142,8 +144,8 @@ const StickyNotes = () => {
   } = useForm({
     resolver: zodResolver(stickyNoteSchema),
     defaultValues: {
-      title: "",
-      content: "",
+      title: "Untitled Note",
+      content: "Start writing here...",
       color: STICKY_NOTE_COLORS[0].value,
     },
   });
@@ -162,6 +164,7 @@ const StickyNotes = () => {
   const onEditClose = () => {
     setEditOpen(false);
     setSelectedNote(null);
+    setIsCreatingAndEditing(false);
     reset();
   };
 
@@ -188,15 +191,26 @@ const StickyNotes = () => {
     setEditOpen(true);
   };
 
-  // Quick add note function - creates note with default values
+  // Generate a title from content (first few words)
+  const generateTitleFromContent = (content) => {
+    if (!content || content.trim() === "") {
+      return "Untitled Note";
+    }
+    
+    // Take first 50 characters and add ellipsis if longer
+    const firstLine = content.split('\n')[0];
+    const title = firstLine.length > 50 ? firstLine.substring(0, 50) + "..." : firstLine;
+    return title || "Untitled Note";
+  };
+
+  // Modified quick add note function - creates note and opens for editing immediately
   const handleQuickAddNote = async () => {
+    const randomColor = STICKY_NOTE_COLORS[Math.floor(Math.random() * STICKY_NOTE_COLORS.length)];
+    
     const noteData = {
-      title: "Untitled Note",
-      content: "Click to edit this note and add your content...",
-      color:
-        STICKY_NOTE_COLORS[
-          Math.floor(Math.random() * STICKY_NOTE_COLORS.length)
-        ].value,
+      title: "Untitled Note", // Default title, will be updated based on content
+      content: "Start writing here...", // Start with empty content
+      color: randomColor.value,
     };
 
     console.log("noteData", noteData);
@@ -209,13 +223,25 @@ const StickyNotes = () => {
 
         if (response.status === "success") {
           console.log("response", response?.data);
+          
           // Show success message
-          toast.success("Sticky note created successfully", {
-            duration: 1000,
+          toast.success("Note created! Add your content...", {
+            duration: 1500,
           });
 
           // Refetch the data to get updated list
           await stickyRefetch();
+          
+          // Set up for immediate editing
+          const newNote = response.data;
+          setSelectedNote(newNote);
+          setValue("title", newNote.title);
+          setValue("content", "");
+          setValue("color", newNote.color);
+          setSelectedColor(randomColor);
+          setIsCreatingAndEditing(true);
+          setEditOpen(true);
+          
           setLoading(false);
         }
         if (response.status === "fail" || response.status === "error") {
@@ -237,11 +263,16 @@ const StickyNotes = () => {
   const handleEditNote = async (data) => {
     if (!selectedNote) return;
 
+    // Generate title from content if it's empty or default
+    const titleFromContent = generateTitleFromContent(data.content);
+    
     const noteData = {
       ...data,
+      title: titleFromContent, // Auto-generate title from content
       id: selectedNote._id,
       updatedAt: new Date().toISOString(),
     };
+    
     const payload = {
       type: "update",
       data: noteData,
@@ -251,14 +282,17 @@ const StickyNotes = () => {
       try {
         setLoading(true);
 
-        toast.success("Sticky note updated successfully", { duration: 1000 });
-
         const response = await updateStickyNote(payload, session?.data);
         if (response.status === "success") {
-          toast.success("Sticky note updated successfully", { duration: 1000 });
+          const successMessage = isCreatingAndEditing 
+            ? "Note created successfully!" 
+            : "Note updated successfully!";
+          
+          toast.success(successMessage, { duration: 1000 });
           stickyRefetch();
           setEditOpen(false);
           setSelectedNote(null);
+          setIsCreatingAndEditing(false);
           reset();
           setLoading(false);
         }
@@ -278,6 +312,50 @@ const StickyNotes = () => {
     });
   };
 
+  // Quick delete function for card delete button
+  const handleQuickDelete = async (e, noteId, noteTitle) => {
+    e.stopPropagation();
+    
+    // Get first 30 chars of content for confirmation
+    const note = notes.find(n => n._id === noteId);
+    const displayText = note?.content?.substring(0, 30) + (note?.content?.length > 30 ? "..." : "") || "this note";
+    
+    if (!window.confirm(`Are you sure you want to delete "${displayText}"?`)) {
+      return;
+    }
+
+    setDeletingNoteId(noteId);
+
+    try {
+      const payload = {
+        type: "delete",
+        data: {
+          id: noteId,
+        },
+      };
+
+      const response = await updateStickyNote(payload, session?.data);
+      if (response.status === "success") {
+        toast.success("Note deleted successfully", { duration: 1000 });
+        setNotes((prevNotes) =>
+          prevNotes.filter((note) => note._id !== noteId)
+        );
+      }
+      if (response.status === "fail" || response.status === "error") {
+        toast.error(response.message, {
+          duration: 3000,
+        });
+      }
+    } catch (error) {
+      console.log(error);
+      toast.error(error.message || "Something went wrong", {
+        duration: 3000,
+      });
+    } finally {
+      setDeletingNoteId(null);
+    }
+  };
+
   const handleDeleteNote = async (noteId) => {
     startTransition(async () => {
       try {
@@ -291,8 +369,7 @@ const StickyNotes = () => {
 
         const response = await updateStickyNote(payload, session?.data);
         if (response.status === "success") {
-          toast.success("Sticky note deleted successfully", { duration: 1000 });
-          // Update notes locally (optimistic update)
+          toast.success("Note deleted successfully", { duration: 1000 });
           setNotes((prevNotes) =>
             prevNotes.filter((note) => note._id !== noteId)
           );
@@ -373,10 +450,10 @@ const StickyNotes = () => {
         <Button
           type="button"
           size="icon"
-          className="h-10 w-10 rounded-xl bg-gradient-to-r from-yellow-400 to-orange-500 hover:from-yellow-500 hover:to-orange-600 shadow-lg hover:shadow-xl transition-all duration-200"
+          className="h-6 w-6 rounded-xl bg-gradient-to-r from-yellow-400 to-orange-500 hover:from-yellow-500 hover:to-orange-600 shadow-lg hover:shadow-xl transition-all duration-200"
           onClick={() => setOpen(true)}
         >
-          <Icon icon="heroicons:document-text" className="w-5 h-5 text-white" />
+          <Icon icon="heroicons:document-text" className="w-4 h-4 text-white" />
         </Button>
         {notes.length > 0 && (
           <div className="absolute -top-2 -right-2 bg-gradient-to-r from-purple-500 to-pink-500 text-white text-xs rounded-full w-6 h-6 flex items-center justify-center shadow-lg animate-pulse">
@@ -388,7 +465,6 @@ const StickyNotes = () => {
       {/* Main Dialog */}
       <Dialog open={open} onOpenChange={onClose}>
         <DialogContent hiddenCloseIcon size="xl" className="max-w-4xl">
-          {/* Show loader when fetching data */}
           {stickyLoading ? (
             <div className="h-[500px] flex items-center justify-center flex-col space-y-2">
               <span className="inline-flex gap-1">
@@ -418,7 +494,7 @@ const StickyNotes = () => {
                             {notes.length} notes
                           </Badge>
                           <span className="text-sm">
-                            Stay organized with your thoughts
+                            Capture your thoughts instantly
                           </span>
                         </div>
                       </div>
@@ -457,7 +533,7 @@ const StickyNotes = () => {
                       ) : (
                         <>
                           <Plus className="w-5 h-5 mr-2" />
-                          Create Note
+                          New Note
                         </>
                       )}
                     </Button>
@@ -476,13 +552,13 @@ const StickyNotes = () => {
                     />
                   </span>
                   <p className="text-gray-500 text-sm">
-                    {loading ? "Processing..." : "Working on it..."}
+                    {loading ? "Creating your note..." : "Working on it..."}
                   </p>
                 </div>
               )}
 
               <div className="space-y-8">
-                {/* Notes List - Single Column with Scrollbar */}
+                {/* Notes List */}
                 {filteredNotes.length > 0 && (
                   <div className="space-y-4">
                     <h3 className="text-lg font-semibold text-gray-800 mb-4">
@@ -492,11 +568,12 @@ const StickyNotes = () => {
                       <div className="space-y-4 pr-4">
                         {filteredNotes.map((note) => {
                           const colorClasses = getColorClass(note.color);
+                          const isDeleting = deletingNoteId === note._id;
 
                           return (
                             <div
                               key={note._id}
-                              draggable
+                              draggable={!isDeleting}
                               onDragStart={(e) => handleDragStart(e, note)}
                               onDragOver={handleDragOver}
                               onDrop={(e) => handleDrop(e, note)}
@@ -507,25 +584,53 @@ const StickyNotes = () => {
                                 colorClasses.shadow,
                                 draggedNote?._id === note._id
                                   ? "opacity-50 scale-95"
-                                  : ""
+                                  : "",
+                                isDeleting ? "opacity-50 pointer-events-none" : ""
                               )}
                               onClick={(e) => {
-                                e.stopPropagation();
-                                handleCardClick(note);
+                                if (!isDeleting) {
+                                  e.stopPropagation();
+                                  handleCardClick(note);
+                                }
                               }}
                             >
-                              {/* Drag Handle */}
-                              <div className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity duration-200">
-                                <GripVertical className="w-4 h-4 text-gray-400 cursor-grab active:cursor-grabbing" />
+                              {/* Quick Action Buttons */}
+                              <div className="absolute top-3 right-3 flex gap-2 opacity-0 group-hover:opacity-100 transition-all duration-200">
+                                <Button
+                                  size="icon"
+                                  variant="ghost"
+                                  className="w-8 h-8 bg-white/80 hover:bg-blue-500 hover:text-white rounded-lg shadow-sm"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    handleEditClick(note);
+                                  }}
+                                  disabled={isDeleting}
+                                >
+                                  <Edit3 className="w-3.5 h-3.5" />
+                                </Button>
+
+                                <Button
+                                  size="icon"
+                                  variant="ghost"
+                                  className="w-8 h-8 bg-white/80 hover:bg-red-500 hover:text-white rounded-lg shadow-sm"
+                                  onClick={(e) => handleQuickDelete(e, note._id, note.title)}
+                                  disabled={isDeleting}
+                                >
+                                  {isDeleting ? (
+                                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                                  ) : (
+                                    <Trash2 className="w-3.5 h-3.5" />
+                                  )}
+                                </Button>
+
+                                <div className="w-8 h-8 bg-white/80 rounded-lg shadow-sm flex items-center justify-center">
+                                  <GripVertical className="w-3.5 h-3.5 text-gray-400 cursor-grab active:cursor-grabbing" />
+                                </div>
                               </div>
 
-                              {/* Content */}
-                              <h4 className="font-semibold text-gray-800 text-base mb-3 line-clamp-2 leading-tight pr-8">
-                                {note.title}
-                              </h4>
-
-                              <p className="text-gray-600 text-sm leading-relaxed line-clamp-3 mb-4">
-                                {note.content}
+                              {/* Content - Only show content, no title */}
+                              <p className="text-gray-700 text-sm leading-relaxed line-clamp-6 mb-4 pr-20 min-h-[20px]">
+                                {note.content || "Empty note - click to add content"}
                               </p>
 
                               {/* Footer */}
@@ -543,8 +648,16 @@ const StickyNotes = () => {
                                   )}
                               </div>
 
-                              {/* Hover Actions */}
                               <div className="absolute inset-0 bg-black/5 opacity-0 group-hover:opacity-100 transition-opacity duration-200 rounded-2xl pointer-events-none" />
+
+                              {isDeleting && (
+                                <div className="absolute inset-0 bg-white/90 backdrop-blur-sm rounded-2xl flex items-center justify-center">
+                                  <div className="flex items-center gap-2 text-red-600">
+                                    <Loader2 className="w-4 h-4 animate-spin" />
+                                    <span className="text-sm font-medium">Deleting...</span>
+                                  </div>
+                                </div>
+                              )}
                             </div>
                           );
                         })}
@@ -562,12 +675,12 @@ const StickyNotes = () => {
                     <h3 className="text-xl font-semibold text-gray-800 mb-3">
                       {searchQuery
                         ? "No matching notes found"
-                        : "Your note collection is empty"}
+                        : "Ready to capture your first thought?"}
                     </h3>
                     <p className="text-gray-500 text-base mb-6 max-w-md mx-auto">
                       {searchQuery
-                        ? "Try different keywords or create a new note with your search term"
-                        : "Start capturing your ideas, reminders, and thoughts in beautiful sticky notes"}
+                        ? "Try different keywords or create a new note"
+                        : "Click 'New Note' to start writing instantly - no titles needed, just your thoughts"}
                     </p>
                     {searchQuery ? (
                       <Button
@@ -592,7 +705,7 @@ const StickyNotes = () => {
                         ) : (
                           <>
                             <Plus className="w-5 h-5 mr-2" />
-                            Create Your First Note
+                            Start Writing
                           </>
                         )}
                       </Button>
@@ -613,7 +726,6 @@ const StickyNotes = () => {
           <ScrollArea className="max-h-[80vh] overflow-y-auto p-2">
             {selectedNote && (
               <div className="space-y-6 relative">
-                {/* Show loader when deleting */}
                 {(loading || isPending) && (
                   <div className="absolute inset-0 bg-white/80 backdrop-blur-sm z-50 flex items-center justify-center flex-col space-y-2">
                     <span className="inline-flex gap-1">
@@ -637,8 +749,8 @@ const StickyNotes = () => {
                           .replace(/-100 to-.*/, "-400")
                       )}
                     ></div>
-                    <h2 className="text-2xl font-bold text-gray-800 leading-tight">
-                      {selectedNote.title}
+                    <h2 className="text-xl font-semibold text-gray-800 leading-tight">
+                      Note Details
                     </h2>
                   </div>
                   <Button
@@ -653,7 +765,7 @@ const StickyNotes = () => {
 
                 <div className="prose prose-gray max-w-none">
                   <p className="text-gray-600 leading-relaxed whitespace-pre-wrap text-base">
-                    {selectedNote.content}
+                    {selectedNote.content || "This note is empty"}
                   </p>
                 </div>
 
@@ -705,12 +817,11 @@ const StickyNotes = () => {
         </DialogContent>
       </Dialog>
 
-      {/* Edit Note Dialog */}
+      {/* Edit Note Dialog - Title field hidden */}
       <Dialog open={editOpen} onOpenChange={onEditClose}>
         <DialogContent hiddenCloseIcon size="lg" className="max-w-2xl">
           <ScrollArea className="max-h-[80vh] overflow-y-auto p-2">
             <div className="space-y-2 px-2 relative">
-              {/* Show loader when editing */}
               {(loading || isPending) && (
                 <div className="absolute inset-0 bg-white/80 backdrop-blur-sm z-50 flex items-center justify-center flex-col space-y-2">
                   <span className="inline-flex gap-1">
@@ -720,13 +831,15 @@ const StickyNotes = () => {
                       loading={loading || isPending}
                     />
                   </span>
-                  <p className="text-gray-500 text-sm">Saving changes...</p>
+                  <p className="text-gray-500 text-sm">
+                    {isCreatingAndEditing ? "Creating note..." : "Saving changes..."}
+                  </p>
                 </div>
               )}
 
               <div className="flex justify-between items-center">
                 <h2 className="text-xl font-semibold text-gray-800">
-                  Edit Note
+                  {isCreatingAndEditing ? "Write Your Note" : "Edit Note"}
                 </h2>
                 <Button
                   variant="ghost"
@@ -742,39 +855,27 @@ const StickyNotes = () => {
                 onSubmit={handleSubmit(handleEditNote)}
                 className="space-y-6"
               >
-                <div className="space-y-2">
-                  <Label
-                    htmlFor="edit-title"
-                    className="text-sm font-medium text-gray-700"
-                  >
-                    Title
-                  </Label>
-                  <Input
-                    id="edit-title"
-                    {...register("title")}
-                    placeholder="Enter title..."
-                    className="h-11 rounded-xl"
-                  />
-                  {errors.title && (
-                    <p className="text-red-500 text-sm">
-                      {errors.title.message}
-                    </p>
-                  )}
-                </div>
+                {/* Hidden title field - still registered for form validation */}
+                <input
+                  type="hidden"
+                  {...register("title")}
+                />
 
+                {/* Content field - main focus */}
                 <div className="space-y-2">
                   <Label
                     htmlFor="edit-content"
                     className="text-sm font-medium text-gray-700"
                   >
-                    Content
+                    {isCreatingAndEditing ? "What's on your mind?" : "Content"}
                   </Label>
                   <Textarea
                     id="edit-content"
                     {...register("content")}
-                    placeholder="Write your content..."
-                    rows={6}
-                    className="rounded-xl"
+                    placeholder="Start typing your note here..."
+                    rows={8}
+                    className="rounded-xl text-base leading-relaxed"
+                    autoFocus
                   />
                   {errors.content && (
                     <p className="text-red-500 text-sm">
@@ -783,6 +884,7 @@ const StickyNotes = () => {
                   )}
                 </div>
 
+                {/* Color selection */}
                 <div className="space-y-2">
                   <Label className="text-sm font-medium text-gray-700">
                     Color Theme
@@ -825,10 +927,10 @@ const StickyNotes = () => {
                     {loading || isPending ? (
                       <>
                         <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                        Saving...
+                        {isCreatingAndEditing ? "Creating..." : "Saving..."}
                       </>
                     ) : (
-                      "Save Changes"
+                      <>{isCreatingAndEditing ? "Create Note" : "Save Changes"}</>
                     )}
                   </Button>
                 </div>

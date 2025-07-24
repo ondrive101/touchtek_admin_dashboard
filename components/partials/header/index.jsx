@@ -30,7 +30,7 @@ const NavTools = ({ isDesktop, isMobile, sidebarType }) => {
 
       {/* <NotificationMessage /> */}
       <Notification/>
-      {/* <StickyNotes/> */}
+      <StickyNotes/>
 
 
       <div className="ltr:pl-2 rtl:pr-2">

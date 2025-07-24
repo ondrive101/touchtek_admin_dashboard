@@ -1,5 +1,5 @@
 "use client";
-import { Sheet, SheetContent, SheetHeader } from "@/components/ui/sheet";
+import { Sheet, SheetContent, SheetFooter, SheetHeader } from "@/components/ui/sheet";
 import React, { useTransition } from "react";
 import { toast } from "react-hot-toast";
 import { useEffect } from "react";
@@ -684,8 +684,7 @@ const TaskSheet = ({
         closeIcon={<X className="h-4 w-4 relative top-4" />}
         className={cn("w-[85%] md:max-w-[600px] p-0 z-[1000] flex-grow")}
       >
-        <ScrollArea className="h-[100%]" ref={scrollAreaRef}>
-          <SheetHeader className="sm:flex-row justify-between gap-3 space-y-0 border-b border-default-200  px-2 xl:px-5 py-5">
+           <SheetHeader className="sm:flex-row justify-between gap-3 space-y-0 border-b border-default-200  px-2 xl:px-5 py-5">
             <div className="flex items-center gap-4 ">
               {editTaskMode ? (
                 <>
@@ -853,6 +852,10 @@ const TaskSheet = ({
             </div>
           </SheetHeader>
 
+
+        <ScrollArea className="h-[80%]" ref={scrollAreaRef}>
+       
+
           {/* Main content */}
           <div className="flex flex-col md:flex-row flex-grow overflow-hidden mb-8">
             {/* Left content */}
@@ -947,7 +950,7 @@ const TaskSheet = ({
               <div className="mt-6 text-xs text-gray-600 font-semibold mb-2">
                 Description
               </div>
-              <Textarea placeholder="Type Here.." variant="ghost" rows="11" />
+              <Textarea placeholder="Type Here.." variant="ghost" rows="3" />
             </div>
           </div>
 
@@ -1097,7 +1100,7 @@ const TaskSheet = ({
                           {comment?.type === "comment-audio" ? (
                             <audio
                               controls
-                              src={comment?.data?.audio?.file}
+                              src={comment?.content?.audio?.file}
                               className="h-6 rounded-md w-full/2 mt-2"
                             />
                           ) : (
@@ -1222,8 +1225,13 @@ const TaskSheet = ({
                 </div>
               )}
 
-              {/* Comment input */}
-              <div className=" border border-gray-200 my-4 mx-2 rounded-md">
+           
+            </TabsContent>
+          </Tabs>
+        </ScrollArea>
+        <SheetFooter>
+   {/* Comment input */}
+              <div className=" border border-gray-200 my-4 mx-2 rounded-md w-full">
                 {isRecording && (
                   <span className="text-red-500 text-xs ml-2">
                     Recording...
@@ -1369,9 +1377,8 @@ const TaskSheet = ({
                   </div>
                 </div>
               </div>
-            </TabsContent>
-          </Tabs>
-        </ScrollArea>
+        </SheetFooter>
+        
       </SheetContent>
     </Sheet>
   );

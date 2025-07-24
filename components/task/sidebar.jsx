@@ -1,5 +1,5 @@
 "use client";
-
+import { Button } from "@/components/ui/button";
 import Link from "next/link";
 import { Icon } from "@iconify/react";
 import { cn } from "@/lib/utils";
@@ -57,10 +57,16 @@ export function Nav({ isCollapsed = false,onSelect,data,setGroupId,setShowCreate
   return (
     <div className="w-56 bg-background flex flex-col p-0">
       {/* Header */}
-      <div className="p-1 border-b border-default-200 flex items-center justify-between">
-        <h2 className="text-lg font-semibold text-default-800">Activity</h2>
+      {/* <div className="p-1 px-2 bg-gradient-to-r from-blue-500 to-purple-600 hover:from-blue-600 hover:to-purple-700 rounded-xl shadow-lg hover:shadow-xl transition-all duration-200 mt-2">
+  <h2 className="text-md font-semibold text-white">Activity</h2>
+</div> */}
+<Button
+                   
+                      className=" mt-2 bg-gradient-to-r from-blue-500 to-purple-600 hover:from-blue-600 hover:to-purple-700 rounded-xl shadow-lg hover:shadow-xl transition-all duration-200"
+                    >Activity
+                    </Button>
 
-      </div>
+
       {/* Tree Navigation */}
       <div className="flex-1 overflow-auto pb-4 pt-2">
         <Tree

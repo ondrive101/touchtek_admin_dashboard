@@ -1768,6 +1768,15 @@ export async function POST(request) {
         );
       }
 
+      //find project group
+      const projectGroup = await TaskGroup.findById(project.folderId);
+      if (!projectGroup) {
+        return NextResponse.json(
+          { status: "fail", message: "Project group not found" },
+          { status: StatusCodes.BAD_REQUEST }
+        );
+      }
+
       //find board inside project
       const board = project.boards.find(
         (board) => board.boardId === data.task.boardId
@@ -2172,7 +2181,7 @@ export async function POST(request) {
             }
 
             if (board.name === "Verified") {
-              if (task.files.length < 1) {
+              if (task.files.length < 1 && projectGroup.title !== "Personal") {
                 return NextResponse.json(
                   {
                     status: "fail",
@@ -2208,21 +2217,27 @@ export async function POST(request) {
               const verifiedBoard = project.boards.find(
                 (board) => board.name === "Verified"
               );
-              const assignToUserBoard =
-                task.perUserBoardMap[assignToUser].boardName;
 
-              task.perUserBoardMap[assignToUser] = {
-                ...task.perUserBoardMap[assignToUser],
-                boardId: verifiedBoard.boardId,
-                boardName: verifiedBoard.name,
-                completedAt:
-                  assignToUserBoard !== "Verified" ||
-                  assignToUserBoard !== "Completed"
-                    ? dayjs().toISOString()
-                    : assignToUserBoard.completedAt,
-                verifiedAt: dayjs().toISOString(),
-                updatedAt: dayjs().toISOString(),
-              };
+
+
+              if(projectGroup.title !== "Personal"){
+                
+                const assignToUserBoard =
+                  task.perUserBoardMap[assignToUser].boardName;
+  
+                task.perUserBoardMap[assignToUser] = {
+                  ...task.perUserBoardMap[assignToUser],
+                  boardId: verifiedBoard.boardId,
+                  boardName: verifiedBoard.name,
+                  completedAt:
+                    assignToUserBoard !== "Verified" ||
+                    assignToUserBoard !== "Completed"
+                      ? dayjs().toISOString()
+                      : assignToUserBoard.completedAt,
+                  verifiedAt: dayjs().toISOString(),
+                  updatedAt: dayjs().toISOString(),
+                };
+              }
 
               task.perUserBoardMap[sessionValidation.user.employeeCode] = {
                 ...task.perUserBoardMap[sessionValidation.user.employeeCode],
@@ -2241,7 +2256,9 @@ export async function POST(request) {
 
             if (board.name === "Completed") {
               task.completedAt = dayjs().toISOString();
-              if (task.files.length < 1) {
+
+              //check if task has any file
+              if (task.files.length < 1 && projectGroup.title !== "Personal") {
                 return NextResponse.json(
                   {
                     status: "fail",
