@@ -176,7 +176,7 @@ const MailSetup = ({ pathname, session }) => {
                     </p>
                   </div>
 
-                  <div>
+                  {/* <div>
                     <label
                       htmlFor="smtpServer"
                       className="block text-sm font-medium mb-1"
@@ -238,7 +238,7 @@ const MailSetup = ({ pathname, session }) => {
                         TLS encryption is used
                       </p>
                     </div>
-                  </div>
+                  </div> */}
                 </div>
 
                 <div className="flex justify-end gap-2">

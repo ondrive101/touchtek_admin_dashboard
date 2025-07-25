@@ -4,6 +4,7 @@ import Link from "next/link";
 import { Icon } from "@iconify/react";
 import { cn } from "@/lib/utils";
 import Notification from "@/components/notification";
+import { ScrollArea } from "@/components/ui/scroll-area";
 
 import {
   Tooltip,
@@ -69,6 +70,7 @@ export function Nav({ isCollapsed = false,onSelect,data,setGroupId,setShowCreate
 
       {/* Tree Navigation */}
       <div className="flex-1 overflow-auto pb-4 pt-2">
+ 
         <Tree
           data={filteredData}
           onSelect={onSelect}
@@ -84,6 +86,7 @@ export function Nav({ isCollapsed = false,onSelect,data,setGroupId,setShowCreate
             No items found for "{searchQuery}"
           </div>
         )}
+
       </div>
     </div>
   );

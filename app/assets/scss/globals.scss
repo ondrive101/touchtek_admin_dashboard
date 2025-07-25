@@ -191,7 +191,11 @@
 .CollapsibleContent {
   overflow: hidden;
 }
-
+/* Add to your global CSS */
+.cmd-list {
+  -webkit-overflow-scrolling: touch;
+  touch-action: pan-y;
+}
 .CollapsibleContent[data-state="open"] {
   animation: slideDown 300ms ease-out;
 }

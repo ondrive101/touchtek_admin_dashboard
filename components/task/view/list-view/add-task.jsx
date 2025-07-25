@@ -56,6 +56,7 @@ import {
   CommandGroup,
   CommandInput,
   CommandItem,
+  CommandList,
 } from "@/components/ui/command";
 
 import { useQuery } from "@tanstack/react-query";
@@ -153,6 +154,8 @@ const AddTask = ({ project, refetchSprint }) => {
 
   const onClose = () => {
     setOpen(false);
+    setSelectedEmployees([]);
+    setMultipleAssignees(false);
     reset(); // Reset form when dialog closes
   };
 
@@ -354,32 +357,27 @@ const AddTask = ({ project, refetchSprint }) => {
                     />
                   </div>
 
-
-
-
                   {project?.group?.title !== "Personal" && (
                     <div>
-                    <Label className="text-default-600 mb-1.5 font-medium">
-                      Due Date
-                    </Label>
-                    {/* only after date allowed */}
-                    <Input
-                      type="datetime-local"
-                      {...register("dueDate")}
-                      id="dueDate"
-                      placeholder="Enter due date"
-                      className={cn(
-                        "rounded-md border-input/50 focus:border-primary",
-                        {
-                          "border-destructive focus:border-destructive":
-                            errors.dueDate,
-                        }
-                      )}
-                    />
-                  </div>
+                      <Label className="text-default-600 mb-1.5 font-medium">
+                        Due Date
+                      </Label>
+                      {/* only after date allowed */}
+                      <Input
+                        type="datetime-local"
+                        {...register("dueDate")}
+                        id="dueDate"
+                        placeholder="Enter due date"
+                        className={cn(
+                          "rounded-md border-input/50 focus:border-primary",
+                          {
+                            "border-destructive focus:border-destructive":
+                              errors.dueDate,
+                          }
+                        )}
+                      />
+                    </div>
                   )}
-
-                  
                 </div>
 
                 {/* Project */}
@@ -467,10 +465,48 @@ const AddTask = ({ project, refetchSprint }) => {
                               placeholder="Search employee..."
                               className="border-b"
                             />
-                            <CommandEmpty>No employee found.</CommandEmpty>
-                            <CommandGroup className="max-h-[200px] overflow-auto">
-                              {/* dont show employee that currently login */}
-                              {employeeList?.map((employee) => (
+                            <CommandList className="max-h-[200px]">
+                              <CommandEmpty>No employee found.</CommandEmpty>
+                              <CommandGroup>
+                                {employeeList?.map((employee) => (
+                                  <CommandItem
+                                    key={employee.employeeCode}
+                                    value={`${employee.name} ${employee.employeeCode} ${employee.departmentName}`}
+                                    onSelect={() =>
+                                      handleEmployeeSelect(
+                                        employee.employeeCode
+                                      )
+                                    }
+                                    className="flex items-center cursor-pointer hover:bg-muted"
+                                  >
+                                    <Check
+                                      className={cn(
+                                        "mr-2 h-4 w-4 text-primary",
+                                        selectedEmployees.includes(
+                                          employee.employeeCode
+                                        )
+                                          ? "opacity-100"
+                                          : "opacity-0"
+                                      )}
+                                    />
+                                    <div className="flex flex-col">
+                                      <span className="font-medium">
+                                        {employee.name}
+                                      </span>
+                                      <span className="text-xs text-muted-foreground">
+                                        {employee.departmentName} •{" "}
+                                        {employee.employeeCode}
+                                      </span>
+                                    </div>
+                                  </CommandItem>
+                                ))}
+                              </CommandGroup>
+                            </CommandList>
+                          </Command>
+                        </PopoverContent>
+                      </Popover>
+
+                      {/* {employeeList?.map((employee) => (
                                 <CommandItem
                                   key={employee.employeeCode}
                                   value={employee.employeeCode}
@@ -499,11 +535,7 @@ const AddTask = ({ project, refetchSprint }) => {
                                     </span>
                                   </div>
                                 </CommandItem>
-                              ))}
-                            </CommandGroup>
-                          </Command>
-                        </PopoverContent>
-                      </Popover>
+                              ))} */}
                       {selectedEmployees.length > 0 && (
                         <div className="mt-3 flex flex-wrap gap-2">
                           {selectedEmployees.map((id) => {

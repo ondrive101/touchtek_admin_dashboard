@@ -2,7 +2,7 @@ import React, { useState, useEffect } from "react";
 import { cn } from "@/lib/utils";
 import { ChevronRight, Check, Minus, Circle, Plus } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
-
+import { ScrollArea } from "@/components/ui/scroll-area";
 
 const formatLabel = (label) => {
   if (label.toLowerCase() === 'daily task') {
@@ -88,12 +88,12 @@ const TreeNode = ({
   };
 
   return (
-    <div className={cn("relative", isRootNode && "mb-1")}>
+    <div className={cn("relative", isRootNode && "mb-0.5")}>
       <div className="flex items-center group">
         <div
           onClick={hasChildren ? handleExpand : handleSelect}
           className={cn(
-            "flex justify-between items-center py-2 px-3 gap-2 w-full rounded-md cursor-pointer transition-colors duration-200 p-2",
+            "flex justify-between items-center py-1 px-3 gap-1.5 w-full rounded-md cursor-pointer transition-colors duration-200",
             "hover:bg-gray-50 dark:hover:bg-gray-800",
             shouldHighlightGroup && [
               "bg-blue-50 dark:bg-blue-900/20",
@@ -107,7 +107,7 @@ const TreeNode = ({
             className
           )}
         >
-          <div className="flex items-center gap-2 min-w-0 flex-1">
+          <div className="flex items-center gap-1.5 min-w-0 flex-1">
             {/* Icon */}
             <span className="[&>svg]:w-4 [&>svg]:h-4 text-gray-500 dark:text-gray-400 flex-shrink-0">
               {icon}
@@ -138,13 +138,13 @@ const TreeNode = ({
             )}
           </div>
 
-          <div className="flex items-center gap-1 flex-shrink-0">
+          <div className="flex items-center gap-0.5 flex-shrink-0">
             {/* Add button */}
             {isRootNode && type === "folder" && (
               <button
                 onClick={handleAddClick}
                 className={cn(
-                  "p-1.5 rounded-md transition-all duration-200 opacity-0 group-hover:opacity-100",
+                  "p-1 rounded-md transition-all duration-200 opacity-0 group-hover:opacity-100",
                   "hover:bg-green-100 dark:hover:bg-green-900/30",
                   "text-green-600 dark:text-green-400",
                   "hover:scale-105"
@@ -177,7 +177,8 @@ const TreeNode = ({
 
       {/* Children */}
       {hasChildren && isExpanded && (
-        <div className="ml-4 border-l border-gray-200 dark:border-gray-700 pl-1 mt-1">
+        <ScrollArea className="h-[40vh]">
+        <div className="ml-4 border-l border-gray-200 dark:border-gray-700 pl-1 mt-0.5">
           {children.map((child) => (
             <TreeNode
               key={child.id}
@@ -195,6 +196,7 @@ const TreeNode = ({
             />
           ))}
         </div>
+        </ScrollArea>
       )}
     </div>
   );
@@ -283,7 +285,7 @@ const Tree = ({
   };
 
   return (
-    <div className="p-3 bg-white dark:bg-gray-900 rounded-lg border border-gray-200 dark:border-gray-700 shadow-sm">
+    <div className="p-2 bg-white dark:bg-gray-900 rounded-lg border border-gray-200 dark:border-gray-700 shadow-sm">
       {treeData.map((node) => (
         <TreeNode
           key={node.id}

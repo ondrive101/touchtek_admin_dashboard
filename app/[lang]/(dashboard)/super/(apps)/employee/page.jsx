@@ -9,26 +9,25 @@ export default async function UserPage({ params }) {
   const session = await getServerSession(authOptions);
   const emloyeeList = await getEmployeeList(session);
 
-
   return (
     <div>
       <BreadCrumbs
-                values={[
-                  {
-                    title: "Home",
-                    href: "/super/dashboard",
-                    isOnlyIcon: true,
-                    icon: <HomeIcon className="w-4 h-4" />,
-                  },
-                  {
-                    title: "Employee",
-                    href: "/super/employee",
-                    isOnlyIcon: false,
-                    icon: <HomeIcon className="w-5 h-5" />,
-                  },
-                ]}
-              />
-      <Main list={emloyeeList.data} session={session}/>
+        values={[
+          {
+            title: "Home",
+            href: "/super/kanban",
+            isOnlyIcon: true,
+            icon: <HomeIcon className="w-4 h-4" />,
+          },
+          {
+            title: "Employee",
+            href: "/super/employee",
+            isOnlyIcon: false,
+            icon: <HomeIcon className="w-5 h-5" />,
+          },
+        ]}
+      />
+      <Main list={emloyeeList.data} session={session} />
     </div>
   );
 }

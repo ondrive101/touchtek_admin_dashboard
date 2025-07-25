@@ -12,7 +12,7 @@ export default async function UserPage({ params }) {
                       values={[
                         {
                           title: "Home",
-                          href: "/super/dashboard",
+                          href: "/super/kanban",
                           isOnlyIcon: true,
                           icon: <HomeIcon className="w-4 h-4" />,
                         },

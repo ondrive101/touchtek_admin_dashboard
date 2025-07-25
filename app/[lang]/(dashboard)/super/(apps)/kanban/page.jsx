@@ -17,13 +17,13 @@ const Kanban = async () => {
           values={[
             {
               title: "Home",
-              href: "/super/dashboard",
+              href: "/super/kanban",
               isOnlyIcon: true,
               icon: <HomeIcon className="w-4 h-4" />,
             },
             {
-              title: "Dashboard",
-              href: "/super/dashboard",
+              title: "Kanban",
+              href: "/super/kanban",
               isOnlyIcon: false,
               icon: <HomeIcon className="w-5 h-5" />,
             },

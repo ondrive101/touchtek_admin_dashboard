@@ -2,9 +2,11 @@ import React from "react";
 import { getMails,getMailSetup } from "@/action/email/controller";
 import Main from "./components/main"
 import { cookies } from "next/headers";
+import BreadCrumbs from "@/components/bread-crumbs";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import AuthFail from "./components/authFail";
+import { HomeIcon } from "lucide-react";
 const EmailPage = async () => {
   const layout = cookies().get("react-resizable-panels:layout");
   const collapsed = cookies().get("react-resizable-panels:collapsed");
@@ -19,6 +21,24 @@ const EmailPage = async () => {
   } else {
 
     return (
+
+      <div>
+      <BreadCrumbs
+      values={[
+        {
+          title: "Home",
+          href: "/employee/kanban",
+          isOnlyIcon: true,
+          icon: <HomeIcon className="w-4 h-4" />,
+        },
+        {
+          title: "Employee",
+          href: "/employee/employee",
+          isOnlyIcon: false,
+          icon: <HomeIcon className="w-5 h-5" />,
+        },
+      ]}
+    />
       <Main
         session={session}
         mails={mails?.data || []}
@@ -27,6 +47,7 @@ const EmailPage = async () => {
         navCollapsedSize={4}
         mailSetup={isMailSetup?.data}
     />
+    </div>
     );
   }
   

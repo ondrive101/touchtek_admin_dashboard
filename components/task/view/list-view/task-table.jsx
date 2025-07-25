@@ -55,6 +55,7 @@ import {
   CommandGroup,
   CommandInput,
   CommandItem,
+  CommandList,
 } from "@/components/ui/command";
 import {
   Popover,
@@ -577,6 +578,7 @@ const TaskTable = ({
                               className="h-9"
                             ></CommandInput>
                           </div>
+                          <CommandList className="max-h-[200px] ">
                           <CommandEmpty>No new members.</CommandEmpty>
                           <CommandGroup>
                             {departmentEmployees?.map((item, index) => (
@@ -603,6 +605,7 @@ const TaskTable = ({
                               </CommandItem>
                             ))}
                           </CommandGroup>
+                          </CommandList>
                         </Command>
                       </PopoverContent>
                     </Popover>

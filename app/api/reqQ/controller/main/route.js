@@ -298,6 +298,7 @@ export async function POST(request) {
         name: employee.name,
         email: employee.email,
         officialEmail: employee.officialEmail,
+        image: employee.image,
         department: employee.department,
         address: employee.currentAddress,
         contactNumber: employee.contactNumber,
@@ -321,7 +322,7 @@ export async function POST(request) {
   }
 
   if (reqBody.route === "editProfile") {
-    console.log("payload received", user);
+    // console.log("payload received", user);
     try {
       if (reqBody.data.type === "profile") {
         const data = reqBody.data.data;
@@ -411,7 +412,7 @@ export async function POST(request) {
   }
 
   if (reqBody.route === "createStickyNote") {
-    console.log("payload received", reqBody);
+    // console.log("payload received", reqBody);
     try {
       // validate fields
       if (!reqBody.data.title || !reqBody.data.content || !reqBody.data.color) {
@@ -461,7 +462,7 @@ export async function POST(request) {
 
   if (reqBody.route === "getStickyNotes") {
     try {
-      console.log("called getStickyNotes", sessionValidation.user.employeeCode);
+      // console.log("called getStickyNotes", sessionValidation.user.employeeCode);
   
     const List = await StickyNote.find({
       "createdByDepartment.employeeId": sessionValidation.user.employeeCode,
@@ -470,7 +471,7 @@ export async function POST(request) {
       createdAt: -1,
     });
 
-      console.log("List", List);
+      // console.log("List", List);
 
       return NextResponse.json({
         status: "success",
@@ -489,7 +490,7 @@ export async function POST(request) {
   }
 
   if (reqBody.route === "updateStickyNote") {
-    console.log("payload received", reqBody);
+    // console.log("payload received", reqBody);
     try {
 
       if(reqBody.data.type === "delete"){

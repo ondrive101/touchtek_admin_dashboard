@@ -1,4 +1,7 @@
-import { getBoards, getDepartmentEmployees } from "@/action/superadmin/controller";
+import {
+  getBoards,
+  getDepartmentEmployees,
+} from "@/action/superadmin/controller";
 import BreadCrumbs from "@/components/bread-crumbs";
 import Main from "./components/main";
 import { authOptions } from "@/lib/auth";
@@ -9,30 +12,25 @@ const Kanban = async () => {
   const session = await getServerSession(authOptions);
   const departmentEmployees = await getDepartmentEmployees(session);
 
-
-
   return (
     <>
       <BreadCrumbs
-          values={[
-            {
-              title: "Home",
-              href: "/super/dashboard",
-              isOnlyIcon: true,
-              icon: <HomeIcon className="w-4 h-4" />,
-            },
-            {
-              title: "Dashboard",
-              href: "/super/dashboard",
-              isOnlyIcon: false,
-              icon: <HomeIcon className="w-5 h-5" />,
-            },
-          ]}
-        />
-      <Main
-        session={session}
-        departmentEmployees={departmentEmployees?.data}
+        values={[
+          {
+            title: "Home",
+            href: "/employee/kanban",
+            isOnlyIcon: true,
+            icon: <HomeIcon className="w-4 h-4" />,
+          },
+          {
+            title: "Kanban",
+            href: "/employee/kanban",
+            isOnlyIcon: false,
+            icon: <HomeIcon className="w-5 h-5" />,
+          },
+        ]}
       />
+      <Main session={session} departmentEmployees={departmentEmployees?.data} />
     </>
   );
 };

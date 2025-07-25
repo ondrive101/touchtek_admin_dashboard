@@ -552,7 +552,7 @@ const TaskList = ({
     {
       accessorKey: "completedAt",
       header: () => (
-        <div className="flex items-center gap-2 min-w-[160px] ">
+        <div className="flex items-center gap-2 min-w-[160px] justify-center ">
           <Icon
             icon="heroicons:calendar"
             className="w-3 h-3 text-muted-foreground"

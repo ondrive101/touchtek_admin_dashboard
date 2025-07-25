@@ -223,3 +223,33 @@ export async function updateStickyNote(data,session) {
     };
   }
 }
+
+export async function updateProfileImage(formData, session) {
+  try {
+    const payload = new FormData();
+    for (const [key, value] of formData.entries()) {
+      payload.append(key, value);
+    }
+    payload.append("route", "updateProfileImage");
+    payload.append("folder", "profile");
+    payload.append("session", JSON.stringify(session));
+
+    console.log("Test response:", payload);
+    const response = await api.post("/reqQ/controller/image", payload, {
+      headers: { "Content-Type": "multipart/form-data" },
+    });
+    return response.data;
+  } catch (error) {
+    console.error("Error updating profile image:", error);
+    return {
+      status: "fail",
+      success: false,
+      message:
+        error.response?.data?.message ||
+        error.message ||
+        error.response?.data?.error ||
+        "Something went wrong! CODE:100",
+    };
+  }
+}
+

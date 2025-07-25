@@ -105,8 +105,10 @@ const handleAudioRecording = () => {
   let mediaRecorder = null;
   let audioChunks = [];
   let stream = null;
+  let audioContext = null;
+  let gainNode = null;
 
-  const startRecording = async () => {
+  const startRecording = async (volumeBoost = 2.0) => {
     // console.log("About to request mic access...");
     try {
       // Check MediaRecorder support first
@@ -132,13 +134,38 @@ const handleAudioRecording = () => {
       }
 
       // Request mic access
-      stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const constraints = {
+        audio: {
+          echoCancellation: true,
+          autoGainControl: true,
+          noiseSuppression: true,
+          sampleRate: 44100,
+          channelCount: 1
+        }
+      };
+      stream = await navigator.mediaDevices.getUserMedia(constraints);
+
+
+      // ✅ Add Web Audio API volume boost
+      audioContext = new (window.AudioContext || window.webkitAudioContext)();
+      const source = audioContext.createMediaStreamSource(stream);
+      gainNode = audioContext.createGain();
+
+       // Apply volume boost
+       gainNode.gain.value = volumeBoost;
+
+       const destination = audioContext.createMediaStreamDestination();
+       source.connect(gainNode);
+       gainNode.connect(destination);
       
     // ✅ ADD getBrowserAudioConfig HERE
     const audioConfig = getBrowserAudioConfig();
-    const options = audioConfig.mimeType ? { mimeType: audioConfig.mimeType } : {};
+    const options = {
+      ...(audioConfig.mimeType && { mimeType: audioConfig.mimeType }),
+      audioBitsPerSecond: 128000 // Higher bitrate for better quality
+    };
     
-      mediaRecorder = new MediaRecorder(stream, options);
+      mediaRecorder = new MediaRecorder(destination.stream, options);
 
       audioChunks = [];
 
@@ -187,6 +214,14 @@ const handleAudioRecording = () => {
       // ✅ ADD getBrowserAudioConfig HERE
       const audioConfig = getBrowserAudioConfig();
       const audioBlob = new Blob(audioChunks, { type: audioConfig.blobType }); // ✅ Use dynamic type
+
+
+        // ✅ Clean up Web Audio API resources
+        if (audioContext) {
+          audioContext.close();
+          audioContext = null;
+          gainNode = null;
+        }
       
       stream?.getTracks().forEach((track) => track.stop());
       resolve({ status: "stopped", blob: audioBlob });
@@ -311,13 +346,13 @@ const TaskSheet = ({
     return <div>Error fetching department employees</div>;
   }
 
-  const handleStart = async () => {
+  const handleStart = async (volumeBoost = 2.0) => {
     // console.log("handleStart");
     if (!recorderRef.current) {
       setError("Recorder not initialized");
       return;
     }
-    const result = await recorderRef.current.start();
+    const result = await recorderRef.current.start(volumeBoost);
     if (result.status === "recording") {
       setIsRecording(true);
       setError(null);
@@ -681,11 +716,13 @@ const TaskSheet = ({
       <SheetContent
         side="right"
         onClose={() => handleClose()}
-        closeIcon={<X className="h-4 w-4 relative top-4" />}
-        className={cn("w-[85%] md:max-w-[600px] p-0 z-[1000] flex-grow")}
+        closeIcon={<X className="h-4 w-4 relative top-6" />}
+        className={cn("w-[85%] md:max-w-[600px] px-2 z-[1000] flex-grow")}
       >
-           <SheetHeader className="sm:flex-row justify-between gap-3 space-y-0 border-b border-default-200  px-2 xl:px-5 py-5">
-            <div className="flex items-center gap-4 ">
+           <SheetHeader className="sm:flex-row justify-between gap-3 space-y-0 border-b border-default-200  px-2 xl:px-2 py-2">
+
+            <div className="flex-1">
+            <div className="flex items-center gap-4 flex-wrap">
               {editTaskMode ? (
                 <>
                   <Popover open={openBoard} onOpenChange={setOpenBoard}>
@@ -850,10 +887,11 @@ const TaskSheet = ({
                 />
               </div>
             </div>
+            </div>
           </SheetHeader>
 
 
-        <ScrollArea className="h-[80%]" ref={scrollAreaRef}>
+        <ScrollArea className="h-[60vh] sm:h-[70vh] md:h-[75vh] lg:h-[75vh] p-2" ref={scrollAreaRef}>
        
 
           {/* Main content */}
@@ -1229,9 +1267,9 @@ const TaskSheet = ({
             </TabsContent>
           </Tabs>
         </ScrollArea>
-        <SheetFooter>
-   {/* Comment input */}
-              <div className=" border border-gray-200 my-4 mx-2 rounded-md w-full">
+        <SheetFooter className="p-2">
+          {/* Comment input */}
+         <div className=" border border-gray-200 my-4 mx-2 rounded-md w-full">
                 {isRecording && (
                   <span className="text-red-500 text-xs ml-2">
                     Recording...
@@ -1376,7 +1414,7 @@ const TaskSheet = ({
                   
                   </div>
                 </div>
-              </div>
+          </div>
         </SheetFooter>
         
       </SheetContent>
