@@ -100,7 +100,7 @@ export const NotificationTaskMessage = ({
   session,
   handleArchiveClick,
 }) => {
-  // console.log("message", message);
+  console.log("message", message);
   // console.log("messageData", message?.data?.activity);
   // Normalize and merge activity + comment
   const unifiedMessages = [
@@ -132,11 +132,18 @@ export const NotificationTaskMessage = ({
     >
       <div className="flex justify-between items-start">
         <div className="flex items-center space-x-2 text-gray-500 text-xs">
+          <Badge className="bg-teal-500">
+            <span className="capitalize cursor-pointer">
+              {message?.group?.title}
+            </span>
+          </Badge>
+          
           <Badge>
             <span className="capitalize cursor-pointer">
               {message?.project?.title}
             </span>
           </Badge>
+      
         </div>
         <button
           className="flex items-center space-x-1 border border-gray-300 rounded-md px-3 py-1 text-xs text-gray-700 hover:bg-gray-100 transition-colors duration-200"

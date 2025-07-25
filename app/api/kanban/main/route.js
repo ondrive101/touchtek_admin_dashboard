@@ -2142,13 +2142,64 @@ export async function POST(request) {
           );
         }
 
+        const activityEntry = {
+          action: "edit-task",
+          id: Date.now(),
+          source:'task',
+          subType:'',
+          time: new Date().toISOString(),
+          content: {
+            taskId: task.taskId,
+            oldText: {
+            },
+            newText: {
+            },
+          },
+          by: {
+            name: sessionValidation.user.name,
+            employeeCode: sessionValidation.user.employeeCode,
+            connectionID: sessionValidation.user.connectionID,
+            departmentId: sessionValidation.user.department.code,
+            departmentName: sessionValidation.user.department.name,
+          },
+        };
+
 
         //update task
-        if (data.data.name !== undefined) task.name = data.data.name;
-        if (data.data.description !== undefined)
+        if (data.data.name !== undefined) {
+
+          // update activity
+          activityEntry.subType = 'name';
+          activityEntry.content.oldText.name = task.name;
+          activityEntry.content.newText.name = data.data.name;
+
+          // update task
+          task.name = data.data.name;
+        } 
+        if (data.data.description !== undefined) {
+          activityEntry.subType = 'description';
+        
+          // Save old value before update
+          activityEntry.content.oldText.description = task.description || "";
+        
+          // Save new value
+          activityEntry.content.newText.description = data.data.description;
+        
+          // Update task.description
           task.description = data.data.description;
-        if (data.data.priority !== undefined)
+        }
+        if (data.data.priority !== undefined) {
+          activityEntry.subType = 'priority';
+        
+          // Save old value before update
+          activityEntry.content.oldText.priority = task.priority || "";
+        
+          // Save new value
+          activityEntry.content.newText.priority = data.data.priority;
+        
+          // Update task.priority
           task.priority = data.data.priority;
+        }
         if (data.data.boardId !== undefined) {
           const board = project.boards.find(
             (board) => board.boardId === data.data.boardId
@@ -2938,34 +2989,6 @@ export async function POST(request) {
 
           project.markModified("members");
         }
-        // this properties related to project not task ------------------------------------------------
-
-
-        // Add to activity log
-        const activityEntry = {
-          action: "edit-task",
-          id: Date.now(),
-          time: new Date().toISOString(),
-          content: {
-            taskId: task.taskId,
-            oldText: {
-              name: task.name,
-              description: task.description,
-              priority: task.priority,
-              dueDate: task.dueDate,
-            },
-            newText: {
-              ...data.data,
-            },
-          },
-          by: {
-            name: sessionValidation.user.name,
-            employeeCode: sessionValidation.user.employeeCode,
-            connectionID: sessionValidation.user.connectionID,
-            departmentId: sessionValidation.user.department.code,
-            departmentName: sessionValidation.user.department.name,
-          },
-        };
 
         task.data.activity.push(activityEntry);
         task.markModified("data");

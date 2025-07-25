@@ -2,6 +2,7 @@ import { NextResponse, NextRequest } from "next/server";
 import { StatusCodes } from "http-status-codes";
 import dbConnect from "@/lib/mongoose";
 import dayjs from "dayjs";
+import TaskGroup from "@/lib/models/TaskGroup";
 import isSameOrBefore from "dayjs/plugin/isSameOrBefore";
 import { comparePassword } from "@/lib/utils/password";
 dayjs.extend(isSameOrBefore);
@@ -135,6 +136,9 @@ export async function POST(request) {
       const employeeList = await Employee.find({}).sort({});
       const projects = await TaskProject.find({}).sort({});
 
+            const groups = await TaskGroup.find({}).sort({});
+         
+
       const today = dayjs().startOf("day");
 
       // calculation birthday notifications
@@ -205,6 +209,9 @@ export async function POST(request) {
         const project = projects.find(
           (p) => p._id.toString() === task.projectId
         );
+        const group = groups.find(
+          (p) => p._id.toString() === project.folderId
+        );
         // console.log('project', project)
 
         const isCreator = task.createdByDepartment?.employeeId === userId;
@@ -216,6 +223,7 @@ export async function POST(request) {
 
         const p = task;
         p.project = project;
+        p.group = group;
         p.latestCommentActivity = task.data?.activity
         ?.filter(activity => activity?.source === 'comment')
         ?.sort((a, b) => dayjs(b.time).diff(dayjs(a.time)))

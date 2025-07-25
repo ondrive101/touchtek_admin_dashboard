@@ -1,5 +1,10 @@
 "use client";
-import { Sheet, SheetContent, SheetFooter, SheetHeader } from "@/components/ui/sheet";
+import {
+  Sheet,
+  SheetContent,
+  SheetFooter,
+  SheetHeader,
+} from "@/components/ui/sheet";
 import React, { useTransition } from "react";
 import { toast } from "react-hot-toast";
 import { useEffect } from "react";
@@ -78,26 +83,25 @@ import {
 import { Edit, Trash } from "lucide-react";
 const getBrowserAudioConfig = () => {
   const isSafari = /^((?!chrome|android).)*safari/i.test(navigator.userAgent);
-  
-  if (isSafari && MediaRecorder.isTypeSupported('audio/mp4')) {
+
+  if (isSafari && MediaRecorder.isTypeSupported("audio/mp4")) {
     return {
-      mimeType: 'audio/mp4',
-      blobType: 'audio/mp4'
+      mimeType: "audio/mp4",
+      blobType: "audio/mp4",
     };
-  } else if (MediaRecorder.isTypeSupported('audio/webm')) {
+  } else if (MediaRecorder.isTypeSupported("audio/webm")) {
     return {
-      mimeType: 'audio/webm',
-      blobType: 'audio/webm'
+      mimeType: "audio/webm",
+      blobType: "audio/webm",
     };
   }
-  
+
   // Fallback
   return {
     mimeType: undefined,
-    blobType: 'audio/wav'
+    blobType: "audio/wav",
   };
 };
-
 
 const handleAudioRecording = () => {
   // console.log("handleAudioRecording called.");
@@ -121,8 +125,8 @@ const handleAudioRecording = () => {
       // Check if there's at least one audio input device available
       const devices = await navigator.mediaDevices.enumerateDevices();
       const hasMic = devices.some((device) => device.kind === "audioinput");
-      console.log('device',devices)
-      console.log('hasMic',hasMic)
+      console.log("device", devices);
+      console.log("hasMic", hasMic);
 
       if (!hasMic) {
         const message =
@@ -135,7 +139,7 @@ const handleAudioRecording = () => {
         };
       }
 
-      console.log('has mic')
+      console.log("has mic");
       // Request mic access
       const constraints = {
         audio: {
@@ -143,42 +147,38 @@ const handleAudioRecording = () => {
           autoGainControl: true,
           noiseSuppression: true,
           sampleRate: 44100,
-          channelCount: 1
-        }
+          channelCount: 1,
+        },
       };
       try {
         stream = await navigator.mediaDevices.getUserMedia(constraints);
-        console.log('stream', stream);
+        console.log("stream", stream);
       } catch (err) {
-        console.error('getUserMedia error:', err.name, err.message);
+        console.error("getUserMedia error:", err.name, err.message);
       }
-
-
-
 
       // ✅ Add Web Audio API volume boost
       audioContext = new (window.AudioContext || window.webkitAudioContext)();
       const source = audioContext.createMediaStreamSource(stream);
 
-
       gainNode = audioContext.createGain();
 
-       // Apply volume boost
-       gainNode.gain.value = 2.0;
-       console.log('gainNode', gainNode)
+      // Apply volume boost
+      gainNode.gain.value = 2.0;
+      console.log("gainNode", gainNode);
 
-       const destination = audioContext.createMediaStreamDestination();
-       console.log('destination',destination)
-       source.connect(gainNode);
-       gainNode.connect(destination);
-      
-    // ✅ ADD getBrowserAudioConfig HERE
-    const audioConfig = getBrowserAudioConfig();
-    const options = {
-      ...(audioConfig.mimeType && { mimeType: audioConfig.mimeType }),
-      audioBitsPerSecond: 128000 // Higher bitrate for better quality
-    };
-    
+      const destination = audioContext.createMediaStreamDestination();
+      console.log("destination", destination);
+      source.connect(gainNode);
+      gainNode.connect(destination);
+
+      // ✅ ADD getBrowserAudioConfig HERE
+      const audioConfig = getBrowserAudioConfig();
+      const options = {
+        ...(audioConfig.mimeType && { mimeType: audioConfig.mimeType }),
+        audioBitsPerSecond: 128000, // Higher bitrate for better quality
+      };
+
       mediaRecorder = new MediaRecorder(destination.stream, options);
 
       audioChunks = [];
@@ -195,7 +195,7 @@ const handleAudioRecording = () => {
       // console.log("Recording started.");
       return { status: "recording" };
     } catch (error) {
-      console.log(error)
+      console.log(error);
       let message =
         "Failed to access microphone. Please ensure permissions are granted.";
 
@@ -225,11 +225,10 @@ const handleAudioRecording = () => {
         });
       }
 
-       mediaRecorder.onstop = () => {
-      // ✅ ADD getBrowserAudioConfig HERE
-      const audioConfig = getBrowserAudioConfig();
-      const audioBlob = new Blob(audioChunks, { type: audioConfig.blobType }); // ✅ Use dynamic type
-
+      mediaRecorder.onstop = () => {
+        // ✅ ADD getBrowserAudioConfig HERE
+        const audioConfig = getBrowserAudioConfig();
+        const audioBlob = new Blob(audioChunks, { type: audioConfig.blobType }); // ✅ Use dynamic type
 
         // ✅ Clean up Web Audio API resources
         if (audioContext) {
@@ -237,10 +236,10 @@ const handleAudioRecording = () => {
           audioContext = null;
           gainNode = null;
         }
-      
-      stream?.getTracks().forEach((track) => track.stop());
-      resolve({ status: "stopped", blob: audioBlob });
-    };
+
+        stream?.getTracks().forEach((track) => track.stop());
+        resolve({ status: "stopped", blob: audioBlob });
+      };
 
       mediaRecorder.stop();
     });
@@ -734,9 +733,8 @@ const TaskSheet = ({
         closeIcon={<X className="h-4 w-4 relative top-6" />}
         className={cn("w-[85%] md:max-w-[600px] px-2 z-[1000] flex-grow")}
       >
-           <SheetHeader className="sm:flex-row justify-between gap-3 space-y-0 border-b border-default-200  px-2 xl:px-2 py-2">
-
-            <div className="flex-1">
+        <SheetHeader className="sm:flex-row justify-between gap-3 space-y-0 border-b border-default-200  px-2 xl:px-2 py-2">
+          <div className="flex-1">
             <div className="flex items-center gap-4 flex-wrap">
               {editTaskMode ? (
                 <>
@@ -902,13 +900,13 @@ const TaskSheet = ({
                 />
               </div>
             </div>
-            </div>
-          </SheetHeader>
+          </div>
+        </SheetHeader>
 
-
-        <ScrollArea className="h-[60vh] sm:h-[70vh] md:h-[75vh] lg:h-[75vh] p-2" ref={scrollAreaRef}>
-       
-
+        <ScrollArea
+          className="h-[60vh] sm:h-[70vh] md:h-[75vh] lg:h-[75vh] p-2"
+          ref={scrollAreaRef}
+        >
           {/* Main content */}
           <div className="flex flex-col md:flex-row flex-grow overflow-hidden mb-8">
             {/* Left content */}
@@ -1003,7 +1001,22 @@ const TaskSheet = ({
               <div className="mt-6 text-xs text-gray-600 font-semibold mb-2">
                 Description
               </div>
-              <Textarea placeholder="Type Here.." variant="ghost" rows="3" />
+
+              <Textarea
+                placeholder="Type Here.."
+                variant="ghost"
+                rows="3"
+                value={
+                  editedTask?.description !== undefined &&
+                  editedTask.description !== ""
+                    ? editedTask.description
+                    : task?.description || ""
+                }
+                onChange={(e) =>
+                  setEditedTask({ ...editedTask, description: e.target.value })
+                }
+                disabled={!editTaskMode}
+              />
             </div>
           </div>
 
@@ -1119,153 +1132,158 @@ const TaskSheet = ({
               {/* <ScrollArea className="h-[200px]" ref={scrollAreaRef}> */}
               {comments?.length > 0 ? (
                 comments
-                ?.sort((a, b) => new Date(a.timestamp) - new Date(b.timestamp))
-                .map((comment, index) => (
-                  <div
-                    className="p-4 overflow-y-auto max-h-48 hover:bg-gray-100"
-                    key={comment?.id}
-                  >
-                    <div className="flex gap-3">
-                      <Avatar className="h-6 w-6">
-                        <AvatarImage src={avatar1?.src} />
-                        <AvatarFallback className="capitalize">
-                          {task?.createdByDepartment?.employeeName?.charAt(0) ||
-                            "U"}
-                        </AvatarFallback>
-                      </Avatar>
+                  ?.sort(
+                    (a, b) => new Date(a.timestamp) - new Date(b.timestamp)
+                  )
+                  .map((comment, index) => (
+                    <div
+                      className="p-4 overflow-y-auto max-h-48 hover:bg-gray-100"
+                      key={comment?.id}
+                    >
+                      <div className="flex gap-3">
+                        <Avatar className="h-6 w-6">
+                          <AvatarImage src={avatar1?.src} />
+                          <AvatarFallback className="capitalize">
+                            {task?.createdByDepartment?.employeeName?.charAt(
+                              0
+                            ) || "U"}
+                          </AvatarFallback>
+                        </Avatar>
 
-                      <div className="text-sm relative group w-full">
-                        <div className="font-bold text-gray-900 leading-none capitalize flex items-center">
-                          {comment?.author}
-                          <span className="font-normal text-gray-500 ml-2">
-                            {dayjs(comment?.timestamp).format(
-                              "DD-MMM-YYYY HH:mm"
-                            )}
-                          </span>
-                          {comment?.content?.isLiked === true && (
-                            <ThumbsUp className="w-4 h-4 text-yellow-500 hover:text-yellow-600 cursor-pointer ml-2" />
-                          )}
-                        </div>
-
-                        <div className="pr-8">
-                          {" "}
-                          {/* Give padding-right so icons don't overlap */}
-                          {comment?.type === "comment-audio" ? (
-                            <audio
-                              controls
-                              src={comment?.content?.audio?.file}
-                              className="h-6 rounded-md w-full/2 mt-2"
-                            />
-                          ) : (
-                            <div>
-                              {editMode && editingComment === comment.id ? (
-                                <Textarea
-                                  defaultValue={""}
-                                  className="w-full mt-1"
-                                  onChange={(e) =>
-                                    setEditedCommentText(e.target.value)
-                                  }
-                                />
-                              ) : editMode && replyComment === comment.id ? (
-                                <Textarea
-                                  defaultValue={""}
-                                  className="w-full mt-1"
-                                  onChange={(e) =>
-                                    setReplyCommentText(e.target.value)
-                                  }
-                                />
-                              ) : (
-                                <div>
-                                  {/* Display main comment text */}
-                                  <div className="mt-1">{comment?.text}</div>
-                                  {/* Display old text if it exists (indicating an edit) */}
-                                  {comment?.content?.oldText && (
-                                    <div className="mt-2 text-gray-500 italic bg-gray-100 p-2 rounded-md">
-                                      <span className="font-semibold">
-                                        Previous version:{" "}
-                                      </span>
-                                      {comment?.content?.oldText}
-                                    </div>
-                                  )}
-                                  {/* Display reply text if it exists (indicating a reply) */}
-                                  {comment?.content?.replyText && (
-                                    <div className="mt-2 text-gray-700 bg-blue-50 p-2 rounded-md border-l-4 border-blue-500">
-                                      <span className="font-semibold">
-                                        Reply:{" "}
-                                      </span>
-                                      {comment?.content?.replyText}
-                                    </div>
-                                  )}
-                                </div>
+                        <div className="text-sm relative group w-full">
+                          <div className="font-bold text-gray-900 leading-none capitalize flex items-center">
+                            {comment?.author}
+                            <span className="font-normal text-gray-500 ml-2">
+                              {dayjs(comment?.timestamp).format(
+                                "DD-MMM-YYYY HH:mm"
                               )}
-                            </div>
-                          )}
-                        </div>
+                            </span>
+                            {comment?.content?.isLiked === true && (
+                              <ThumbsUp className="w-4 h-4 text-yellow-500 hover:text-yellow-600 cursor-pointer ml-2" />
+                            )}
+                          </div>
 
-                        {/* Edit & Delete icons (visible on hover) */}
-                        <div className="absolute top-0 right-0 flex gap-2 opacity-0 group-hover:opacity-100 transition-opacity ">
-                          {editMode &&
-                          (editingComment === comment.id ||
-                            replyComment === comment.id) ? (
-                            <Check
-                              className="w-4 h-4 text-blue-500 hover:text-blue-600 cursor-pointer"
-                              disabled={loading}
-                              onClick={() => {
-                                handleSaveComment(comment.id);
-                              }}
-                            />
-                          ) : (
-                            <>
-                              <ThumbsUp
-                                className="w-4 h-4 text-yellow-500 hover:text-yellow-600 cursor-pointer"
-                                onClick={() =>
-                                  handleUpdateComment("comment-like", {
-                                    commentId: comment.id,
-                                  })
-                                }
+                          <div className="pr-8">
+                            {" "}
+                            {/* Give padding-right so icons don't overlap */}
+                            {comment?.type === "comment-audio" ? (
+                              <audio
+                                controls
+                                src={comment?.content?.audio?.file}
+                                className="h-6 rounded-md w-full/2 mt-2"
                               />
-                              <Reply
-                                className="w-4 h-4 text-red-500 hover:text-red-600 cursor-pointer"
-                                onClick={() => {
-                                  setEditMode(true);
-                                  setReplyComment(comment.id);
-                                }}
-                              />
-                              <Edit
+                            ) : (
+                              <div>
+                                {editMode && editingComment === comment.id ? (
+                                  <Textarea
+                                    defaultValue={""}
+                                    className="w-full mt-1"
+                                    onChange={(e) =>
+                                      setEditedCommentText(e.target.value)
+                                    }
+                                  />
+                                ) : editMode && replyComment === comment.id ? (
+                                  <Textarea
+                                    defaultValue={""}
+                                    className="w-full mt-1"
+                                    onChange={(e) =>
+                                      setReplyCommentText(e.target.value)
+                                    }
+                                  />
+                                ) : (
+                                  <div>
+                                    {/* Display main comment text */}
+                                    <div className="mt-1">{comment?.text}</div>
+                                    {/* Display old text if it exists (indicating an edit) */}
+                                    {comment?.content?.oldText && (
+                                      <div className="mt-2 text-gray-500 italic bg-gray-100 p-2 rounded-md">
+                                        <span className="font-semibold">
+                                          Previous version:{" "}
+                                        </span>
+                                        {comment?.content?.oldText}
+                                      </div>
+                                    )}
+                                    {/* Display reply text if it exists (indicating a reply) */}
+                                    {comment?.content?.replyText && (
+                                      <div className="mt-2 text-gray-700 bg-blue-50 p-2 rounded-md border-l-4 border-blue-500">
+                                        <span className="font-semibold">
+                                          Reply:{" "}
+                                        </span>
+                                        {comment?.content?.replyText}
+                                      </div>
+                                    )}
+                                  </div>
+                                )}
+                              </div>
+                            )}
+                          </div>
+
+                          {/* Edit & Delete icons (visible on hover) */}
+                          <div className="absolute top-0 right-0 flex gap-2 opacity-0 group-hover:opacity-100 transition-opacity ">
+                            {editMode &&
+                            (editingComment === comment.id ||
+                              replyComment === comment.id) ? (
+                              <Check
                                 className="w-4 h-4 text-blue-500 hover:text-blue-600 cursor-pointer"
+                                disabled={loading}
                                 onClick={() => {
-                                  setEditMode(true);
-                                  setEditingComment(comment.id);
+                                  handleSaveComment(comment.id);
                                 }}
                               />
-                            </>
-                          )}
-                          {editMode &&
-                          (editingComment === comment.id ||
-                            replyComment === comment.id) ? (
-                            <X
-                              className="w-4 h-4 text-red-500 hover:text-red-600 cursor-pointer"
-                              onClick={() => {
-                                setEditMode(false);
-                                setEditingComment(null);
-                                setEditedCommentText("");
-                                setReplyComment(null);
-                                setReplyCommentText("");
-                              }}
-                            />
-                          ) : (
-                            <>
-                              <Trash
+                            ) : (
+                              <>
+                                <ThumbsUp
+                                  className="w-4 h-4 text-yellow-500 hover:text-yellow-600 cursor-pointer"
+                                  onClick={() =>
+                                    handleUpdateComment("comment-like", {
+                                      commentId: comment.id,
+                                    })
+                                  }
+                                />
+                                <Reply
+                                  className="w-4 h-4 text-red-500 hover:text-red-600 cursor-pointer"
+                                  onClick={() => {
+                                    setEditMode(true);
+                                    setReplyComment(comment.id);
+                                  }}
+                                />
+                                <Edit
+                                  className="w-4 h-4 text-blue-500 hover:text-blue-600 cursor-pointer"
+                                  onClick={() => {
+                                    setEditMode(true);
+                                    setEditingComment(comment.id);
+                                  }}
+                                />
+                              </>
+                            )}
+                            {editMode &&
+                            (editingComment === comment.id ||
+                              replyComment === comment.id) ? (
+                              <X
                                 className="w-4 h-4 text-red-500 hover:text-red-600 cursor-pointer"
-                                onClick={() => handleDeleteComment(comment.id)}
+                                onClick={() => {
+                                  setEditMode(false);
+                                  setEditingComment(null);
+                                  setEditedCommentText("");
+                                  setReplyComment(null);
+                                  setReplyCommentText("");
+                                }}
                               />
-                            </>
-                          )}
+                            ) : (
+                              <>
+                                <Trash
+                                  className="w-4 h-4 text-red-500 hover:text-red-600 cursor-pointer"
+                                  onClick={() =>
+                                    handleDeleteComment(comment.id)
+                                  }
+                                />
+                              </>
+                            )}
+                          </div>
                         </div>
                       </div>
                     </div>
-                  </div>
-                ))
+                  ))
               ) : (
                 <div className="p-4 overflow-y-auto max-h-48">
                   <div className="flex gap-3">
@@ -1277,161 +1295,156 @@ const TaskSheet = ({
                   </div>
                 </div>
               )}
-
-           
             </TabsContent>
           </Tabs>
         </ScrollArea>
         <SheetFooter className="p-2">
           {/* Comment input */}
-         <div className=" border border-gray-200 my-4 mx-2 rounded-md w-full">
-                {isRecording && (
-                  <span className="text-red-500 text-xs ml-2">
-                    Recording...
-                  </span>
-                )}
-                {recordedAudio ? (
-                  <div className="flex items-center px-2 mt-2">
-                    <audio
-                      controls
-                      src={URL.createObjectURL(recordedAudio)}
-                      className="h-6 rounded-md w-full/2 mt-2"
-                    />
-                    <X
-                      className="ml-2 h-4 w-4 text-gray-400 hover:text-red-500 cursor-pointer"
-                      onClick={() => {
-                        setRecordedAudio(null);
-                        setIsRecording(false);
-                      }}
-                    />
-                  </div>
-                ) : (
-                  <input
-                    type="text"
-                    className="w-full text-sm text-gray-400  rounded-md px-3 py-2 focus:outline-none"
-                    placeholder="Comment..."
-                    disabled={isRecording}
-                    value={newComment}
-                    onChange={(e) => {
-                      const value = e.target.value;
-                      setNewComment(value);
+          <div className=" border border-gray-200 my-4 mx-2 rounded-md w-full">
+            {isRecording && (
+              <span className="text-red-500 text-xs ml-2">Recording...</span>
+            )}
+            {recordedAudio ? (
+              <div className="flex items-center px-2 mt-2">
+                <audio
+                  controls
+                  src={URL.createObjectURL(recordedAudio)}
+                  className="h-6 rounded-md w-full/2 mt-2"
+                />
+                <X
+                  className="ml-2 h-4 w-4 text-gray-400 hover:text-red-500 cursor-pointer"
+                  onClick={() => {
+                    setRecordedAudio(null);
+                    setIsRecording(false);
+                  }}
+                />
+              </div>
+            ) : (
+              <input
+                type="text"
+                className="w-full text-sm text-gray-400  rounded-md px-3 py-2 focus:outline-none"
+                placeholder="Comment..."
+                disabled={isRecording}
+                value={newComment}
+                onChange={(e) => {
+                  const value = e.target.value;
+                  setNewComment(value);
 
-                      // Detect '@' added
-                      const lastChar = value.slice(-1);
-                      if (lastChar === "@") {
-                        setOpenTag(true);
-                      }
-                    }}
-                    onKeyDown={(e) => {
-                      if (e.key === "Enter" && !e.shiftKey) {
-                        e.preventDefault();
-                        handleSaveComment();
-                      }
-                    }}
+                  // Detect '@' added
+                  const lastChar = value.slice(-1);
+                  if (lastChar === "@") {
+                    setOpenTag(true);
+                  }
+                }}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" && !e.shiftKey) {
+                    e.preventDefault();
+                    handleSaveComment();
+                  }
+                }}
+              />
+            )}
+            <div
+              className="flex items-center justify-between px-3 py-2 text-gray-400 text-xs"
+              aria-label="comment actions"
+            >
+              <div className="flex space-x-4">
+                <Icon icon="heroicons:plus" className="h-4 w-4" />
+                <CaseSensitiveIcon className="h-4 w-4" />
+                <Link2 className="h-4 w-4" />
+
+                {isRecording ? (
+                  <Pause
+                    className="h-4 w-4 cursor-pointer text-red-500 hover:text-red-600"
+                    onClick={handleStop}
+                  />
+                ) : (
+                  <Mic
+                    className="h-4 w-4 cursor-pointer text-blue-500 hover:text-blue-600"
+                    onClick={handleStart}
                   />
                 )}
-                <div
-                  className="flex items-center justify-between px-3 py-2 text-gray-400 text-xs"
-                  aria-label="comment actions"
-                >
-                  <div className="flex space-x-4">
-                    <Icon icon="heroicons:plus" className="h-4 w-4" />
-                    <CaseSensitiveIcon className="h-4 w-4" />
-                    <Link2 className="h-4 w-4" />
 
-                    {isRecording ? (
-                      <Pause
-                        className="h-4 w-4 cursor-pointer text-red-500 hover:text-red-600"
-                        onClick={handleStop}
-                      />
-                    ) : (
-                      <Mic
-                        className="h-4 w-4 cursor-pointer text-blue-500 hover:text-blue-600"
-                        onClick={handleStart}
-                      />
-                    )}
+                <AtSign className="h-4 w-4" />
+                <Smile className="h-4 w-4" />
 
-                    <AtSign className="h-4 w-4" />
-                    <Smile className="h-4 w-4" />
-
-                    {openTag && (
-                      <Popover open={openTag} onOpenChange={setOpenTag}>
-                        <PopoverTrigger asChild>
+                {openTag && (
+                  <Popover open={openTag} onOpenChange={setOpenTag}>
+                    <PopoverTrigger asChild>
+                      <Button
+                        type="button"
+                        variant="soft"
+                        className="flex items-center gap-1 text-sm font-medium  h-6 whitespace-nowrap"
+                      >
+                        UI/UX Design <ChevronDown className="w-4 h-4" />
+                      </Button>
+                    </PopoverTrigger>
+                    <PopoverContent className="p-0 z-[9999]">
+                      <div className="flex justify-between items-center bg-default-50  border-b border-default-300 px-3 py-2 ">
+                        <div className=" text-sm font-medium text-default-900 ">
+                          Employees
+                        </div>
+                        <PopoverClose>
                           <Button
                             type="button"
-                            variant="soft"
-                            className="flex items-center gap-1 text-sm font-medium  h-6 whitespace-nowrap"
+                            size="icon"
+                            className="w-6 h-6 bg-default-400 rounded-full"
                           >
-                            UI/UX Design <ChevronDown className="w-4 h-4" />
+                            <X className="w-4 h-4" />
                           </Button>
-                        </PopoverTrigger>
-                        <PopoverContent className="p-0 z-[9999]">
-                          <div className="flex justify-between items-center bg-default-50  border-b border-default-300 px-3 py-2 ">
-                            <div className=" text-sm font-medium text-default-900 ">
-                              Employees
-                            </div>
-                            <PopoverClose>
-                              <Button
-                                type="button"
-                                size="icon"
-                                className="w-6 h-6 bg-default-400 rounded-full"
-                              >
-                                <X className="w-4 h-4" />
-                              </Button>
-                            </PopoverClose>
-                          </div>
-                          <Command>
-                            <div className="p-2">
-                              <CommandInput
-                                placeholder="Search list..."
-                                inputWrapper="border border-default-200 rounded-md"
-                                className="h-9"
-                              ></CommandInput>
-                            </div>
-                            <CommandEmpty>No Item found</CommandEmpty>
-                            <CommandGroup>
-                              {departmentEmployees?.data?.map((item, index) => (
-                                <CommandItem
-                                  key={`assigned-list-item-${index}`}
-                                  className="capitalize"
-                                  onSelect={() => handleSelectEmployee(item)}
-                                >
-                                  {item.name}
-                                </CommandItem>
-                              ))}
-                            </CommandGroup>
-                          </Command>
-                        </PopoverContent>
-                      </Popover>
-                    )}
-                  </div>
-                  <div
-                    className="flex items-center space-x-1 cursor-pointer"
-                    onClick={() => {
-                      if (recordedAudio) {
-                        handleAddAudioComment();
-                      } else {
-                        handleSaveComment();
-                      }
-                    }}
+                        </PopoverClose>
+                      </div>
+                      <Command>
+                        <div className="p-2">
+                          <CommandInput
+                            placeholder="Search list..."
+                            inputWrapper="border border-default-200 rounded-md"
+                            className="h-9"
+                          ></CommandInput>
+                        </div>
+                        <CommandEmpty>No Item found</CommandEmpty>
+                        <CommandGroup>
+                          {departmentEmployees?.data?.map((item, index) => (
+                            <CommandItem
+                              key={`assigned-list-item-${index}`}
+                              className="capitalize"
+                              onSelect={() => handleSelectEmployee(item)}
+                            >
+                              {item.name}
+                            </CommandItem>
+                          ))}
+                        </CommandGroup>
+                      </Command>
+                    </PopoverContent>
+                  </Popover>
+                )}
+              </div>
+              <div
+                className="flex items-center space-x-1 cursor-pointer"
+                onClick={() => {
+                  if (recordedAudio) {
+                    handleAddAudioComment();
+                  } else {
+                    handleSaveComment();
+                  }
+                }}
+              >
+                {loading ? (
+                  <Loader2 className="h-3 w-3 animate-spin" />
+                ) : (
+                  <Button
+                    type="button"
+                    variant="soft"
+                    className="flex items-center gap-1 text-sm font-medium  h-6 whitespace-nowrap"
                   >
-                    {loading ? (
-                      <Loader2 className="h-3 w-3 animate-spin" />
-                    ) : (
-                      <Button
-                      type="button"
-                      variant="soft"
-                      className="flex items-center gap-1 text-sm font-medium  h-6 whitespace-nowrap"
-                    >Send
-                      <Send className="h-3 w-3" />
-                    </Button>
-                    )}
-                  
-                  </div>
-                </div>
+                    Send
+                    <Send className="h-3 w-3" />
+                  </Button>
+                )}
+              </div>
+            </div>
           </div>
         </SheetFooter>
-        
       </SheetContent>
     </Sheet>
   );
