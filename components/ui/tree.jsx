@@ -177,7 +177,7 @@ const TreeNode = ({
 
       {/* Children */}
       {hasChildren && isExpanded && (
-        <ScrollArea className="h-[40vh]">
+        <ScrollArea className="h-[40%]">
         <div className="ml-4 border-l border-gray-200 dark:border-gray-700 pl-1 mt-0.5">
           {children.map((child) => (
             <TreeNode

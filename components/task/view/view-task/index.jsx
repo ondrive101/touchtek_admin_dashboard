@@ -108,7 +108,7 @@ const handleAudioRecording = () => {
   let audioContext = null;
   let gainNode = null;
 
-  const startRecording = async (volumeBoost = 2.0) => {
+  const startRecording = async () => {
     // console.log("About to request mic access...");
     try {
       // Check MediaRecorder support first
@@ -121,6 +121,8 @@ const handleAudioRecording = () => {
       // Check if there's at least one audio input device available
       const devices = await navigator.mediaDevices.enumerateDevices();
       const hasMic = devices.some((device) => device.kind === "audioinput");
+      console.log('device',devices)
+      console.log('hasMic',hasMic)
 
       if (!hasMic) {
         const message =
@@ -133,6 +135,7 @@ const handleAudioRecording = () => {
         };
       }
 
+      console.log('has mic')
       // Request mic access
       const constraints = {
         audio: {
@@ -143,18 +146,29 @@ const handleAudioRecording = () => {
           channelCount: 1
         }
       };
-      stream = await navigator.mediaDevices.getUserMedia(constraints);
+      try {
+        stream = await navigator.mediaDevices.getUserMedia(constraints);
+        console.log('stream', stream);
+      } catch (err) {
+        console.error('getUserMedia error:', err.name, err.message);
+      }
+
+
 
 
       // ✅ Add Web Audio API volume boost
       audioContext = new (window.AudioContext || window.webkitAudioContext)();
       const source = audioContext.createMediaStreamSource(stream);
+
+
       gainNode = audioContext.createGain();
 
        // Apply volume boost
-       gainNode.gain.value = volumeBoost;
+       gainNode.gain.value = 2.0;
+       console.log('gainNode', gainNode)
 
        const destination = audioContext.createMediaStreamDestination();
+       console.log('destination',destination)
        source.connect(gainNode);
        gainNode.connect(destination);
       
@@ -181,6 +195,7 @@ const handleAudioRecording = () => {
       // console.log("Recording started.");
       return { status: "recording" };
     } catch (error) {
+      console.log(error)
       let message =
         "Failed to access microphone. Please ensure permissions are granted.";
 
