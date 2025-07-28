@@ -108,7 +108,7 @@ export async function POST(request, response) {
           name: matchedEmployee.name,
           email: matchedEmployee.email,
           connectionID: matchedEmployee.connectionID,
-          image: avatar3,
+          image: employeeData?.image === "" ? avatar3:employeeData?.image,
           team: matchedTeam,
           department: department.name,
         },

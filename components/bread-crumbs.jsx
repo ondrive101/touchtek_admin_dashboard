@@ -16,7 +16,7 @@ const BreadCrumbs = ({ values = [] }) => {
   const lastIndex = values.length - 1;
 
   return (
-    <div className="flex justify-between gap-3 items-center mb-2 pt-2">
+    <div className="flex justify-between gap-3 items-center my-1">
       <div className="flex-1">
         <Breadcrumb>
           <BreadcrumbList>

@@ -84,20 +84,11 @@ export default Footer;
 
 const FooterContent = () => {
   return (
-    <div className="flex flex-col md:flex-row items-center justify-between gap-4 text-muted-foreground text-center text-xs md:text-sm">
+    <div className="flex items-center justify-between gap-2 md:gap-4 text-muted-foreground text-center text-xs md:text-sm">
 
 
 <div className="flex space-x-4 justify-center">
-      {/* Instagram */}
-      <a
-        href="https://www.instagram.com/touchtekindia?igsh=enc1dWFzMWY2NWg1"
-        target="_blank"
-        rel="noopener noreferrer"
-        aria-label="Instagram"
-      >
-        <Icon icon="mdi:instagram" className="size-4 hover:opacity-80 transition" />
-      </a>
-
+  
       {/* Website */}
       <a
         href="https://touchtek.in/"
@@ -105,8 +96,18 @@ const FooterContent = () => {
         rel="noopener noreferrer"
         aria-label="Website"
       >
-        <Icon icon="mdi:web" className="size-4 hover:opacity-80 transition" />
+        <Icon icon="mdi:web" className="md:size-5 size-4 hover:opacity-80 transition" />
       </a>
+      {/* Instagram */}
+      <a
+        href="https://www.instagram.com/touchtekindia?igsh=enc1dWFzMWY2NWg1"
+        target="_blank"
+        rel="noopener noreferrer"
+        aria-label="Instagram"
+      >
+        <Icon icon="mdi:instagram" className="md:size-5 size-4 hover:opacity-80 transition" />
+      </a>
+
 
       {/* Facebook */}
       <a
@@ -115,7 +116,7 @@ const FooterContent = () => {
         rel="noopener noreferrer"
         aria-label="Facebook"
       >
-        <Icon icon="ic:round-facebook" className="size-4 hover:opacity-80 transition" />
+        <Icon icon="ic:round-facebook" className="md:size-5 size-4 hover:opacity-80 transition" />
       </a>
 
       {/* YouTube */}
@@ -125,13 +126,14 @@ const FooterContent = () => {
         rel="noopener noreferrer"
         aria-label="YouTube"
       >
-        <Icon icon="mdi:youtube" className="size-4 hover:opacity-80 transition" />
+        <Icon icon="mdi:youtube" className="md:size-5 size-4 hover:opacity-80 transition" />
       </a>
     </div>
       {/* Center: Copyright */}
       <p>
-        COPYRIGHT © Touchtek {new Date().getFullYear()} All rights Reserved
-      </p>
+  <span className="md:hidden">© {new Date().getFullYear()} Touchtek</span>
+  <span className="hidden md:inline">COPYRIGHT © Touchtek {new Date().getFullYear()} All rights Reserved</span>
+</p>
 
       {/* Right: Version Number */}
       <div className="font-medium">Version: H.V.01</div>

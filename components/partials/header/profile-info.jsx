@@ -32,14 +32,14 @@ const ProfileInfo = () => {
               className="rounded-full"
             />
           )}
-              <div className="flex flex-col">
-                      <span className="text-sm font-semibold text-foreground capitalize">
-                        {session?.user?.name}
-                      </span>
-                      <span className="text-xs text-muted-foreground">
-                        {session?.user?.department}
-                      </span>
-                    </div>
+            <div className="hidden sm:flex flex-col">
+  <span className="text-sm font-semibold text-foreground capitalize">
+    {session?.user?.name}
+  </span>
+  <span className="text-xs text-muted-foreground">
+    {session?.user?.department}
+  </span>
+</div>
         </div>
       </DropdownMenuTrigger>
       <DropdownMenuContent className="w-56 p-0" align="end">
@@ -61,7 +61,7 @@ const ProfileInfo = () => {
               href="#"
               className="text-xs text-default-600 hover:text-primary"
             >
-              @uxuidesigner
+             @{session?.user?.department}
             </Link>
           </div>
         </DropdownMenuLabel>

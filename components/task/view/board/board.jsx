@@ -153,7 +153,7 @@ const taskBoard = ({
               <Plus className="w-5 h-5 text-primary" />
             </Button>
           )} */}
-          <DropdownMenu>
+          {/* <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button
                 size="icon"
@@ -175,7 +175,7 @@ const taskBoard = ({
                 Delete
               </DropdownMenuItem>
             </DropdownMenuContent>
-          </DropdownMenu>
+          </DropdownMenu> */}
           </div>
         </CardHeader>
         {/* main content  */}

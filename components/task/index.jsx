@@ -59,7 +59,7 @@ const Task = ({ session, navCollapsedSize }) => {
     queryFn: () => getTaskGroups(session),
     enabled: !!session,
   });
-console.log('session us',session)
+
   const {
     data: sprintData,
     isLoading: sprintLoading,
@@ -103,11 +103,16 @@ console.log('session us',session)
     );
   }
 
-  const defaultLayout = [265, 440, 655];
-  const total = defaultLayout.reduce((a, b) => a + b, 0);
-  const layoutInPercentages = defaultLayout.map((val) =>
-    parseFloat(((val / total) * 100).toFixed(2))
-  );
+  // const defaultLayout = [265, 440, 655];
+  // const total = defaultLayout.reduce((a, b) => a + b, 0);
+  // const layoutInPercentages = defaultLayout.map((val) =>
+  //   parseFloat(((val / total) * 100).toFixed(2))
+  // );
+  const defaultLayout = [265, 655]; // sidebar + main content
+const total = defaultLayout.reduce((a, b) => a + b, 0);
+const layoutInPercentages = defaultLayout.map((val) =>
+  parseFloat(((val / total) * 100).toFixed(2))
+);
 
   const groupNavigationData = taskGroups?.data
     ?.flatMap((item) => {
@@ -277,7 +282,7 @@ console.log('session us',session)
                   collapsedSize={navCollapsedSize}
                   collapsible={true}
                   minSize={15}
-                  maxSize={20}
+                  maxSize={17}
                   onCollapse={(collapsed) => {
                     setIsCollapsed(collapsed);
                     document.cookie = `react-resizable-panels:collapsed=${JSON.stringify(

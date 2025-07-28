@@ -259,7 +259,7 @@ const TaskTable = ({
                   </div>
                 );
                 break;
-              case "departmentBy":
+              case "department by":
                 cellValue = task.createdByDepartment ? (
                   <span className="capitalize cursor-pointer">
                     {task.createdByDepartment.departmentName}
@@ -268,7 +268,14 @@ const TaskTable = ({
                   "----"
                 );
                 break;
-              case "assignedTo":
+                case "department to":
+                  cellValue = (
+                    <span className="capitalize cursor-pointer">
+                      Employee
+                    </span>
+                  );
+                  break;
+              case "assigned to":
                 cellValue = (
                   <Popover>
                     <PopoverTrigger>
@@ -516,7 +523,7 @@ const TaskTable = ({
                   </DropdownMenu>
                 );
                 break;
-              case "forwardTo":
+              case "forward to":
                 cellValue = (
                   <div className="flex items-center gap-3 cursor-pointer justify-center ">
                     <AvatarGroup

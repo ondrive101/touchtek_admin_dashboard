@@ -5,7 +5,7 @@ import BasicDataTable from "./table";
 
 const Main = ({list, session}) => {
   return (
-    <div className=" space-y-5">
+    <div className="app-height space-y-5">
       <Card>
         <CardHeader>
           <CardTitle>Employee List</CardTitle>

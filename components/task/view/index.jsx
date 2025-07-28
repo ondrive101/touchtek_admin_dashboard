@@ -119,7 +119,7 @@ const ProjectLayout = ({
       />
 
       <Card className="mb-4">
-        <CardFooter className="gap-x-4 gap-y-3 lg:gap-x-6 pb-0 pt-2 flex-wrap">
+        <CardFooter className="gap-x-4 gap-y-3 lg:gap-x-6 pb-0 pt-0 flex-wrap">
           <div className="flex-1">
             <div className="flex flex-wrap justify-between gap-4">
               <div className="flex items-center justify-between text-xl font-medium text-default-950 gap-2">
@@ -203,10 +203,10 @@ const ProjectLayout = ({
               </div>
 
               {/* Incoming/Outgoing Buttons */}
-              <div className="flex items-center gap-1 rounded border p-1 bg-muted mb-1">
+              <div className="flex items-center gap-1 rounded border bg-muted mb-1 ">
                 <Button
                   variant="ghost"
-                  size="xs"
+                  size="xss"
                   className={cn(
                     "px-2 text-xs",
                     incomingOutgoing === "incoming" && "bg-red-500 text-white"
@@ -223,7 +223,7 @@ const ProjectLayout = ({
 
                 <Button
                   variant="ghost"
-                  size="sm"
+                  size="xss"
                   className={cn(
                     "px-2 text-xs",
                     incomingOutgoing === "outgoing" && "bg-teal-500 text-white"

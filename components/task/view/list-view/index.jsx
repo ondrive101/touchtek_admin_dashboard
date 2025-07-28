@@ -339,7 +339,7 @@ const TaskList = ({
       enableHiding: true,
     },
     {
-      accessorKey: "departmentBy",
+      accessorKey: "department by",
       header: () => (
         <div className="flex items-center gap-2 min-w-[60px] justify-center">
           <Icon
@@ -353,7 +353,21 @@ const TaskList = ({
       enableHiding: true,
     },
     {
-      accessorKey: "assignedTo",
+      accessorKey: "department to",
+      header: () => (
+        <div className="flex items-center gap-2 min-w-[60px] justify-center">
+          <Icon
+            icon="heroicons:arrow-path"
+            className="w-3 h-3 text-muted-foreground"
+          />
+          Department
+        </div>
+      ),
+      cell: (info) => info.getValue(),
+      enableHiding: true,
+    },
+    {
+      accessorKey: "assigned to",
       header: () => (
         <div className="flex items-center gap-2 min-w-[130px] justify-center">
           <Icon
@@ -437,7 +451,7 @@ const TaskList = ({
       enableHiding: true,
     },
     {
-      accessorKey: "forwardTo",
+      accessorKey: "forward to",
       header: () => (
         <div className="flex items-center gap-2 min-w-[140px] justify-center">
           <Icon
@@ -719,7 +733,7 @@ const TaskList = ({
   return (
     <Wrapper>
       {/* Top Controls */}
-      <div className="flex flex-wrap items-center gap-2 mb-3 pl-4 ">
+      <div className="flex flex-wrap items-center gap-2 mb-1 pl-4 ">
         {/* Add Button */}
         <AddTask project={project} refetchSprint={refetchSprint} />
 
@@ -748,7 +762,7 @@ const TaskList = ({
         {/* Group By Button */}
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <button className="inline-flex items-center gap-1 bg-secondary/20 text-muted-foreground text-xs rounded px-2 py-1">
+            <button className="inline-flex items-center gap-1 bg-secondary/20 text-muted-foreground text-xs rounded px-2 py-1 hover:bg-secondary">
               <Icon icon="heroicons:squares-2x2" className="w-3 h-3" />
               Group by: {groupBy}
             </button>
@@ -779,13 +793,13 @@ const TaskList = ({
         {/* Column Button */}
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <button className="inline-flex items-center gap-1 bg-secondary/20 text-muted-foreground text-xs rounded px-2 py-1">
+            <button className="inline-flex items-center gap-1 bg-secondary/20 text-muted-foreground text-xs rounded px-2 py-1 hover:bg-secondary">
               <Icon icon="heroicons:squares-2x2" className="w-3 h-3" />
               Columns
             </button>
           </DropdownMenuTrigger>
 
-          <DropdownMenuContent className="w-[500px]" align="end">
+          <DropdownMenuContent className="w-[400px] sm:w-[400px] md:w-[500px] mx-4 sm:mx-0" align="end">
             {/* Search input */}
             <Input
               type="text"
@@ -795,14 +809,15 @@ const TaskList = ({
             />
 
             {/* 2-column grid */}
-            <div className="grid grid-cols-3 gap-2">
+            {/* <ScrollArea className="h-[400px] sm:h-[400px] md:h-[200px] "> */}
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
               {table
                 .getAllColumns()
                 .filter((column) => column.getCanHide())
                 .map((column, index) => (
                   <div
                     key={index}
-                    className="flex items-center justify-between px-2 py-1 hover:bg-muted/40 rounded-sm cursor-pointer"
+                    className="flex items-center justify-between px-2 py-1 hover:bg-muted/40 rounded-sm cursor-pointer "
                   >
                     <p className="text-sm leading-5 capitalize text-foreground">
                       {column.id}
@@ -819,6 +834,7 @@ const TaskList = ({
                   </div>
                 ))}
             </div>
+            {/* </ScrollArea> */}
           </DropdownMenuContent>
         </DropdownMenu>
 
@@ -838,7 +854,10 @@ const TaskList = ({
             Save
           </Button>
         )}
-        <p className="text-xs text-muted-foreground">
+
+
+        <div className="flex items-center gap-2 sm:gap-0 md:gap-2">
+        <p className="text-xs text-muted-foreground ">
           {isHideCompleted ? "Hide" : "Show"} Completed
         </p>
 
@@ -851,10 +870,11 @@ const TaskList = ({
             handleSaveColumnSettings("hiddenTasks", {hiddenTasks: !isHideCompleted});
           }}
         />
+        </div>
       </div>
 
       {/* Main Table with Header */}
-      <Card className=" custom-scrollbar ">
+      <Card className=" custom-scrollbar  ">
         <CardContent className="p-0">
           <div className="table-container">
             <Table className="mb-4">
@@ -865,7 +885,7 @@ const TaskList = ({
                       <TableHead
                         key={index}
                         className={cn(
-                          "text-xs",
+                          "text-xs border-r border-border/50",
                           header.column.id === "name" &&
                             "sticky left-0 z-20 bg-white min-w-[200px] bg-background drop-shadow-md "
                         )}

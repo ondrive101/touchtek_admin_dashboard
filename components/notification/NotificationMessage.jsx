@@ -1,6 +1,12 @@
 import React from "react";
-import { Avatar } from "@/components/ui/avatar";
+import {
+  Avatar,
+  AvatarFallback,
+  AvatarGroup,
+  AvatarImage,
+} from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
+
 import dayjs from "dayjs";
 
 import { ScrollArea } from "@/components/ui/scroll-area";
@@ -175,13 +181,18 @@ export const NotificationTaskMessage = ({
             </div>
           ) : item.type === "activity" ? (
             <div class="flex items-start space-x-3">
-              <img
-                alt="Profile picture of pdmkarmabir@touchtek.in, a person with short hair and beard"
-                class="w-6 h-6 rounded-full object-cover"
-                height="24"
-                src="https://storage.googleapis.com/a1aa/image/c03fca43-9c61-41ee-8478-c73086c8529c.jpg"
-                width="24"
-              />
+                   <Avatar className="h-[32px] w-[32px]">
+                                <AvatarImage
+                                  src={
+                                    session?.user?.image
+                                    
+                                  }
+                                />
+                                <AvatarFallback>
+                                  {session?.user?.name || "User"}
+                                </AvatarFallback>
+                              </Avatar>
+     
               <div class="text-[10px] text-gray-600 flex-1">
                 <p>
                   <strong class="text-[12px] text-[#1e293b]">

@@ -13,7 +13,7 @@ export const siteConfig = {
   sidebarColor: null,
   navbarType: "sticky",
   // sticky, floating, static
-  footerType: "static",
+  footerType: "sticky",
   // sticky,  static, hidden
   sidebarBg: "none",
   radius: 0.5,

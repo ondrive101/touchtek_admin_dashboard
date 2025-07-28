@@ -2124,8 +2124,7 @@ export async function POST(request) {
         task.markModified("data");
         await task.save();
       }
-
-      // -------------------------------------
+       // -------------------------------------
       if (data.type === "editTask") {
 
         const isTagged = task.tag.find(
@@ -2998,7 +2997,23 @@ export async function POST(request) {
         await project.save();
       }
       if (data.type === "remove-attachment") {
-        console.log("calling remove attachment", data);
+ 
+              // Check if task has userMap override for this user
+              const userBoardMapEntry =
+              task.perUserBoardMap?.[sessionValidation.user.employeeCode];
+
+            if (
+              userBoardMapEntry &&
+              userBoardMapEntry.completedAt !== null
+            ) {
+              return NextResponse.json(
+                {
+                  status: "fail",
+                  message: "You can't remove attachments once task completed",
+                },
+                { status: StatusCodes.BAD_REQUEST }
+              );
+            }
 
         const attachmentId = data.attachmentId;
 
@@ -3014,7 +3029,7 @@ export async function POST(request) {
 
         attachmentToRemove.status = "deleted";
 
-        // //add activity
+        // // //add activity
         const activityEntry = {
           action: data.type,
           id: Date.now(),

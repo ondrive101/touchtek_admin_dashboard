@@ -129,19 +129,18 @@ const Header = ({ handleOpenSearch, trans }) => {
               sidebarType={sidebarType}
               handleOpenSearch={handleOpenSearch}
             />
-                   <div className="flex items-center md:gap-6 gap-2 rounded-md border backdrop-blur-lg p-1 w-[50%] cursor-pointer">
-           <div>
-             <button
-               className=" inline-flex  gap-2 items-center text-default-600 text-sm"
-              //  onClick={handleOpenSearch}
-             >
-               <span>
-                 <Search className=" h-3 w-3" />
-               </span>
-               <span className=" md:block hidden"> Search...</span>
-             </button>
-           </div>
-      </div>
+<div className="hidden md:flex items-center justify-center md:justify-start md:gap-6 gap-2 rounded-md border backdrop-blur-lg p-1 md:w-[50%] w-auto cursor-pointer">
+  <div>
+    <button className="inline-flex gap-2 items-center text-default-600 text-sm p-2 md:p-0">
+      <span>
+        <Search className="h-4 w-4 md:h-3 md:w-3" />
+      </span>
+      <span className="md:block hidden">Search...</span>
+    </button>
+  </div>
+</div>
+
+
             <NavTools
               isDesktop={isDesktop}
               isMobile={isMobile}

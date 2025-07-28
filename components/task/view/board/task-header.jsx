@@ -59,7 +59,7 @@ const TaskHeader = ({
     <div className="flex items-center flex-wrap gap-4">
       <div className="flex-1 flex items-center  gap-4">
         {/* search task */}
-        <div className="relative min-w-[240px]">
+        {/* <div className="relative min-w-[240px]">
           <span className="absolute top-1/2 -translate-y-1/2 ltr:left-2 rtl:right-2">
             <Search className="w-4 h-4 text-default-500" />
           </span>
@@ -69,7 +69,7 @@ const TaskHeader = ({
             className="ltr:pl-7 rtl:pr-7"
             size="lg"
           />
-        </div>
+        </div> */}
         {/* filter task */}
         {/* <div className="relative">
           <Icon
@@ -122,11 +122,11 @@ const TaskHeader = ({
       </div>
 
       {/* right */}
-      <div className="flex-none flex items-center gap-4">
+      {/* <div className="flex-none flex items-center gap-4">
         <Button onClick={openCreateBoard}>
           <Plus className="w-4 h-4 ltr:mr-1 rtl:ml-1" /> Create Board
         </Button>
-      </div>
+      </div> */}
     </div>
   );
 };

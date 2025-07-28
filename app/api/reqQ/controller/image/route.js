@@ -23,8 +23,8 @@ cloudinary.config({
 const uploadToCloudinary = (buffer, options) => {
   return new Promise((resolve, reject) => {
     const timeout = setTimeout(() => {
-      reject(new Error("Upload timed out after 15s"));
-    }, 15000); // safety timeout
+      reject(new Error("Upload timed out after 25s"));
+    }, 25000); // safety timeout
 
     const stream = cloudinary.uploader.upload_stream(
       options,

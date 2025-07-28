@@ -33,6 +33,7 @@ const buttonVariants = cva(
         xl: "h-12 rounded-md px-6 py-3 text-base",
         md: "h-9 rounded-md px-4 py-2",
         xs: "h-9 rounded-md px-[14px] py-[6px]",
+        xss: "h-7 rounded-md px-[12px] py-[4px]",
         icon: "h-10 w-10",
       },
     },

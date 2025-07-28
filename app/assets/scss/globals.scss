@@ -301,12 +301,12 @@
 }
 
 .app-height {
-  height: calc(var(--vh, 1vh) * 100 - 6.5rem) !important;
+  height: calc(var(--vh, 1vh) * 100 - 112px) !important;
 }
 
 @media (max-width: 768px) {
   .app-height {
-    height: calc(var(--vh, 1vh) * 100 - 10.5rem) !important;
+    height: calc(var(--vh, 1vh) * 100 - 112px) !important;
   }
 }
 
