@@ -588,7 +588,143 @@ const TaskTable = ({
                           <CommandList className="max-h-[200px] ">
                           <CommandEmpty>No new members.</CommandEmpty>
                           <CommandGroup>
-                            {departmentEmployees?.map((item, index) => (
+                          <CommandItem
+                           
+                                value={'scroll test'}
+                                className="gap-2"
+                              >
+                               
+                                <span className="font-base capitalize text-default-900">
+                                  scroll test
+                                </span>
+                              </CommandItem>
+                              <CommandItem
+                           
+                           value={'scroll test'}
+                           className="gap-2"
+                         >
+                          
+                           <span className="font-base capitalize text-default-900">
+                             scroll test
+                           </span>
+                         </CommandItem>
+                         <CommandItem
+                           
+                           value={'scroll test'}
+                           className="gap-2"
+                         >
+                          
+                           <span className="font-base capitalize text-default-900">
+                             scroll test
+                           </span>
+                         </CommandItem>
+                         <CommandItem
+                           
+                           value={'scroll test'}
+                           className="gap-2"
+                         >
+                          
+                           <span className="font-base capitalize text-default-900">
+                             scroll test
+                           </span>
+                         </CommandItem>
+                         <CommandItem
+                           
+                           value={'scroll test'}
+                           className="gap-2"
+                         >
+                          
+                           <span className="font-base capitalize text-default-900">
+                             scroll test
+                           </span>
+                         </CommandItem>
+                         <CommandItem
+                           
+                           value={'scroll test'}
+                           className="gap-2"
+                         >
+                          
+                           <span className="font-base capitalize text-default-900">
+                             scroll test
+                           </span>
+                         </CommandItem>
+                         <CommandItem
+                           
+                           value={'scroll test'}
+                           className="gap-2"
+                         >
+                          
+                           <span className="font-base capitalize text-default-900">
+                             scroll test
+                           </span>
+                         </CommandItem>
+                         <CommandItem
+                           
+                           value={'scroll test'}
+                           className="gap-2"
+                         >
+                          
+                           <span className="font-base capitalize text-default-900">
+                             scroll test
+                           </span>
+                         </CommandItem>
+                         <CommandItem
+                           
+                           value={'scroll test'}
+                           className="gap-2"
+                         >
+                          
+                           <span className="font-base capitalize text-default-900">
+                             scroll test
+                           </span>
+                         </CommandItem>
+                         <CommandItem
+                           
+                           value={'scroll test'}
+                           className="gap-2"
+                         >
+                          
+                           <span className="font-base capitalize text-default-900">
+                             scroll test
+                           </span>
+                         </CommandItem>
+                         <CommandItem
+                           
+                           value={'scroll test'}
+                           className="gap-2"
+                         >
+                          
+                           <span className="font-base capitalize text-default-900">
+                             scroll test
+                           </span>
+                         </CommandItem>
+                         <CommandItem
+                           
+                           value={'scroll test'}
+                           className="gap-2"
+                         >
+                          
+                           <span className="font-base capitalize text-default-900">
+                             scroll test
+                           </span>
+                         </CommandItem>
+                   
+                          </CommandGroup>
+                          </CommandList>
+                        </Command>
+                      </PopoverContent>
+                    </Popover>
+                    <Forward
+                      task={task}
+                      session={session}
+                      refetchSprint={refetchSprint}
+                    />
+                  </div>
+                );
+
+                break;
+
+                         {/* {departmentEmployees?.map((item, index) => (
                               <CommandItem
                                 key={`assigned-members-${index}`}
                                 value={item.name}
@@ -610,20 +746,7 @@ const TaskTable = ({
                                   {item.name}
                                 </span>
                               </CommandItem>
-                            ))}
-                          </CommandGroup>
-                          </CommandList>
-                        </Command>
-                      </PopoverContent>
-                    </Popover>
-                    <Forward
-                      task={task}
-                      session={session}
-                      refetchSprint={refetchSprint}
-                    />
-                  </div>
-                );
-                break;
+                            ))} */}
               case "followers":
                 cellValue = (
                   <div className="flex items-center gap-3 cursor-pointer">

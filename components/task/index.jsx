@@ -42,7 +42,10 @@ const Task = ({ session, navCollapsedSize }) => {
   const [groupId, setGroupId] = React.useState("");
   const [groupClicked, setGroupClicked] = React.useState("");
   const [loading, setLoading] = useState(false);
-  const isDesktop = useMediaQuery("(max-width: 1280px)");
+  const isDesktop = useMediaQuery("(max-width: 1700px)");
+  const isLargeScreen = useMediaQuery("(min-width: 1700px)"); // 1700 and above
+const isMediumLarge = useMediaQuery("(min-width: 1440px) and (max-width: 1919px)"); // 1440-1919px
+const isStandardDesktop = useMediaQuery("(min-width: 1281px) and (max-width: 1439px)"); // 1281-1439px
   const [filter, setFilter] = useState({
     ioFilter: "all",
     boardFilter: "all",
@@ -108,11 +111,58 @@ const Task = ({ session, navCollapsedSize }) => {
   // const layoutInPercentages = defaultLayout.map((val) =>
   //   parseFloat(((val / total) * 100).toFixed(2))
   // );
-  const defaultLayout = [265, 655]; // sidebar + main content
+  // Add more media queries for different screen sizes
+// const isDesktop = useMediaQuery("(max-width: 1280px)");
+
+const defaultLayout = [230, 655]; // sidebar + main content
 const total = defaultLayout.reduce((a, b) => a + b, 0);
 const layoutInPercentages = defaultLayout.map((val) =>
   parseFloat(((val / total) * 100).toFixed(2))
 );
+
+
+// Device-specific panel configuration
+const getPanelConfig = () => {
+  if (isLargeScreen) {
+    // Ultra-wide screens (1920px+)
+    return {
+      defaultSize: layoutInPercentages[0],
+      collapsedSize: navCollapsedSize,
+      collapsible: true,
+      minSize: 12, // Smaller min size for large screens
+      maxSize: 15, // Smaller max size for large screens
+    };
+  } else if (isMediumLarge) {
+    // Large screens (1440-1919px)
+    return {
+      defaultSize: layoutInPercentages[0],
+      collapsedSize: navCollapsedSize,
+      collapsible: true,
+      minSize: 15,
+      maxSize: 17,
+    };
+  } else if (isStandardDesktop) {
+    // Standard desktop (1281-1439px)
+    return {
+      defaultSize: layoutInPercentages[0],
+      collapsedSize: navCollapsedSize,
+      collapsible: true,
+      minSize: 17,
+      maxSize: 18,
+    };
+  } else {
+    // Default for smaller screens
+    return {
+      defaultSize: layoutInPercentages[0],
+      collapsedSize: navCollapsedSize,
+      collapsible: true,
+      minSize: 15,
+      maxSize: 17,
+    };
+  }
+};
+
+const panelConfig = getPanelConfig();
 
   const groupNavigationData = taskGroups?.data
     ?.flatMap((item) => {
@@ -278,11 +328,11 @@ const layoutInPercentages = defaultLayout.map((val) =>
               {/* Desktop sidebar */}
               {!isDesktop && (
                 <ResizablePanel
-                  defaultSize={layoutInPercentages[0]}
-                  collapsedSize={navCollapsedSize}
-                  collapsible={true}
-                  minSize={15}
-                  maxSize={17}
+                defaultSize={panelConfig.defaultSize}
+                collapsedSize={panelConfig.collapsedSize}
+                collapsible={panelConfig.collapsible}
+                  minSize={panelConfig.minSize}
+                  maxSize={panelConfig.maxSize}
                   onCollapse={(collapsed) => {
                     setIsCollapsed(collapsed);
                     document.cookie = `react-resizable-panels:collapsed=${JSON.stringify(

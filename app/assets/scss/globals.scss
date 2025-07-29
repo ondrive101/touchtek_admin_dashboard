@@ -304,7 +304,7 @@
   height: calc(var(--vh, 1vh) * 100 - 112px) !important;
 }
 .app-height-task {
-  height: calc(var(--vh, 1vh) * 100 - 200px) !important;
+  height: calc(var(--vh, 1vh) * 100 - 210px) !important;
 }
 
 @media (max-width: 768px) {
@@ -312,7 +312,7 @@
     height: calc(var(--vh, 1vh) * 100 - 112px) !important;
   }
   .app-height-task {
-    height: calc(var(--vh, 1vh) * 100 - 235px) !important;
+    height: calc(var(--vh, 1vh) * 100 - 260px) !important;
   }
 }
 
