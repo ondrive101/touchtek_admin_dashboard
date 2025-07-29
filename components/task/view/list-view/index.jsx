@@ -799,7 +799,7 @@ const TaskList = ({
             </button>
           </DropdownMenuTrigger>
 
-          <DropdownMenuContent className="w-[400px] sm:w-[400px] md:w-[500px] mx-4 sm:mx-0" align="end">
+          <DropdownMenuContent className="w-[325px] sm:w-[325px] md:w-[500px] mx-4 sm:mx-6 md:mx-8" align="end">
             {/* Search input */}
             <Input
               type="text"

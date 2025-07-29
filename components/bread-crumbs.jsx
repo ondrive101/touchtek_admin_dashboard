@@ -16,15 +16,15 @@ const BreadCrumbs = ({ values = [] }) => {
   const lastIndex = values.length - 1;
 
   return (
-    <div className="flex justify-between gap-3 items-center my-1">
+    <div className="flex justify-between gap-3 items-center  text-xs">
       <div className="flex-1">
         <Breadcrumb>
           <BreadcrumbList>
             {values.map((item, index) => (
               <React.Fragment key={index}>
-                <BreadcrumbItem className="capitalize">
+                <BreadcrumbItem className="capitalize text-xs">
                   {index === lastIndex ? (
-                    <BreadcrumbPage className="flex items-center gap-1">
+                    <BreadcrumbPage className="flex items-center gap-1 text-xs">
                       {item.isOnlyIcon && item.icon}
                       {!item.isOnlyIcon && (
                         <>
@@ -33,7 +33,7 @@ const BreadCrumbs = ({ values = [] }) => {
                       )}
                     </BreadcrumbPage>
                   ) : (
-                    <Link href={item.href} className="flex items-center gap-1">
+                    <Link href={item.href} className="flex items-center gap-1 text-xs">
                       {item.isOnlyIcon && item.icon}
                       {!item.isOnlyIcon && (
                         <>

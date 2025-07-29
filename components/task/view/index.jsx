@@ -125,14 +125,6 @@ const ProjectLayout = ({
               <div className="flex items-center justify-between text-xl font-medium text-default-950 gap-2">
                 
                 {/* ← Mobile Menu Button - Add this before everything else */}
-                <Button
-                    variant="ghost"
-                    size="icon"
-                    className="h-8 w-8 flex-shrink-0"
-                    onClick={openSidebar}
-                  >
-                    <Menu className="w-5 h-5" />
-                  </Button>
                 {isMobile && openSidebar && (
                   <Button
                     variant="ghost"

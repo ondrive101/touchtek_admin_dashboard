@@ -33,6 +33,7 @@ import {
 } from "@/components/ui/select";
 import {
   Popover,
+  PopoverClose,
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
@@ -435,14 +436,15 @@ const AddTask = ({ project, refetchSprint }) => {
                           : "Assign Employee"}
                       </Label>
                       <Popover
-                        open={employeePopoverOpen}
-                        onOpenChange={setEmployeePopoverOpen}
+                      open={employeePopoverOpen}
+                      onOpenChange={setEmployeePopoverOpen}
+                      modal={true}
                       >
                         <PopoverTrigger asChild>
                           <Button
                             variant="outline"
                             role="combobox"
-                            aria-expanded={employeePopoverOpen}
+                            // aria-expanded={employeePopoverOpen}
                             className="w-full justify-between border-input/50 rounded-md hover:bg-background/80"
                           >
                             {employeeAndProjectsData?.data?.employees?.length >
@@ -456,15 +458,32 @@ const AddTask = ({ project, refetchSprint }) => {
                                       emp.employeeCode === selectedEmployees[0]
                                   )?.name || "Select employee"
                               : "Select employee"}
-                            <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                            {/* <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" /> */}
                           </Button>
                         </PopoverTrigger>
                         <PopoverContent className="w-full p-0 z-[1000]">
+                          <div className="flex justify-between items-center bg-default-50  border-b border-default-300 px-3 py-2">
+                            <div className=" text-sm font-medium text-default-900 ">
+                              Forward To
+                            </div>
+                            <PopoverClose>
+                              <Button
+                                type="button"
+                                size="icon"
+                                className="w-6 h-6 bg-default-400 rounded-full"
+                              >
+                                <X className="w-4 h-4" />
+                              </Button>
+                            </PopoverClose>
+                          </div>
                           <Command className="rounded-lg border-none">
-                            <CommandInput
-                              placeholder="Search employee..."
-                              className="border-b"
-                            />
+                            <div className="p-2">
+                              <CommandInput
+                                placeholder="Search By Name..."
+                                inputWrapper="border border-default-200 rounded-md"
+                                className="h-9"
+                              ></CommandInput>
+                            </div>
                             <CommandList className="max-h-[200px]">
                               <CommandEmpty>No employee found.</CommandEmpty>
                               <CommandGroup>
@@ -505,37 +524,6 @@ const AddTask = ({ project, refetchSprint }) => {
                           </Command>
                         </PopoverContent>
                       </Popover>
-
-                      {/* {employeeList?.map((employee) => (
-                                <CommandItem
-                                  key={employee.employeeCode}
-                                  value={employee.employeeCode}
-                                  onSelect={() =>
-                                    handleEmployeeSelect(employee.employeeCode)
-                                  }
-                                  className="flex items-center cursor-pointer hover:bg-muted"
-                                >
-                                  <Check
-                                    className={cn(
-                                      "mr-2 h-4 w-4 text-primary",
-                                      selectedEmployees.includes(
-                                        employee.employeeCode
-                                      )
-                                        ? "opacity-100"
-                                        : "opacity-0"
-                                    )}
-                                  />
-                                  <div className="flex flex-col">
-                                    <span className="font-medium">
-                                      {employee.name}
-                                    </span>
-                                    <span className="text-xs text-muted-foreground">
-                                      {employee.departmentName} •{" "}
-                                      {employee.employeeCode}
-                                    </span>
-                                  </div>
-                                </CommandItem>
-                              ))} */}
                       {selectedEmployees.length > 0 && (
                         <div className="mt-3 flex flex-wrap gap-2">
                           {selectedEmployees.map((id) => {
