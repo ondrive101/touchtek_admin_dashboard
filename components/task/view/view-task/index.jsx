@@ -904,11 +904,11 @@ const TaskSheet = ({
         </SheetHeader>
 
         <ScrollArea
-          className="h-[60vh] sm:h-[70vh] md:h-[75vh] lg:h-[75vh] p-2"
+          className="app-height-task p-2"
           ref={scrollAreaRef}
         >
           {/* Main content */}
-          <div className="flex flex-col md:flex-row flex-grow overflow-hidden mb-8">
+          <div className="flex flex-col md:flex-row flex-grow overflow-hidden ">
             {/* Left content */}
             <div className="flex-grow px-6 py-4 overflow-y-auto">
               {editTaskMode ? (
@@ -1298,9 +1298,9 @@ const TaskSheet = ({
             </TabsContent>
           </Tabs>
         </ScrollArea>
-        <SheetFooter className="p-2">
+        <SheetFooter className="mx-2 sm:mx-3">
           {/* Comment input */}
-          <div className=" border border-gray-200 my-4 mx-2 rounded-md w-full">
+          <div className=" border border-gray-200 my-4 rounded-md w-full">
             {isRecording && (
               <span className="text-red-500 text-xs ml-2">Recording...</span>
             )}
