@@ -38,9 +38,9 @@ const TopContributor = ({ project }) => {
         <div className="grid grid-cols-3 gap-x-8 mt-20">
           {contributors.map((item, index) =>
             index > 2 ? (
-              <ListItem key={item.id} item={item} index={index} />
+              <ListItem key={item.id} item={item} index={index} project={project}/>
             ) : (
-              <DetailsCard key={item.id} item={item} index={index} />
+              <DetailsCard key={item.id} item={item} index={index} project={project}/>
             )
           )}
         </div>

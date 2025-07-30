@@ -234,7 +234,7 @@ const TaskTable = ({
                       onClick={() => handleTaskClick(task)}
                     >
                       <span className="font-medium capitalize cursor-pointer">
-                        {task.name}
+                        {task.name} <Badge className="bg-teal-500 text-white">New</Badge>
                       </span>
                     </div>
                   </div>

@@ -43,7 +43,7 @@ const TeamCard = ({ item, project, handleView }) => {
         <div className="flex justify-center">
           <div className="h-16 w-16 rounded-full overflow-hidden">
             <Image
-              src={avatar}
+              src={project?.employees?.find((emp) => emp.employeeCode === employeeCode)?.image || avatar1}
               alt={name}
               width={64}
               height={64}

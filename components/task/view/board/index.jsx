@@ -326,6 +326,13 @@ setIncomingOutgoing
                         // tasks={project?.tasks?.filter((task) => task.boardId === board.boardId)}
                         tasks={project?.tasks?.filter((task) => {
                           const employeeCode = session?.user?.id;
+
+                          let taskType = true;
+                          if (incomingOutgoing === "incoming") {
+                            taskType = task.type === "incoming";
+                          } else if (incomingOutgoing === "outgoing") {
+                            taskType = task.type === "outgoing";
+                          }
                         
                         
                           const perUserMap = task.perUserBoardMap || {};
@@ -335,7 +342,7 @@ setIncomingOutgoing
                           
                           const userBoardId = userMapEntry?.boardId || task.boardId;
                         
-                          return userBoardId === board.boardId;
+                          return userBoardId === board.boardId && taskType;
                         })}
                         onEdit={openEdit}
                         taskHandler={handleTaskOpener}

@@ -4,9 +4,9 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Progress } from "@/components/ui/progress";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
-
+import avatar1 from "@/public/images/avatar/avatar-1.jpg";
 import { Crown } from "@/components/svg";
-const DetailsCard = ({ item, index }) => {
+const DetailsCard = ({ item, index, project }) => {
   const { name, score, image, count } = item;
 
   let color = "success";
@@ -34,7 +34,7 @@ const DetailsCard = ({ item, index }) => {
             <Avatar className={cn("h-16 w-16", {
               "ring-2 ring-yellow-400": index < 1
             })}>
-              <AvatarImage src={image.src} />
+              <AvatarImage src={project?.employees?.find((emp) => emp.employeeCode === item.id)?.image || avatar1.src} />
               <AvatarFallback>{name}</AvatarFallback>
             </Avatar>
             <Badge
