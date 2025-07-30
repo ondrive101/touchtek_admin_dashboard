@@ -16,6 +16,12 @@ import {
 } from "lucide-react";
 import React, { useTransition, useState } from "react";
 import {
+  Avatar,
+  AvatarFallback,
+  AvatarGroup,
+  AvatarImage,
+} from "@/components/ui/avatar";
+import {
   revalidateCurrentPath,
   updateTask,
   addTaskFile,
@@ -99,7 +105,7 @@ const ProjectMembers = ({ task, session, refetchSprint, project }) => {
     return project?.createdByDepartment?.employeeId === employeeCode;
   };
 
- // Save edited task data
+  // Save edited task data
   const handleSaveEditTask = (task, editedTask) => {
     startTransition(async () => {
       try {
@@ -129,7 +135,7 @@ const ProjectMembers = ({ task, session, refetchSprint, project }) => {
           });
 
           refetchSprint();
-      
+
           setLoading(false);
         }
         if (response.status === "fail" || response.status === "error") {
@@ -146,7 +152,6 @@ const ProjectMembers = ({ task, session, refetchSprint, project }) => {
       }
     });
   };
-
 
   const getTotalMembers = () => {
     let total = members.length;
@@ -235,11 +240,21 @@ const ProjectMembers = ({ task, session, refetchSprint, project }) => {
                     <div className="flex items-start justify-between">
                       <div className="flex items-start gap-4 flex-1">
                         {/* Avatar */}
-                        <div className="w-12 h-12 rounded-full bg-yellow-500 flex items-center justify-center text-white font-semibold text-lg">
-                          {project.createdByDepartment.employeeName
-                            ?.charAt(0)
-                            .toUpperCase() || "U"}
-                        </div>
+                        <Avatar className="h-12 w-12">
+                          <AvatarImage
+                            src={
+                              project?.employees?.find(
+                                (emp) =>
+                                  emp.employeeCode ===
+                                  project?.createdByDepartment?.employeeId
+                              )?.image
+                            }
+                          />
+                          <AvatarFallback className="capitalize">
+                            {project?.createdByDepartment?.name?.charAt(0) ||
+                              "U"}
+                          </AvatarFallback>
+                        </Avatar>
 
                         {/* Creator Details */}
                         <div className="flex-1 space-y-3">
@@ -293,14 +308,19 @@ const ProjectMembers = ({ task, session, refetchSprint, project }) => {
                         <div className="flex items-start justify-between">
                           <div className="flex items-start gap-4 flex-1">
                             {/* Avatar */}
-                            <div
-                              className={cn(
-                                "w-12 h-12 rounded-full flex items-center justify-center text-white font-semibold text-lg",
-                                getPriorityColor(index)
-                              )}
-                            >
-                              {member.name.charAt(0).toUpperCase()}
-                            </div>
+                            <Avatar className="h-12 w-12">
+                              <AvatarImage
+                                src={
+                                  project?.employees?.find(
+                                    (emp) =>
+                                      emp.employeeCode === member?.employeeCode
+                                  )?.image
+                                }
+                              />
+                              <AvatarFallback className="capitalize">
+                                {member?.name?.charAt(0) || "U"}
+                              </AvatarFallback>
+                            </Avatar>
 
                             {/* Member Details */}
                             <div className="flex-1 space-y-3">
@@ -356,7 +376,10 @@ const ProjectMembers = ({ task, session, refetchSprint, project }) => {
                                     {["editor", "viewer"]?.map((role) => (
                                       <DropdownMenuItem
                                         onSelect={() => {
-                                          handleSaveEditTask(task, { member, role });
+                                          handleSaveEditTask(task, {
+                                            member,
+                                            role,
+                                          });
                                         }}
                                         className="text-[10px] leading-[14px] font-semibold  text-default-600 py-1"
                                         key={`key-dropdown-${role}`}
@@ -366,14 +389,17 @@ const ProjectMembers = ({ task, session, refetchSprint, project }) => {
                                     ))}
                                   </DropdownMenuContent>
                                 </DropdownMenu>
-                        
+
                                 {/* Remove Member Button */}
                                 <Button
                                   variant="ghost"
                                   size="sm"
                                   className="h-8 w-8 p-0 text-red-500 hover:text-red-700 hover:bg-red-50"
                                   onClick={() =>
-                                    handleSaveEditTask(task, { member, deleteMember: true })
+                                    handleSaveEditTask(task, {
+                                      member,
+                                      deleteMember: true,
+                                    })
                                   }
                                   disabled={loading || isPending}
                                 >

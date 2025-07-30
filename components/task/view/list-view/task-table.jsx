@@ -244,7 +244,7 @@ const TaskTable = ({
                 cellValue = (
                   <div className="flex items-center gap-2 justify-center">
                     <Avatar className="h-8 w-8">
-                      <AvatarImage src={avatar1?.src} />
+                      <AvatarImage src={project?.employees?.find((emp) => emp.employeeCode === task?.createdByDepartment?.employeeId)?.image} />
                       <AvatarFallback className="capitalize">
                         {task.createdByDepartment?.employeeName?.charAt(0) ||
                           "U"}
@@ -281,9 +281,9 @@ const TaskTable = ({
                     <PopoverTrigger>
                       <div className="flex items-center gap-2 cursor-pointer justify-center">
                         <Avatar className="h-8 w-8">
-                          <AvatarImage src={avatar1?.src} />
+                          <AvatarImage src={project?.employees?.find((emp) => emp.employeeCode === task?.assignedToFull[0]?.employeeCode)?.image} />
                           <AvatarFallback className="capitalize">
-                            {task.assignedToFull[0]?.name?.charAt(0) || "U"}
+                            {task?.assignedToFull[0]?.name?.charAt(0) || "U"}
                           </AvatarFallback>
                         </Avatar>
                         {task?.group?.title === "Personal" ? (
@@ -342,7 +342,7 @@ const TaskTable = ({
                               className="gap-2"
                             >
                               <Avatar className="w-8 h-8">
-                                <AvatarImage src={avatar1?.src} />
+                                <AvatarImage src={project?.employees?.find((emp) => emp.employeeCode === item?.employeeCode)?.image} />
                                 <AvatarFallback>SN</AvatarFallback>
                               </Avatar>
                               <span className="font-base capitalize text-default-900">
@@ -538,7 +538,7 @@ const TaskTable = ({
                           <Tooltip>
                             <TooltipTrigger asChild>
                               <Avatar className="h-8 w-8 ring-1 ring-background ring-offset-[2px]  ring-offset-background">
-                                <AvatarImage src={avatar1?.src} />
+                                <AvatarImage src={project?.employees?.find((emp) => emp.employeeCode === user.to?.employeeCode)?.image} />
                                 <AvatarFallback>AB</AvatarFallback>
                               </Avatar>
                             </TooltipTrigger>
@@ -605,7 +605,7 @@ const TaskTable = ({
                                 className="gap-2"
                               >
                                 <Avatar className="w-8 h-8">
-                                  <AvatarImage src={avatar1?.src} />
+                                  <AvatarImage src={project?.employees?.find((emp) => emp.employeeCode === item?.employeeCode)?.image} />
                                   <AvatarFallback>SN</AvatarFallback>
                                 </Avatar>
                                 <span className="font-base capitalize text-default-900">
@@ -618,127 +618,7 @@ const TaskTable = ({
                         </Command>
                       </PopoverContent>
                     </Popover>
-                            <Popover
-                                 
-                                          >
-                                            <PopoverTrigger>
-                                              <Button
-                                                variant="outline"
-                                                role="combobox"
-                                                // aria-expanded={employeePopoverOpen}
-                                                className="w-full justify-between border-input/50 rounded-md hover:bg-background/80"
-                                              >
-                                                {/* {employeeAndProjectsData?.data?.employees?.length >
-                                                0
-                                                  ? multipleAssignees
-                                                    ? `${selectedEmployees.length} employee${
-                                                        selectedEmployees.length > 1 ? "s" : ""
-                                                      } selected`
-                                                    : employeeAndProjectsData?.data?.employees?.find(
-                                                        (emp) =>
-                                                          emp.employeeCode === selectedEmployees[0]
-                                                      )?.name || "Select employee"
-                                                  : "Select employee"} */}
-                                                {/* <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" /> */}
-                                              </Button>
-                                            </PopoverTrigger>
-                                            <PopoverContent className="w-full p-0 z-[1000]">
-                                              <div className="flex justify-between items-center bg-default-50  border-b border-default-300 px-3 py-2">
-                                                <div className=" text-sm font-medium text-default-900 ">
-                                                  Forward To
-                                                </div>
-                                                <PopoverClose>
-                                                  <Button
-                                                    type="button"
-                                                    size="icon"
-                                                    className="w-6 h-6 bg-default-400 rounded-full"
-                                                  >
-                                                    <X className="w-4 h-4" />
-                                                  </Button>
-                                                </PopoverClose>
-                                              </div>
-                                              <Command className="rounded-lg border-none">
-                                                <div className="p-2">
-                                                  <CommandInput
-                                                    placeholder="Search By Name..."
-                                                    inputWrapper="border border-default-200 rounded-md"
-                                                    className="h-9"
-                                                  ></CommandInput>
-                                                </div>
-                                                <CommandList className="max-h-[200px]">
-                                                  <CommandEmpty>No employee found.</CommandEmpty>
-                                                  <CommandGroup>
-                                                <CommandItem
-                                                     
-                                                        className="flex items-center cursor-pointer hover:bg-muted"
-                                                      >
-                                                    test
-                                                      </CommandItem>
-                                                      <CommandItem
-                                                     
-                                                     className="flex items-center cursor-pointer hover:bg-muted"
-                                                   >
-                                                 test
-                                                   </CommandItem>
-                                                   <CommandItem
-                                                     
-                                                     className="flex items-center cursor-pointer hover:bg-muted"
-                                                   >
-                                                 test
-                                                   </CommandItem>
-                                                   <CommandItem
-                                                     
-                                                     className="flex items-center cursor-pointer hover:bg-muted"
-                                                   >
-                                                 test
-                                                   </CommandItem>
-                                                   <CommandItem
-                                                     
-                                                     className="flex items-center cursor-pointer hover:bg-muted"
-                                                   >
-                                                 test
-                                                   </CommandItem>
-                                                   <CommandItem
-                                                     
-                                                     className="flex items-center cursor-pointer hover:bg-muted"
-                                                   >
-                                                 test
-                                                   </CommandItem>
-                                                   <CommandItem
-                                                     
-                                                     className="flex items-center cursor-pointer hover:bg-muted"
-                                                   >
-                                                 test
-                                                   </CommandItem>
-                                                   <CommandItem
-                                                     
-                                                     className="flex items-center cursor-pointer hover:bg-muted"
-                                                   >
-                                                 test
-                                                   </CommandItem>
-                                                   <CommandItem
-                                                     
-                                                     className="flex items-center cursor-pointer hover:bg-muted"
-                                                   >
-                                                 test
-                                                   </CommandItem>
-                                                   <CommandItem
-                                                     
-                                                     className="flex items-center cursor-pointer hover:bg-muted"
-                                                   >
-                                                 test
-                                                   </CommandItem>
-                                                   <CommandItem
-                                                     
-                                                     className="flex items-center cursor-pointer hover:bg-muted"
-                                                   >
-                                                 test
-                                                   </CommandItem>
-                                                  </CommandGroup>
-                                                </CommandList>
-                                              </Command>
-                                            </PopoverContent>
-                                          </Popover>
+           
                     <Forward
                       task={task}
                       session={session}
@@ -760,7 +640,7 @@ const TaskTable = ({
                           <Tooltip>
                             <TooltipTrigger asChild>
                               <Avatar className="h-8 w-8 ring-1 ring-background ring-offset-[2px]  ring-offset-background">
-                                <AvatarImage src={avatar1?.src} />
+                                <AvatarImage src={project?.employees?.find((emp) => emp.employeeCode === user?.employeeCode)?.image} />
                                 <AvatarFallback>AB</AvatarFallback>
                               </Avatar>
                             </TooltipTrigger>
@@ -825,7 +705,7 @@ const TaskTable = ({
                                 className="gap-2"
                               >
                                 <Avatar className="w-8 h-8">
-                                  <AvatarImage src={avatar1?.src} />
+                                  <AvatarImage src={project?.employees?.find((emp) => emp.employeeCode === item?.employeeCode)?.image} />
                                   <AvatarFallback>SN</AvatarFallback>
                                 </Avatar>
                                 <span className="font-base capitalize text-default-900">
@@ -854,7 +734,7 @@ const TaskTable = ({
                           <Tooltip>
                             <TooltipTrigger asChild>
                               <Avatar className="h-8 w-8 ring-1 ring-background ring-offset-[2px]  ring-offset-background">
-                                <AvatarImage src={avatar1?.src} />
+                                <AvatarImage src={project?.employees?.find((emp) => emp.employeeCode === user?.employeeCode)?.image} />
                                 <AvatarFallback>AB</AvatarFallback>
                               </Avatar>
                             </TooltipTrigger>
@@ -921,7 +801,7 @@ const TaskTable = ({
                                 className="gap-2"
                               >
                                 <Avatar className="w-8 h-8">
-                                  <AvatarImage src={avatar1?.src} />
+                                  <AvatarImage src={project?.employees?.find((emp) => emp.employeeCode === item?.employeeCode)?.image} />
                                   <AvatarFallback>SN</AvatarFallback>
                                 </Avatar>
                                 <span className="font-base capitalize text-default-900">
@@ -1005,7 +885,8 @@ const TaskTable = ({
                   </div>
                 );
                 break;
-              case "projectTimeline":
+             
+                case "projectTimeline":
                 if (project?.startDate && project?.endDate) {
                   // Both dates exist - show range
                   cellValue =

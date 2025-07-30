@@ -142,7 +142,7 @@ const ProjectLayout = ({
                     <Tooltip>
                       <TooltipTrigger>
                         <Avatar className="h-8 w-8">
-                          <AvatarImage src={avatar?.src} />
+                          <AvatarImage src={project?.employees?.find((emp) => emp.employeeCode === project?.createdByDepartment?.employeeId)?.image} />
                           <AvatarFallback className="capitalize">
                             {project?.createdByDepartment?.name?.charAt(0) ||
                               "U"}

@@ -42,7 +42,7 @@ const Task = ({ session, navCollapsedSize }) => {
   const [groupId, setGroupId] = React.useState("");
   const [groupClicked, setGroupClicked] = React.useState("");
   const [loading, setLoading] = useState(false);
-  const isDesktop = useMediaQuery("(max-width: 1700px)");
+  const isDesktop = useMediaQuery("(max-width: 1280px)");
   const isLargeScreen = useMediaQuery("(min-width: 1700px)"); // 1700 and above
 const isMediumLarge = useMediaQuery("(min-width: 1440px) and (max-width: 1919px)"); // 1440-1919px
 const isStandardDesktop = useMediaQuery("(min-width: 1281px) and (max-width: 1439px)"); // 1281-1439px
@@ -138,8 +138,8 @@ const getPanelConfig = () => {
       defaultSize: layoutInPercentages[0],
       collapsedSize: navCollapsedSize,
       collapsible: true,
-      minSize: 15,
-      maxSize: 17,
+      minSize: 20,
+      maxSize: 20,
     };
   } else if (isStandardDesktop) {
     // Standard desktop (1281-1439px)
@@ -147,8 +147,8 @@ const getPanelConfig = () => {
       defaultSize: layoutInPercentages[0],
       collapsedSize: navCollapsedSize,
       collapsible: true,
-      minSize: 17,
-      maxSize: 18,
+      minSize: 20,
+      maxSize: 20,
     };
   } else {
     // Default for smaller screens

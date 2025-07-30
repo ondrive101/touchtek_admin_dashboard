@@ -336,12 +336,7 @@ const ChatPage = ({ session }) => {
       ) : (
         <Blank mblChatHandler={() => setShowContactSidebar(true)} />
       )}
-      {/* <ForwardMessage
-        open={isForward}
-        contact={"s"}
-        setIsOpen={setIsForward}
-        contacts={contacts}
-      /> */}
+  
     </div>
   );
 };

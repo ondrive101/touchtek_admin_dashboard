@@ -1434,6 +1434,8 @@ export async function POST(request) {
       // Get employees and departments
       const departments = await Department.find({});
 
+      const employees = await Employee.find({}).select("name employeeCode image");
+
       // Build a flattened list of active employees across departments
       const allDepartmentEmployees = departments.flatMap((dept) =>
         dept.teams.flatMap((team) =>
@@ -1466,6 +1468,7 @@ export async function POST(request) {
           emp.employeeCode === project.createdByDepartment.employeeId
       )?.name;
       project.group = { title: group.title, _id: group._id };
+      project.employees = employees;
 
       //get task related to only related to user either assigned to user or created by user
       tasks = tasks.filter((task) => {
@@ -1707,6 +1710,7 @@ export async function POST(request) {
       const activityEntry = {
         action: "create-task",
         id: Date.now(),
+        source: "task",
         time: new Date().toISOString(),
         content: {
           taskId: newTask.taskId,
@@ -2538,6 +2542,8 @@ export async function POST(request) {
           task.dueDate = data.data.dueDate;
         }
         if (data.data.forwardTo !== undefined) {
+
+          console.log("calling forward to", data.data.forwardTo);
           if (task.assignedTo.length < 1) {
             return NextResponse.json(
               {

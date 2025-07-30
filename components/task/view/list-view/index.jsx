@@ -100,6 +100,8 @@ const TaskList = ({
   const [taskDetailOpen, setTaskDetailOpen] = React.useState(false);
   const [selectedTask, setSelectedTask] = React.useState(null);
 
+  console.log('project',project)
+
   React.useEffect(() => {
     const userId = session?.user?.id;
 

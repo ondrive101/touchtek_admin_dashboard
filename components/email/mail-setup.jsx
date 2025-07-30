@@ -94,7 +94,7 @@ const MailSetup = ({ pathname, session }) => {
   };
   return (
     <>
-      <div className="p-10 text-center max-w-md mx-auto">
+      <div className="p-10 text-center max-w-md mx-auto app-height">
         <div className="flex justify-center mb-4">
           <div className="bg-gray-100 rounded-full p-6">
             <img

@@ -116,10 +116,12 @@ export const NotificationTaskMessage = ({
         ...item,
         type: "activity",
       })),
-    // ...(message?.data?.comments || []).map((item) => ({
-    //   ...item,
-    //   type: "comment",
-    // })),
+      ...(message?.data?.activity || [])
+      .filter((item) => item.source === "task") // Only include activities with source === "comment"
+      .map((item) => ({
+        ...item,
+        type: "task",
+      })),
   ];
 
   console.log("unifiedMessages", unifiedMessages);
@@ -231,11 +233,11 @@ export const NotificationTaskMessage = ({
                   : item?.action === "edit-task"
                   ? " edited task"
                   : ""}
-                {item?.action === "edit-task" &&
+                {/* {item?.action === "edit-task" &&
                   ": " +
                     Object.entries(item.content.newText)
                       .map(([key, value]) => `${key} to "${value}"`)
-                      .join(", ")}
+                      .join(", ")} */}
                 <span className="ml-1 text-[9px] text-[#94a3b8]">
                   {dayjs(item?.time).format("dddd, MMMM D, YYYY h:mm A")}
                 </span>
