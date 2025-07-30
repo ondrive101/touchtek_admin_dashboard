@@ -885,7 +885,6 @@ const TaskTable = ({
                   </div>
                 );
                 break;
-             
                 case "projectTimeline":
                 if (project?.startDate && project?.endDate) {
                   // Both dates exist - show range
