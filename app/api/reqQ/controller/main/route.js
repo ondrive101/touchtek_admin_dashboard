@@ -135,8 +135,7 @@ export async function POST(request) {
     try {
       const employeeList = await Employee.find({}).sort({});
       const projects = await TaskProject.find({}).sort({});
-
-            const groups = await TaskGroup.find({}).sort({});
+      const groups = await TaskGroup.find({}).sort({});
          
 
       const today = dayjs().startOf("day");
@@ -188,7 +187,7 @@ export async function POST(request) {
       });
 
       // Only include projects where user is creator or member
-      let tasks = await Task.find({}).lean();
+      let tasks = await Task.find({}).select(" name projectId createdByDepartment assignedTo tag forwardTo data perUserBoardMap createdAt dueDate priority").lean();
       const userId = sessionValidation.user.employeeCode;
 
       const filteredTasks = tasks.filter((task) => {
@@ -220,9 +219,20 @@ export async function POST(request) {
           (comment.tag || []).some((member) => member?.employeeCode === userId)
         );
         const isForwardTo = task.forwardTo?.includes(userId);
+        const assignToFull = employeeList.find(
+          (emp) => emp.employeeCode === task.assignedTo?.[0]
+        );
+        const creatorFull = employeeList.find(
+          (emp) => emp.employeeCode === task.createdByDepartment?.employeeId
+        );
 
         const p = task;
         p.project = project;
+        p.assignToFull = {
+          name: assignToFull?.name,
+          employeeCode: assignToFull?.employeeCode,
+        };
+        p.creatorName = creatorFull?.name;
         p.group = group;
         p.latestCommentActivity = task.data?.activity
         ?.filter(activity => activity?.source === 'comment')

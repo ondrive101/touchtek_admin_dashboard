@@ -228,13 +228,13 @@ const TaskTable = ({
                     className="flex items-center gap-2"
                     onClick={() => handleTaskClick(task)}
                   >
-                    <Checkbox className="h-5 w-5 hover:bg-primary"/>
+                    <Checkbox className="h-5 w-5 hover:bg-primary" defaultChecked color={task?.data?.activity.length > 1 ? "success" : "destructive"}/>
                     <div
                       className="flex items-center gap-2 sticky left-0 z-10 bg-white"
                       onClick={() => handleTaskClick(task)}
                     >
                       <span className="font-medium capitalize cursor-pointer">
-                        {task.name} <Badge className="bg-teal-500 text-white">New</Badge>
+                        {task.name}
                       </span>
                     </div>
                   </div>
@@ -885,7 +885,7 @@ const TaskTable = ({
                   </div>
                 );
                 break;
-                case "projectTimeline":
+              case "projectTimeline":
                 if (project?.startDate && project?.endDate) {
                   // Both dates exist - show range
                   cellValue =

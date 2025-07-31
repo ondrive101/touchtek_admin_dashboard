@@ -357,6 +357,79 @@ export async function POST(request) {
             { status: StatusCodes.OK }
           );
         }
+
+        
+        if (data.type === "comment-image") {
+          const comment = {
+            id: Date.now(),
+            type: "comment-image",
+            content: {
+              image: {
+                file: file,
+                filePublicId: filePublicId,
+              },
+              taskId: data.source,
+            },
+            tag: [],
+            text: "",
+            author: sessionValidation.user.name,
+            by: {
+              name: sessionValidation.user.name,
+              employeeCode: sessionValidation.user.employeeCode,
+              connectionID: sessionValidation.user.connectionID,
+              departmentId: sessionValidation.user.department.code,
+              departmentName: sessionValidation.user.department.name,
+            },
+            timestamp: new Date(),
+            avatar: "", // Replace with actual avatar path
+          };
+
+
+
+          //find task by id
+          const task = await Task.findById(data.source);
+          if (!task) {
+            return NextResponse.json(
+              { status: "fail", message: "Task not found" },
+              { status: StatusCodes.BAD_REQUEST }
+            );
+          }
+
+          task.data.comments.push(comment);
+
+          //add activity
+          const activityEntry = {
+            id: Date.now(),
+            action: "comment-image",
+            source:'comment',
+            time: new Date().toISOString(),
+            content: {
+              image: {
+                file: file,
+                filePublicId: filePublicId,
+              },
+            },
+            by: {
+              name: sessionValidation.user.name,
+              employeeCode: sessionValidation.user.employeeCode,
+              connectionID: sessionValidation.user.connectionID,
+              departmentId: sessionValidation.user.department.code,
+              departmentName: sessionValidation.user.department.name,
+            },
+          }
+
+          task.data.activity.push(activityEntry);
+          task.markModified("data");
+          await task.save();
+          return NextResponse.json(
+            {
+              status: "success",
+              message: "Product created successfully",
+              data: comment,
+            },
+            { status: StatusCodes.OK }
+          );
+        }
       }
 
       // If no route is matched

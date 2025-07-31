@@ -5,6 +5,7 @@ import {
   AvatarGroup,
   AvatarImage,
 } from "@/components/ui/avatar";
+import { Eye } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 
 import dayjs from "dayjs";
@@ -116,12 +117,12 @@ export const NotificationTaskMessage = ({
         ...item,
         type: "activity",
       })),
-      ...(message?.data?.activity || [])
-      .filter((item) => item.source === "task") // Only include activities with source === "comment"
-      .map((item) => ({
-        ...item,
-        type: "task",
-      })),
+    // ...(message?.data?.activity || [])
+    // .filter((item) => item.source === "task") // Only include activities with source === "comment"
+    // .map((item) => ({
+    //   ...item,
+    //   type: "task",
+    // })),
   ];
 
   console.log("unifiedMessages", unifiedMessages);
@@ -132,6 +133,10 @@ export const NotificationTaskMessage = ({
   const userBoardMap = message?.perUserBoardMap?.[session?.user?.id];
 
   console.log("userBoardMap", userBoardMap);
+  const handlePreviewFile = (fileUrl) => {
+    // Open file in new tab for preview
+    window.open(fileUrl, "_blank");
+  };
 
   return (
     <div
@@ -145,13 +150,12 @@ export const NotificationTaskMessage = ({
               {message?.group?.title}
             </span>
           </Badge>
-          
+
           <Badge>
             <span className="capitalize cursor-pointer">
               {message?.project?.title}
             </span>
           </Badge>
-      
         </div>
         <button
           className="flex items-center space-x-1 border border-gray-300 rounded-md px-3 py-1 text-xs text-gray-700 hover:bg-gray-100 transition-colors duration-200"
@@ -171,6 +175,63 @@ export const NotificationTaskMessage = ({
       </h3>
 
       <div className="mt-4 space-y-4" onClick={() => handleTaskClick(message)}>
+        <div className="bg-gradient-to-r from-slate-50 to-gray-50 rounded-lg p-2 border-l-4 border-blue-500  ">
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-3 sm:gap-x-6 sm:gap-y-2 ">
+            <div className="flex items-center gap-2 text-sm min-w-0">
+              <div className="w-2 h-2 bg-blue-500 rounded-full flex-shrink-0"></div>
+              <span className="text-gray-600">creator</span>
+              <span className="font-semibold text-gray-900 truncate">
+                {message?.creatorName}
+              </span>
+            </div>
+
+            <div className="flex items-center gap-2 text-sm min-w-0">
+              <div className="w-2 h-2 bg-green-500 rounded-full flex-shrink-0"></div>
+              <span className="text-gray-600">assignee</span>
+              <span className="font-semibold text-gray-900 truncate">
+                {message?.assignToFull?.name}
+              </span>
+            </div>
+
+            <div className="flex items-center gap-2 text-sm min-w-0">
+              <div className="w-2 h-2 bg-orange-500 rounded-full flex-shrink-0"></div>
+              <span className="text-gray-600">due</span>
+              <span className="font-semibold text-gray-900">
+                {message?.dueDate ? (
+                  dayjs(message.dueDate).format("MMM D, YYYY")
+                ) : (
+                  <span className="text-gray-500 italic">No due date</span>
+                )}
+              </span>
+            </div>
+
+            <div className="flex items-center gap-2 text-sm">
+              <div
+                className={`w-2 h-2 rounded-full flex-shrink-0 ${
+                  message?.priority === "high"
+                    ? "bg-red-500"
+                    : message?.priority === "medium"
+                    ? "bg-yellow-500"
+                    : "bg-gray-400"
+                }`}
+              ></div>
+              <span className="font-medium capitalize">
+                {message?.priority || "normal"}
+              </span>
+            </div>
+            <div className="flex items-center gap-2 text-sm min-w-0">
+              <div className="w-2 h-2 bg-green-500 rounded-full flex-shrink-0"></div>
+              <span className="text-gray-600">time</span>
+              <span className="font-semibold text-gray-900 truncate">
+                {" "}
+                {message?.createdAt
+                  ? dayjs(message.createdAt).fromNow()
+                  : "Recently created"}
+              </span>
+            </div>
+          </div>
+        </div>
+
         {timelineItems.map((item, index) =>
           item.isDateDivider ? (
             <div
@@ -183,18 +244,11 @@ export const NotificationTaskMessage = ({
             </div>
           ) : item.type === "activity" ? (
             <div class="flex items-start space-x-3">
-                   <Avatar className="h-[32px] w-[32px]">
-                                <AvatarImage
-                                  src={
-                                    session?.user?.image
-                                    
-                                  }
-                                />
-                                <AvatarFallback>
-                                  {session?.user?.name || "User"}
-                                </AvatarFallback>
-                              </Avatar>
-     
+              <Avatar className="h-[32px] w-[32px]">
+                <AvatarImage src={session?.user?.image} />
+                <AvatarFallback>{session?.user?.name || "User"}</AvatarFallback>
+              </Avatar>
+
               <div class="text-[10px] text-gray-600 flex-1">
                 <p>
                   <strong class="text-[12px] text-[#1e293b]">
@@ -212,6 +266,25 @@ export const NotificationTaskMessage = ({
                       src={item?.content?.audio?.file}
                       className="h-6 rounded-md w-full/2 mt-2"
                     />
+                  ) : item?.action === "comment-image" ||
+                    item?.action === "delete-comment-image" ? (
+                    <div className="flex items-center">
+                      <div className="flex-shrink-0 mt-1">
+                        {item?.content?.image?.file && (
+                          <img
+                            src={item?.content?.image?.file}
+                            alt={item?.content?.image?.file}
+                            className="w-28 h-28 object-cover rounded-lg border"
+                          />
+                        )}
+                      </div>
+                      <Eye
+                        className="size-5 text-yellow-500 hover:text-yellow-600 cursor-pointer ml-2"
+                        onClick={() =>
+                          handlePreviewFile(item?.content?.image?.file)
+                        }
+                      />
+                    </div>
                   ) : item?.action === "comment-text" ||
                     item?.action === "delete-comment-text" ? (
                     item?.content?.text
@@ -223,7 +296,7 @@ export const NotificationTaskMessage = ({
             </div>
           ) : (
             <>
-              <p
+              {/* <p
                 key={index}
                 className="text-[10px] text-gray-600 leading-tight"
               >
@@ -233,15 +306,10 @@ export const NotificationTaskMessage = ({
                   : item?.action === "edit-task"
                   ? " edited task"
                   : ""}
-                {/* {item?.action === "edit-task" &&
-                  ": " +
-                    Object.entries(item.content.newText)
-                      .map(([key, value]) => `${key} to "${value}"`)
-                      .join(", ")} */}
                 <span className="ml-1 text-[9px] text-[#94a3b8]">
                   {dayjs(item?.time).format("dddd, MMMM D, YYYY h:mm A")}
                 </span>
-              </p>
+              </p> */}
             </>
           )
         )}

@@ -68,7 +68,13 @@ import { useSession } from "next-auth/react";
 import { Icon } from "@iconify/react";
 import { addTaskFile, updateTask } from "@/action/task/controller";
 
-const Attachments = ({ task, session, refetchSprint }) => {
+const Attachments = ({
+  task,
+  session,
+  refetchSprint,
+  setComments,
+  comments,
+}) => {
   const [open, setOpen] = useState(false);
   const [files, setFiles] = useState(task?.files || []);
   const [isPending, startTransition] = useTransition();
@@ -95,8 +101,9 @@ const Attachments = ({ task, session, refetchSprint }) => {
     const formDataObj = new FormData();
     formDataObj.append("file", uploadedFile);
     formDataObj.append("source", task?._id);
-    formDataObj.append("type", "task-attachment");
-    formDataObj.append("folder", "task/attachments");
+    formDataObj.append("type", "comment-image");
+    formDataObj.append("folder", "task/comments/images");
+    formDataObj.append("resource_type", "image");
     formDataObj.append("file_name", readableFileName);
 
     startTransition(async () => {
@@ -111,7 +118,13 @@ const Attachments = ({ task, session, refetchSprint }) => {
           });
           setPendingFile(null);
           setShowPreview(false);
-          setFiles(response.data.files);
+          // setFiles(response.data.files);
+
+          const sortedComments = [...comments, response.data].sort((a, b) => {
+            return new Date(b?.timestamp) - new Date(a?.timestamp);
+          });
+          // console.log("sortedComments", sortedComments);
+          setComments(sortedComments);
           refetchSprint();
           setLoading(false);
         }
@@ -276,74 +289,17 @@ const Attachments = ({ task, session, refetchSprint }) => {
     return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + " " + sizes[i];
   };
 
-  const handleRemoveFile = (id) => {
-   
-    startTransition(async () => {
-      try {
-        setLoading(true);
-        
-
-        let taskData = {};
-        if (id) {
-          taskData = {
-            type: "remove-attachment",
-            task: {
-              _id: task._id,
-              boardId: task.boardId,
-              projectId: task.projectId,
-            },
-            attachmentId: id,
-          };
-        }
-
-        // Call the API to create or update task
-        const response = await updateTask(taskData, session);
-
-        if (response.status === "success") {
-          // console.log("task response", response);
-          // Show success message
-          toast.success(response.message, {
-            duration: 1000,
-          });
-          setFiles(response.data.files);
-          refetchSprint();
-        }
-        if (response.status === "fail" || response.status === "error") {
-          toast.error(response.message, {
-            autoClose: 1000,
-          });
-          setLoading(false);
-        }
-      } catch (error) {
-        console.log(error);
-        toast.error(error.message || "Something went wrong", {
-          duration: 3000,
-        });
-      }
-    });
-  };
- const handlePreviewFile = (fileUrl) => {
-    // Open file in new tab for preview
-    window.open(fileUrl, "_blank");
-  };
-
   return (
     <>
       <div className="relative">
         <Button
           type="button"
           size="icon"
-          className="h-8 w-8 bg-default-100 rounded-full hover:bg-default-200"
+          className="h-4 w-4 bg-default-100 rounded-full hover:bg-default-200"
           onClick={() => setOpen(true)}
         >
-          <Icon icon="heroicons:paper-clip" className="w-5 h-5 text-primary" />
+          <Icon icon="heroicons:paper-clip" className="w-4 h-4 text-primary" />
         </Button>
-
-        {files.filter((file) => file.status !== "deleted").length > 0 && (
-          <div className="absolute -top-2 -right-2 bg-primary text-white text-xs rounded-full w-5 h-5 flex items-center justify-center">
-            {files.filter((file) => file.status !== "deleted").length}
-          </div>
-        )}
       </div>
 
       <Dialog open={open} onOpenChange={onClose}>
@@ -358,7 +314,7 @@ const Attachments = ({ task, session, refetchSprint }) => {
                     </div>
                     <div>
                       <DialogTitle className="text-xl font-semibold text-gray-800">
-                        Task Attachments
+                        Attachment for comment
                       </DialogTitle>
                       <p className="text-sm text-gray-500 mt-1">
                         {
@@ -419,12 +375,6 @@ const Attachments = ({ task, session, refetchSprint }) => {
                           {formatFileSize(pendingFile?.file?.size)} •{" "}
                           {pendingFile?.file?.type || "Unknown type"}
                         </p>
-                        {pendingFile.preview && (
-                          <p className="text-sm text-blue-600 mt-2 flex items-center gap-1">
-                            <Eye className="w-4 h-4" />
-                            Image preview available
-                          </p>
-                        )}
                       </div>
                     </div>
                   </div>
@@ -497,84 +447,6 @@ const Attachments = ({ task, session, refetchSprint }) => {
                       className="hidden"
                       onChange={handleFileInputChange}
                     />
-                  </div>
-                </div>
-              )}
-
-              {/* Files List */}
-              {!showPreview && files.length > 0 && (
-                <div className="space-y-4">
-                  <div className="flex items-center justify-between">
-                    <h3 className="text-lg font-medium text-gray-800">
-                      Attached Files
-                    </h3>
-                    <span className="text-sm text-gray-500">
-                      {files.length} file(s)
-                    </span>
-                  </div>
-
-                  <div className="grid gap-3">
-                    {files
-                      .filter((file) => file.status !== "deleted")
-                      .map((file, index) => {
-                        const fileName = getFileNameFromUrl(file.file);
-                        const isImage = isImageFile(file.file);
-
-                        return (
-                          <div
-                            key={index}
-                            className="flex items-center justify-between p-4 bg-gray-50 rounded-lg border hover:bg-gray-100 transition-colors"
-                          >
-                            <div className="flex items-center gap-3 flex-1 min-w-0">
-                              {isImage ? (
-                                <div className="w-10 h-10 rounded-lg overflow-hidden border">
-                                  <img
-                                    src={file.file}
-                                    alt={fileName}
-                                    className="w-full h-full object-cover"
-                                  />
-                                </div>
-                              ) : (
-                                <div className="w-10 h-10 bg-gray-200 rounded-lg flex items-center justify-center">
-                                  {getFileIcon(file.file)}
-                                </div>
-                              )}
-                              <div className="flex-1 min-w-0">
-                                <p className="text-sm font-medium text-gray-800 truncate">
-                                  {file.file_name}
-                                </p>
-                                <p className="text-xs text-gray-500">
-                                  {isImage
-                                    ? "Image"
-                                    : isVideoFile(file.file)
-                                    ? "Video"
-                                    : "File"}
-                                </p>
-                              </div>
-                            </div>
-
-                            <div className="flex items-center gap-2">
-                              <Button
-                                variant="ghost"
-                                size="sm"
-                                className="h-8 w-8 p-0"
-                                onClick={() => handlePreviewFile(file.file)}
-                              >
-                                <Eye className="w-4 h-4" />
-                              </Button>
-
-                              <Button
-                                variant="ghost"
-                                size="sm"
-                                className="h-8 w-8 p-0 text-red-500 hover:text-red-700"
-                                onClick={() => handleRemoveFile(file.id)}
-                              >
-                                <Trash2 className="w-4 h-4" />
-                              </Button>
-                            </div>
-                          </div>
-                        );
-                      })}
                   </div>
                 </div>
               )}

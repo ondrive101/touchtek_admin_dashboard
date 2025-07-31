@@ -48,6 +48,7 @@ import {
   Save,
   Check,
   ChevronDown,
+  Eye,
   ThumbsUp,
   Reply,
   Newspaper,
@@ -298,6 +299,10 @@ const TaskSheet = ({
   const [error, setError] = useState(null);
   const recorderRef = React.useRef(null);
   const [openBoard, setOpenBoard] = React.useState(false);
+  const handlePreviewFile = (fileUrl) => {
+    // Open file in new tab for preview
+    window.open(fileUrl, "_blank");
+  };
 
   const scrollAreaRef = useRef(null); // Add ref for ScrollArea
   // New useEffect to scroll to the bottom when comments change
@@ -730,194 +735,72 @@ const TaskSheet = ({
       <SheetContent
         side="right"
         onClose={() => handleClose()}
-        closeIcon={<X className="h-4 w-4 relative top-6" />}
+        closeIcon={<X className="h-4 w-4 relative top-1 right-2" />}
         className={cn("w-[85%] md:max-w-[600px] px-2 z-[1000] flex-grow")}
       >
-        <SheetHeader className="sm:flex-row justify-between gap-3 space-y-0 border-b border-default-200  px-2 xl:px-2 py-2">
+        <SheetHeader className="sm:flex-row justify-between gap-3 space-y-0 border-b border-default-200  px-2 xl:px-2 py-1">
           <div className="flex-1">
             <div className="flex items-center gap-4 flex-wrap">
-              {editTaskMode ? (
-                <>
-                  <Popover open={openBoard} onOpenChange={setOpenBoard}>
-                    <PopoverTrigger asChild>
-                      <Button
-                        type="button"
-                        variant="soft"
-                        className="flex items-center gap-1 text-sm font-medium  h-6 whitespace-nowrap"
-                      >
-                        {editedTask?.boardId
-                          ? project?.boards?.find(
-                              (board) => board?.boardId === editedTask?.boardId
-                            )?.name
-                          : currentBoard?.name}{" "}
-                        <ChevronDown className="w-4 h-4" />
-                      </Button>
-                    </PopoverTrigger>
-                    <PopoverContent className="p-0 z-[1001]">
-                      {/* Header */}
-                      <Command>
-                        <div className="p-2">
-                          <CommandInput
-                            placeholder="Search list..."
-                            inputWrapper="border border-default-200 rounded-md"
-                            className="h-9"
-                          />
-                        </div>
-                        <CommandEmpty>No Item found</CommandEmpty>
-                        <CommandGroup>
-                          {project?.boards?.map((board, index) => (
-                            <CommandItem
-                              key={`assigned-list-item-${index}`}
-                              className="capitalize"
-                              onSelect={() => {
-                                setEditedTask({
-                                  ...editedTask,
-                                  boardId: board.boardId,
-                                });
-                                setOpenBoard(false); // Close the popover
-                              }}
-                            >
-                              {board.name}
-                            </CommandItem>
-                          ))}
-                        </CommandGroup>
-                      </Command>
-                    </PopoverContent>
-                  </Popover>
-                  <Select
-                    onValueChange={(value) => {
-                      setEditedTask({ ...editedTask, priority: value });
-                    }}
-                    defaultValue={task?.priority}
-                  >
-                    <SelectTrigger className="border-input/50 rounded-md">
-                      <SelectValue placeholder="Select priority" />
-                    </SelectTrigger>
-                    <SelectContent className="z-[1001]">
-                      <SelectItem value="low" className="flex items-center">
-                        <span className="w-2 h-2 rounded-full bg-green-500 mr-2"></span>
-                        Low
-                      </SelectItem>
-                      <SelectItem value="medium" className="flex items-center">
-                        <span className="w-2 h-2 rounded-full bg-blue-500 mr-2"></span>
-                        Medium
-                      </SelectItem>
-                      <SelectItem value="high" className="flex items-center">
-                        <span className="w-2 h-2 rounded-full bg-orange-500 mr-2"></span>
-                        High
-                      </SelectItem>
-                      <SelectItem value="urgent" className="flex items-center">
-                        <span className="w-2 h-2 rounded-full bg-red-500 mr-2"></span>
-                        Urgent
-                      </SelectItem>
-                    </SelectContent>
-                  </Select>
-                </>
-              ) : (
-                <>
-                  <Button className="bg-teal-500 hover:bg-teal-600 " size="xs">
-                    <Icon
-                      icon="heroicons:check-circle"
-                      className="size-6 mr-2 "
-                    />
-                    Complete
-                  </Button>
-
-                  <Button
-                    color="secondary"
-                    variant="outline"
-                    size="xs"
-                    className="capitalize"
-                  >
-                    <Icon
-                      icon="heroicons:check-circle"
-                      className="size-4 mr-2                                                "
-                    />
-                    {task?.priority}
-                  </Button>
-                </>
-              )}
               <div className="flex items-center gap-4">
-                <Icon
-                  icon="heroicons:eye"
-                  className="size-5 text-gray-500 cursor-pointer"
-                  onClick={() =>
-                    toast.error("This functionality not ready yet")
-                  }
-                />
-                <Avatar className="h-5 w-5">
-                  <AvatarImage src={avatar1?.src} />
-                  <AvatarFallback className="capitalize">
-                    {task?.createdByDepartment?.employeeName?.charAt(0) || "U"}
-                  </AvatarFallback>
-                </Avatar>
-                <div className="h-6 border-l border-gray-300"></div>
-                <Attachments
-                  files={files}
-                  task={task}
-                  session={session}
-                  refetchSprint={refetchSprint}
-                  setFiles={setFiles}
-                />
-
                 {editTaskMode ? (
                   <div className="flex gap-2">
-                    <Icon
+                    {/* <Icon
                       icon="heroicons:check-circle"
                       onClick={() => {
                         handleSaveEditTask();
                       }}
                       className="size-5 text-gray-500 cursor-pointer"
-                    />
+                    /> */}
+                    <Button
+                      onClick={() => handleSaveEditTask()}
+                      size="sm"
+                      variant="outline"
+                    >
+                      Save
+                    </Button>
 
-                    <Icon
+                    {/* <Icon
                       icon="heroicons:x-mark"
                       onClick={() => {
                         setEditTaskMode(false);
                       }}
                       className="size-5 text-gray-500 cursor-pointer"
-                    />
+                    /> */}
+                    <Button
+                      onClick={() => setEditTaskMode(false)}
+                      size="sm"
+                      color="destructive"
+                    >
+                      Cancel
+                    </Button>
                   </div>
                 ) : (
-                  <Icon
-                    icon="heroicons:pencil"
-                    onClick={() => setEditTaskMode(true)}
-                    className="size-5 text-gray-500 cursor-pointer"
-                  />
+                  // <Icon
+                  //   icon="heroicons:pencil"
+                  //   onClick={() => setEditTaskMode(true)}
+                  //   className="size-5 text-gray-500 cursor-pointer"
+                  // />
+                  <Button onClick={() => setEditTaskMode(true)} size="sm">
+                    Edit
+                  </Button>
                 )}
-                <div className="h-6 border-l border-gray-300"></div>
-                <Icon
-                  icon="heroicons:ellipsis-horizontal"
-                  className="size-5 text-gray-500 cursor-pointer"
-                  onClick={() =>
-                    toast.error("This functionality not ready yet")
-                  }
-                />
-                <Icon
-                  icon="heroicons:arrows-pointing-out"
-                  className="size-5 text-gray-500 cursor-pointer"
-                  onClick={toggleFullScreen}
-                />
               </div>
             </div>
           </div>
         </SheetHeader>
 
-        <ScrollArea
-          className="app-height-task p-2"
-          ref={scrollAreaRef}
-        >
+        <ScrollArea className="app-height-task p-2" ref={scrollAreaRef}>
           {/* Main content */}
-          <div className="flex flex-col md:flex-row flex-grow overflow-hidden ">
+          <div className="flex flex-col flex-grow overflow-hidden ">
             {/* Left content */}
-            <div className="flex-grow px-6 py-4 overflow-y-auto">
+            <div className="flex-grow px-6 py-2 overflow-y-auto">
               {editTaskMode ? (
                 <Input
                   value={editedTask?.name}
                   onChange={(e) =>
                     setEditedTask({ ...editedTask, name: e.target.value })
                   }
-                  className="mb-4 w-full/2"
+                  className="mb-4 w-[80%]"
                   placeholder="Task Name"
                 />
               ) : (
@@ -949,25 +832,11 @@ const TaskSheet = ({
                 <div className="flex items-center gap-3">
                   <Icon icon="heroicons:calendar" className="h-4 w-4 " />
                   <span className="w-28">Due Date</span>
-                  {editTaskMode ? (
-                    <Input
-                      type="datetime-local"
-                      value={task?.dueDate}
-                      onChange={(e) =>
-                        setEditedTask({
-                          ...editedTask,
-                          dueDate: e.target.value,
-                        })
-                      }
-                      className="w-full/2"
-                    />
-                  ) : (
-                    <span>
-                      {task?.dueDate
-                        ? dayjs(task?.dueDate).format("DD-MMM-YYYY HH:mm")
-                        : "-"}
-                    </span>
-                  )}
+                  <span>
+                    {task?.dueDate
+                      ? dayjs(task?.dueDate).format("DD-MMM-YYYY HH:mm")
+                      : "-"}
+                  </span>
                 </div>
                 <div className="flex items-center gap-3">
                   <Icon icon="heroicons:folder-open" className="h-4 w-4 " />
@@ -993,10 +862,6 @@ const TaskSheet = ({
                     Start Timer
                   </button>
                 </div>
-                {/* <div className="flex items-center gap-2 text-gray-600 cursor-pointer text-sm mt-4">
-                  <Icon icon="heroicons:plus" className="h-4 w-4 " />
-                  <span>Add subtask</span>
-                </div> */}
               </div>
               <div className="mt-6 text-xs text-gray-600 font-semibold mb-2">
                 Description
@@ -1015,7 +880,7 @@ const TaskSheet = ({
                 onChange={(e) =>
                   setEditedTask({ ...editedTask, description: e.target.value })
                 }
-                disabled={!editTaskMode}
+                readOnly={!editTaskMode}
               />
             </div>
           </div>
@@ -1081,6 +946,8 @@ const TaskSheet = ({
                                     ? "commented a text on"
                                     : activity?.action === "comment-audio"
                                     ? "commented audio on"
+                                    :activity?.action === "comment-image"
+                                    ? "commented image on"
                                     : activity?.action === "comment-edit"
                                     ? "edited comment on"
                                     : activity?.action === "comment-reply"
@@ -1102,6 +969,13 @@ const TaskSheet = ({
                                     controls
                                     src={activity?.content?.audio?.file}
                                     className="h-6 rounded-md w-full/2 mt-2"
+                                  />
+                                ) :activity?.action === "comment-image" ||
+                                activity?.action === "delete-comment-image" ? (
+                                  <img
+                                    src={activity?.content?.image?.file}
+                                    alt={activity?.content?.image?.file}
+                                    className="w-28 h-28 object-cover rounded-lg border"
                                   />
                                 ) : activity?.action === "comment-text" ||
                                   activity?.action === "delete-comment-text" ? (
@@ -1172,6 +1046,26 @@ const TaskSheet = ({
                                 src={comment?.content?.audio?.file}
                                 className="h-6 rounded-md w-full/2 mt-2"
                               />
+                            ) : comment?.type === "comment-image" ? (
+                              <div className="flex items-center">
+                                <div className="flex-shrink-0 mt-1">
+                                  {comment?.content?.image?.file && (
+                                    <img
+                                      src={comment?.content?.image?.file}
+                                      alt={comment?.content?.image?.file}
+                                      className="w-28 h-28 object-cover rounded-lg border"
+                                    />
+                                  )}
+                                </div>
+                                <Eye
+                                  className="size-5 text-yellow-500 hover:text-yellow-600 cursor-pointer ml-2"
+                                  onClick={() =>
+                                    handlePreviewFile(
+                                      comment?.content?.image?.file
+                                    )
+                                  }
+                                />
+                              </div>
                             ) : (
                               <div>
                                 {editMode && editingComment === comment.id ? (
@@ -1351,6 +1245,13 @@ const TaskSheet = ({
               <div className="flex space-x-4">
                 <Icon icon="heroicons:plus" className="h-4 w-4" />
                 <CaseSensitiveIcon className="h-4 w-4" />
+                <Attachments
+                  task={task}
+                  session={session}
+                  refetchSprint={refetchSprint}
+                  setComments={setComments}
+                  comments={comments}
+                />
                 <Link2 className="h-4 w-4" />
 
                 {isRecording ? (

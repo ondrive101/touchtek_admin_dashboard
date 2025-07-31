@@ -123,7 +123,7 @@ if (activeSubTab !== "all") {
 
 console.log("filteredMessages", filteredMessages);
   return (
-    <div className="flex-1 flex flex-col border-r border-gray-200 px-6 py-4 space-y-1 text-sm text-[#334155]">
+    <div className="flex-1 flex flex-col border-r border-gray-200 px-6 py-4 space-y-1 text-sm text-[#334155] h-full md:h-auto">
       {/* Top Tabs */}
       <nav className="flex space-x-6 border-b border-gray-300 pb-3 text-sm font-semibold text-[#1e293b]">
         <button
@@ -201,25 +201,11 @@ console.log("filteredMessages", filteredMessages);
           @Mentioned
         </button>
         <div className="flex-grow"></div>
-        <button className="flex items-center space-x-1 text-gray-600 hover:underline text-xs hover:bg-gray-100 px-2 py-1 rounded transition-colors duration-200">
-          <svg
-            aria-hidden="true"
-            className="w-3 h-3"
-            fill="none"
-            stroke="currentColor"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            strokeWidth="2"
-            viewBox="0 0 24 24"
-          >
-            <polyline points="6 9 12 15 18 9"></polyline>
-          </svg>
-          {/* <span>Unarchive all</span> */}
-        </button>
+        
       </div>
 
       {/* Notification Card */}
-      <ScrollArea className="h-[90%] p-2">
+      <ScrollArea className="p-2 h-[60vh] md:h-[calc(100vh-150px)]">
         {filteredMessages?.sort((a, b) => {
   return dayjs(b.latestCommentActivity?.time).diff(dayjs(a.latestCommentActivity?.time));
 }).map((message, index) => (
