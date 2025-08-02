@@ -228,7 +228,7 @@ const TaskTable = ({
                     className="flex items-center gap-2"
                     onClick={() => handleTaskClick(task)}
                   >
-                    <Checkbox className="h-5 w-5 hover:bg-primary" defaultChecked color={task?.data?.activity.length > 1 ? "success" : "destructive"}/>
+                    <Checkbox  defaultChecked color={task?.data?.activity.length > 1 ? "success" : "destructive"} radius="xl" disabled/>
                     <div
                       className="flex items-center gap-2 sticky left-0 z-10 bg-white"
                       onClick={() => handleTaskClick(task)}

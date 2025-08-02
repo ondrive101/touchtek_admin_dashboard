@@ -2227,14 +2227,31 @@ export async function POST(request) {
               );
             }
 
-            // ------------------------if user a creator of task
-            if (
-              sessionValidation.user.employeeCode ===
-              task.createdByDepartment.employeeId
-            ) {
-            }
+            // // ------------------------if user a creator of task
+            // if (
+            //   sessionValidation.user.employeeCode ===
+            //   task.createdByDepartment.employeeId
+            // ) {
+            // }
 
             if (board.name === "Verified") {
+              // could not verify if completed At is null
+              if (userBoardMapEntry.completedAt === null) {
+                return NextResponse.json(
+                  {
+                    status: "fail",
+                    message: "Task can't be verified if completedAt is null! kindly complete the task first",
+                  },
+                  { status: StatusCodes.BAD_REQUEST }
+                );
+              }
+
+
+
+
+
+
+
               if (task.files.length < 1 && projectGroup.title !== "Personal") {
                 return NextResponse.json(
                   {
@@ -2311,6 +2328,19 @@ export async function POST(request) {
             if (board.name === "Completed") {
               task.completedAt = dayjs().toISOString();
 
+                 //creator cannot complete task
+                 if( sessionValidation.user.employeeCode ===
+                  task.createdByDepartment.employeeId && projectGroup.title !== "Personal") {
+                    return NextResponse.json(
+                      {
+                        status: "fail",
+                        message:
+                          "Creator cannot complete task!only assignee can complete task",
+                      },
+                      { status: StatusCodes.UNAUTHORIZED }
+                    );
+                  }
+
               //check if task has any file
               if (task.files.length < 1 && projectGroup.title !== "Personal") {
                 return NextResponse.json(
@@ -2322,6 +2352,8 @@ export async function POST(request) {
                   { status: StatusCodes.UNAUTHORIZED }
                 );
               }
+
+           
 
               const forwardedUser = task.forwardTo.find(
                 (forwardTo) =>

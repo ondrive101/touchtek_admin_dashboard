@@ -49,6 +49,7 @@ const Notification = () => {
   const [taskCount, setTaskCount] = React.useState(0);
   const [loading, setLoading] = useState(false);
   const [messages, setMessages] = useState([]);
+  console.log('selectedTask', selectedTask)
   const channels = [
     { id: "tasks", name: "#Tasks", icon: "fas fa-hashtag" },
     { id: "birthdays", name: "#Birthdays", icon: "fas fa-hashtag" },

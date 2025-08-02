@@ -7,7 +7,7 @@ import { Label } from "@/components/ui/label";
 import { Check } from "lucide-react";
 
 const checkboxVariants = cva(
-  "peer group  shrink-0   ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 [&_svg]:stroke-primary-foreground ",
+  "peer group  shrink-0   ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled: [&_svg]:stroke-primary-foreground ",
   {
     variants: {
       color: {

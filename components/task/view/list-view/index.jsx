@@ -100,7 +100,7 @@ const TaskList = ({
   const [taskDetailOpen, setTaskDetailOpen] = React.useState(false);
   const [selectedTask, setSelectedTask] = React.useState(null);
 
-  console.log('project',project)
+  console.log('projectinlistview',project)
 
   React.useEffect(() => {
     const userId = session?.user?.id;
@@ -119,7 +119,7 @@ const TaskList = ({
 
     setGroupBy(userGroupByEntry?.groupBy || "dueDate");
     setIsHideCompleted(userHiddenTasksEntry?.hiddenTasks);
-    console.log("userHiddenTasksEntry", userHiddenTasksEntry);
+    // console.log("userHiddenTasksEntry", userHiddenTasksEntry);
 
     const visible = userColumnsEntry?.visibleColumns || [];
 

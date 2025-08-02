@@ -187,7 +187,7 @@ export async function POST(request) {
       });
 
       // Only include projects where user is creator or member
-      let tasks = await Task.find({}).select(" name projectId createdByDepartment assignedTo tag forwardTo data perUserBoardMap createdAt dueDate priority").lean();
+      let tasks = await Task.find({}).select(" name boardId projectId createdByDepartment assignedTo tag forwardTo data perUserBoardMap createdAt dueDate priority").lean();
       const userId = sessionValidation.user.employeeCode;
 
       const filteredTasks = tasks.filter((task) => {

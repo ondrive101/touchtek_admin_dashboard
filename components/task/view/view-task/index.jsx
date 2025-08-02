@@ -261,9 +261,9 @@ const TaskSheet = ({
   refetchSprint,
   project,
 }) => {
-  const currentBoard = project?.boards?.find(
-    (board) => board?.boardId === task?.boardId
-  );
+  // const currentBoard = project?.boards?.find(
+  //   (board) => board?.boardId === task?.boardId
+  // );
 
   // console.log('open sheet view')
 
@@ -537,6 +537,7 @@ const TaskSheet = ({
         }
 
         if (newComment !== "") {
+          console.log('new commentagagagggggg',task.boardId)
           taskData = {
             type: "comment-text",
             task: {
@@ -604,6 +605,7 @@ const TaskSheet = ({
   };
 
   const handleUpdateComment = (type, data) => {
+    console.log('called from notifiction')
     startTransition(async () => {
       try {
         // Prepare the task data
@@ -703,32 +705,32 @@ const TaskSheet = ({
     setOpenBoard(false);
   };
 
-  const toggleFullScreen = () => {
-    const doc = window.document;
-    const docEl = doc.documentElement;
+  // const toggleFullScreen = () => {
+  //   const doc = window.document;
+  //   const docEl = doc.documentElement;
 
-    const requestFullScreen =
-      docEl.requestFullscreen ||
-      docEl.mozRequestFullScreen ||
-      docEl.webkitRequestFullScreen ||
-      docEl.msRequestFullscreen;
-    const cancelFullScreen =
-      doc.exitFullscreen ||
-      doc.mozCancelFullScreen ||
-      doc.webkitExitFullscreen ||
-      doc.msExitFullscreen;
+  //   const requestFullScreen =
+  //     docEl.requestFullscreen ||
+  //     docEl.mozRequestFullScreen ||
+  //     docEl.webkitRequestFullScreen ||
+  //     docEl.msRequestFullscreen;
+  //   const cancelFullScreen =
+  //     doc.exitFullscreen ||
+  //     doc.mozCancelFullScreen ||
+  //     doc.webkitExitFullscreen ||
+  //     doc.msExitFullscreen;
 
-    if (
-      !doc.fullscreenElement &&
-      !doc.mozFullScreenElement &&
-      !doc.webkitFullscreenElement &&
-      !doc.msFullscreenElement
-    ) {
-      requestFullScreen.call(docEl);
-    } else {
-      cancelFullScreen.call(doc);
-    }
-  };
+  //   if (
+  //     !doc.fullscreenElement &&
+  //     !doc.mozFullScreenElement &&
+  //     !doc.webkitFullscreenElement &&
+  //     !doc.msFullscreenElement
+  //   ) {
+  //     requestFullScreen.call(docEl);
+  //   } else {
+  //     cancelFullScreen.call(doc);
+  //   }
+  // };
 
   return (
     <Sheet open={open}>
