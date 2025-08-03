@@ -2192,6 +2192,20 @@ export async function POST(request) {
           task.description = data.data.description;
         }
         if (data.data.priority !== undefined) {
+
+
+          if (
+            sessionValidation.user.employeeCode !==
+            task.createdByDepartment.employeeId
+          ) {
+            return NextResponse.json(
+              {
+                status: "fail",
+                message: "Only Creator can change priority",
+              },
+              { status: StatusCodes.UNAUTHORIZED }
+            );
+          }
           activityEntry.subType = 'priority';
         
           // Save old value before update
@@ -2227,13 +2241,6 @@ export async function POST(request) {
               );
             }
 
-            // // ------------------------if user a creator of task
-            // if (
-            //   sessionValidation.user.employeeCode ===
-            //   task.createdByDepartment.employeeId
-            // ) {
-            // }
-
             if (board.name === "Verified") {
               // could not verify if completed At is null
               if (userBoardMapEntry.completedAt === null) {
@@ -2241,6 +2248,16 @@ export async function POST(request) {
                   {
                     status: "fail",
                     message: "Task can't be verified if completedAt is null! kindly complete the task first",
+                  },
+                  { status: StatusCodes.BAD_REQUEST }
+                );
+              }
+
+              if (userBoardMapEntry.verifiedAt !== null) {
+                return NextResponse.json(
+                  {
+                    status: "fail",
+                    message: "Task already verified",
                   },
                   { status: StatusCodes.BAD_REQUEST }
                 );
@@ -2443,6 +2460,19 @@ export async function POST(request) {
             const latestHistory = history[history.length - 1];
             console.log("calling task projects", taskType, latestHistory);
             const now = dayjs();
+
+            if (
+              sessionValidation.user.employeeCode ===
+              task.createdByDepartment.employeeId
+            ) {
+              return NextResponse.json(
+                {
+                  status: "fail",
+                  message: "creator cannot perform this action for recurring tasks",
+                },
+                { status: StatusCodes.UNAUTHORIZED }
+              );
+            }
 
 
             if (!latestHistory) {
@@ -2717,8 +2747,7 @@ export async function POST(request) {
           }
           task.markModified("perUserBoardMap");
         }
-
-        if (data.data.assignedTo !== undefined) {
+         if (data.data.assignedTo !== undefined) {
           const isCreator =
             sessionValidation.user.employeeCode ===
             task.createdByDepartment.employeeId;
@@ -2781,7 +2810,20 @@ export async function POST(request) {
           task.markModified("perUserBoardMap");
         }
         if (data.data.frequency !== undefined) {
+          if (
+            sessionValidation.user.employeeCode !==
+            task.createdByDepartment.employeeId
+          ) {
+            return NextResponse.json(
+              {
+                status: "fail",
+                message: "Only Creator can change frequency",
+              },
+              { status: StatusCodes.UNAUTHORIZED }
+            );
+          }
           if (data.data.frequency !== "one-time") {
+            
             task.frequency = data.data.frequency;
             task.dueDate = null;
             task.completedAt = null;
@@ -2874,7 +2916,6 @@ export async function POST(request) {
       task.markModified("perUserBoardMap");
        
         }
-
         if (data.data.tag !== undefined) {
        
           // step1: check if task is recurring then do not allow to add follower
