@@ -12,8 +12,8 @@ export const connectSocket = (session) => {
   if (session === null || session === undefined) return;
 
   if (!socket) {
-    console.log('creating connection', process.env.CHAT_SERVER_URL)
-    socket = io("https://chat.touchtek.net", {
+    console.log('creating connection', process.env.NEXT_PUBLIC_CHAT_SERVER_URL)
+    socket = io(process.env.NEXT_PUBLIC_CHAT_SERVER_URL, {
       auth: { sessionUser: sessionNew },
       withCredentials: true,
       transports: ["websocket"], // optional, force websocket only
