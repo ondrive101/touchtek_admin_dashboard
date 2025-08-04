@@ -67,6 +67,28 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { cn } from "@/lib/utils";
 
 import { useSession } from "next-auth/react";
+// Function to get top 5 users by task count
+const getTop5UsersByTaskCount = (tasks) => {
+  const userTaskMap = {};
+
+  // Count tasks per user and keep employeeCode
+  tasks.forEach(task => {
+    task.assignedToFull?.forEach(assignee => {
+      const { name, employeeCode } = assignee;
+      if (!userTaskMap[name]) {
+        userTaskMap[name] = { name, employeeCode, count: 0 };
+      }
+      userTaskMap[name].count += 1;
+    });
+  });
+
+  // Convert to array and sort by task count (descending)
+  const sortedUsers = Object.values(userTaskMap)
+    .sort((a, b) => b.count - a.count)
+    .slice(0, 5); // Get top 5
+
+  return sortedUsers;
+};
 
 const schema = z.object({
   name: z.string().min(2, { message: "Task name is required." }),
@@ -88,6 +110,21 @@ const AddTask = ({ project, refetchSprint }) => {
   const [employeePopoverOpen, setEmployeePopoverOpen] = useState(false);
   const session = useSession();
   console.log("project", project);
+  const currentUserTasks = project?.tasks?.filter(
+    (task) => task.createdByDepartment.employeeId === session?.data?.user?.id
+  ).map((task) => {
+    return {
+      taskId: task.taskId,
+      assignedToFull: task.assignedToFull,
+    }
+  });
+
+
+  console.log('currentusertasks',currentUserTasks)
+
+  const top5assignee = getTop5UsersByTaskCount(currentUserTasks);
+
+  console.log('top5assignee',top5assignee)
 
   const {
     data: employeeAndProjectsData,
@@ -112,7 +149,7 @@ const AddTask = ({ project, refetchSprint }) => {
   const memberCodes = project?.members?.map((m) => m.employeeCode);
 
   const employeeList = employeeAndProjectsData?.data?.employees?.filter(
-    (employee) => memberCodes?.includes(employee.employeeCode)
+    (employee) => memberCodes?.includes(employee.employeeCode) && employee.employeeCode !== session?.data?.user?.id
   );
 
   const {
@@ -292,21 +329,6 @@ const AddTask = ({ project, refetchSprint }) => {
                   )}
                 </div>
 
-                {/* Task Description */}
-                {/* <div>
-                  <Label
-                    htmlFor="description"
-                    className="text-default-600 mb-1.5 font-medium"
-                  >
-                    Description
-                  </Label>
-                  <Textarea
-                    {...register("description")}
-                    id="description"
-                    placeholder="Enter task description"
-                    className="min-h-[100px] rounded-md border-input/50 focus:border-primary"
-                  />
-                </div> */}
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                   <div>
                     <Label className="text-default-600 mb-1.5 font-medium">
@@ -429,12 +451,35 @@ const AddTask = ({ project, refetchSprint }) => {
                   {/* Employee Assignment */}
 
                   {project?.group?.title !== "Personal" && (
-                    <div>
-                      <Label className="text-default-600 mb-1.5 font-medium">
+                    <div >
+                      <div className="flex items-center justify-between mb-1.5 sm:flex-row flex-col">
+                      <Label className="text-default-600 font-medium">
                         {multipleAssignees
                           ? "Assign Employees"
                           : "Assign Employee"}
                       </Label>
+
+                      {/* //top 5 user button */}
+                      <div className="flex gap-1 flex-wrap overflow-x-auto">
+                  
+                          
+                        {top5assignee?.map((user) => (
+                          <Button
+                            key={user.name}
+                            type='button'
+                            variant="soft"
+                            size='xss'
+                            onClick={() =>
+                              handleEmployeeSelect(
+                                user?.employeeCode
+                              )
+                            }
+                          >
+                            {user.name}
+                          </Button>
+                        ))}
+                      </div>
+                      </div>
                       <Popover
                       open={employeePopoverOpen}
                       onOpenChange={setEmployeePopoverOpen}
@@ -464,7 +509,7 @@ const AddTask = ({ project, refetchSprint }) => {
                         <PopoverContent className="w-full p-0 z-[1000]">
                           <div className="flex justify-between items-center bg-default-50  border-b border-default-300 px-3 py-2">
                             <div className=" text-sm font-medium text-default-900 ">
-                              Forward To
+                              Assign To
                             </div>
                             <PopoverClose>
                               <Button

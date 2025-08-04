@@ -23,7 +23,7 @@ const ContactList = ({ contact, openChat, selectedChatId }) => {
       <div className="flex-1 flex  gap-3 ">
         <div className="relative inline-block ">
           <Avatar>
-            <AvatarImage src={avatar?.image.src} alt="" />
+            <AvatarImage src={otherUser?.image} alt="" />
             <AvatarFallback className="uppercase">
               {otherUsername.slice(0, 2)}
             </AvatarFallback>

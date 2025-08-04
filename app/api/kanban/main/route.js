@@ -1900,7 +1900,15 @@ export async function POST(request) {
         };
 
         task.data.activity.push(activityEntry);
+
+        //update unarchive that task when new or any user comment in that 
+        for (const key in task.perUserBoardMap) {
+          console.log('updating archive',key)
+          task.perUserBoardMap[key].archive = false;
+      }
+      task.markModified("perUserBoardMap");
         task.markModified("data");
+
         await task.save();
       }
       if (data.type === "comment-edit") {
@@ -1964,6 +1972,13 @@ export async function POST(request) {
 
         task.data.activity.push(activityEntry);
 
+        //update unarchive that task when new or any user comment in that 
+        for (const key in task.perUserBoardMap) {
+          console.log('updating archive',key)
+          task.perUserBoardMap[key].archive = false;
+      }
+      task.markModified("perUserBoardMap");
+
         task.markModified("data");
         await task.save();
       }
@@ -2019,6 +2034,13 @@ export async function POST(request) {
 
         task.data.activity.push(activityEntry);
 
+        //update unarchive that task when new or any user comment in that 
+        for (const key in task.perUserBoardMap) {
+          console.log('updating archive',key)
+          task.perUserBoardMap[key].archive = false;
+      }
+      task.markModified("perUserBoardMap");
+
         task.markModified("data");
         await task.save();
       }
@@ -2071,6 +2093,12 @@ export async function POST(request) {
         };
 
         task.data.activity.push(activityEntry);
+        //update unarchive that task when new or any user comment in that 
+        for (const key in task.perUserBoardMap) {
+          console.log('updating archive',key)
+          task.perUserBoardMap[key].archive = false;
+      }
+      task.markModified("perUserBoardMap");
         task.markModified("data");
         await task.save();
       }
@@ -2124,6 +2152,12 @@ export async function POST(request) {
         task.data.comments = task.data.comments.filter(
           (comment) => comment.id !== commentId
         );
+        //update unarchive that task when new or any user comment in that 
+        for (const key in task.perUserBoardMap) {
+          console.log('updating archive',key)
+          task.perUserBoardMap[key].archive = false;
+      }
+      task.markModified("perUserBoardMap");
 
         task.markModified("data");
         await task.save();

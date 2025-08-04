@@ -145,11 +145,14 @@ export const NotificationTaskMessage = ({
     >
       <div className="flex justify-between items-start">
         <div className="flex items-center space-x-2 text-gray-500 text-xs">
+          {message?.group?.title !== 'Daily Task' && (
+
           <Badge className="bg-teal-500">
             <span className="capitalize cursor-pointer">
               {message?.group?.title}
             </span>
           </Badge>
+          )}
 
           <Badge>
             <span className="capitalize cursor-pointer">
@@ -179,7 +182,7 @@ export const NotificationTaskMessage = ({
           <div className="flex flex-wrap items-center gap-x-4 gap-y-3 sm:gap-x-6 sm:gap-y-2 ">
             <div className="flex items-center gap-2 text-sm min-w-0">
               <div className="w-2 h-2 bg-blue-500 rounded-full flex-shrink-0"></div>
-              <span className="text-gray-600">creator</span>
+              <span className="text-gray-600">Creator</span>
               <span className="font-semibold text-gray-900 truncate">
                 {message?.creatorName}
               </span>
@@ -187,7 +190,7 @@ export const NotificationTaskMessage = ({
 
             <div className="flex items-center gap-2 text-sm min-w-0">
               <div className="w-2 h-2 bg-green-500 rounded-full flex-shrink-0"></div>
-              <span className="text-gray-600">assignee</span>
+              <span className="text-gray-600">Assignee</span>
               <span className="font-semibold text-gray-900 truncate">
                 {message?.assignToFull?.name}
               </span>
@@ -195,7 +198,7 @@ export const NotificationTaskMessage = ({
 
             <div className="flex items-center gap-2 text-sm min-w-0">
               <div className="w-2 h-2 bg-orange-500 rounded-full flex-shrink-0"></div>
-              <span className="text-gray-600">due</span>
+              <span className="text-gray-600">Due</span>
               <span className="font-semibold text-gray-900">
                 {message?.dueDate ? (
                   dayjs(message.dueDate).format("MMM D, YYYY")
@@ -221,7 +224,7 @@ export const NotificationTaskMessage = ({
             </div>
             <div className="flex items-center gap-2 text-sm min-w-0">
               <div className="w-2 h-2 bg-green-500 rounded-full flex-shrink-0"></div>
-              <span className="text-gray-600">time</span>
+              <span className="text-gray-600">Time</span>
               <span className="font-semibold text-gray-900 truncate">
                 {" "}
                 {message?.createdAt
@@ -254,7 +257,7 @@ export const NotificationTaskMessage = ({
                   <strong class="text-[12px] text-[#1e293b]">
                     {item?.by?.name}
                   </strong>
-                  <span class="ml-2 text-[9px] text-[#94a3b8]">
+                  <span class="ml-2 text-[11px] text-[#94a3b8]">
                     {dayjs(item?.time).format("dddd, MMMM D, YYYY h:mm A")}
                   </span>
                 </p>

@@ -18,33 +18,56 @@ import TaskView from "../view-task";
 import { updateSprint } from "@/action/task/controller";
 // Updated Wrapper with better scrollbar styling
 const Wrapper = styled.div`
-  .custom-scrollbar {
-    overflow-x: auto;
+  // .custom-scrollbar {
+  //   overflow-x: auto;
 
-    &::-webkit-scrollbar {
-      height: 8px;
-    }
+  //   &::-webkit-scrollbar {
+  //     height: 8px;
+  //   }
 
-    &::-webkit-scrollbar-track {
-      background: #f3f4f6;
-      border-radius: 4px;
-    }
+  //   &::-webkit-scrollbar-track {
+  //     background: #f3f4f6;
+  //     border-radius: 4px;
+  //   }
 
-    &::-webkit-scrollbar-thumb {
-      background-color: #3b82f6; /* default blue */
-      border-radius: 4px;
-      border: 1px solid #e5e7eb;
-    }
+  //   &::-webkit-scrollbar-thumb {
+  //     background-color: #3b82f6; /* default blue */
+  //     border-radius: 4px;
+  //     border: 1px solid #e5e7eb;
+  //   }
 
-    /* Fix: Use hover on container to affect thumb */
-    .custom-scrollbar:hover::-webkit-scrollbar-thumb {
-      background-color: #2563eb; /* darker blue on hover */
-    }
+  //   /* Fix: Use hover on container to affect thumb */
+  //   .custom-scrollbar:hover::-webkit-scrollbar-thumb {
+  //     background-color: #2563eb; /* darker blue on hover */
+  //   }
 
-    &::-webkit-scrollbar-corner {
-      background: #f3f4f6;
-    }
-  }
+  //   &::-webkit-scrollbar-corner {
+  //     background: #f3f4f6;
+  //   }
+      
+  // }
+     /* Add these styles for sticky headers */
+  // .table-container {
+  //   max-height: 70vh; /* Adjust this value as needed */
+  //   overflow-y: auto;
+  //   overflow-x: auto;
+  // }
+
+  // .sticky-header {
+  //   position: sticky;
+  //   top: 0;
+  //   background: white;
+  //   z-index: 30;
+  //   box-shadow: 0 2px 2px -1px rgba(0, 0, 0, 0.1);
+  // }
+
+  // .group-header-row {
+  //   position: sticky;
+  //   top: 40px; /* Adjust based on your header height */
+  //   background: white;
+  //   z-index: 25;
+  //   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.1);
+  // }
 `;
 
 
@@ -573,7 +596,7 @@ const TaskList = ({
             icon="heroicons:calendar"
             className="w-3 h-3 text-muted-foreground"
           />
-          Completed At
+          Completed
         </div>
       ),
       cell: (info) => info.getValue(),
@@ -587,7 +610,7 @@ const TaskList = ({
             icon="heroicons:calendar"
             className="w-3 h-3 text-muted-foreground"
           />
-          Verified At
+          Verified
         </div>
       ),
       cell: (info) => info.getValue(),
@@ -876,10 +899,10 @@ const TaskList = ({
       </div>
 
       {/* Main Table with Header */}
-      <Card className=" custom-scrollbar  ">
+      <Card className="custom-scrollbar">
         <CardContent className="p-0">
           <div className="table-container">
-            <Table className="mb-4">
+            <Table wrapperClass="h-[70vh] overflow-auto custom-scrollbar">
               <TableHeader>
                 {table.getHeaderGroups().map((headerGroup, index) => (
                   <TableRow key={index}>
@@ -887,9 +910,9 @@ const TaskList = ({
                       <TableHead
                         key={index}
                         className={cn(
-                          "text-xs border-r border-border/50",
+                          "text-xs border-r border-border/50 bg-white sticky top-0 z-20 drop-shadow-md",
                           header.column.id === "name" &&
-                            "sticky left-0 z-20 bg-white min-w-[200px] bg-background drop-shadow-md "
+                            "sticky left-0 z-20 bg-white min-w-[200px] bg-background drop-shadow-md sticky top-0 "
                         )}
                       >
                         {flexRender(
@@ -903,6 +926,10 @@ const TaskList = ({
               </TableHeader>
 
               {/* Task Groups */}
+
+
+
+              
 
               <TableBody>
                 {Object.entries(groupedTasks).map(([groupName, tasks]) => (

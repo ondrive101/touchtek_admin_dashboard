@@ -46,7 +46,7 @@ const MyProfileHeader = ({ contacts }) => {
       <div className="flex justify-between mb-4">
         <div className="flex gap-3">
           <Avatar className="h-10 w-10">
-            <AvatarImage src={profile?.image.src} alt="" />
+            <AvatarImage src={profile?.image} alt="" />
             <AvatarFallback>{profile?.name.slice(0, 2)}</AvatarFallback>
           </Avatar>
           <div className="block">
@@ -90,7 +90,7 @@ const MyProfileHeader = ({ contacts }) => {
                     onClick={() => setSelectedContact(contact)}
                   >
                     <Avatar className="h-10 w-10">
-                      <AvatarImage src={profile?.image.src} alt="" />
+                      <AvatarImage src={contact?.image} alt="" />
                       <AvatarFallback>
                         {contact.name.slice(0, 2)}
                       </AvatarFallback>

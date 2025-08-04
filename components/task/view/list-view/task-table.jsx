@@ -225,17 +225,18 @@ const TaskTable = ({
               case "name":
                 cellValue = (
                   <div
-                    className="flex items-center gap-2"
+                    className={cn(
+                  " flex items-center gap-2 cursor-pointer p-2",
+                  task?.data?.activity.length <= 1 ? "bg-red-200" : ""
+                )}
                     onClick={() => handleTaskClick(task)}
                   >
                     <Checkbox  defaultChecked color={task?.data?.activity.length > 1 ? "success" : "destructive"} radius="xl" disabled/>
                     <div
-                      className="flex items-center gap-2 sticky left-0 z-10 bg-white"
+                      className="flex items-center gap-2 sticky left-0 z-10 font-medium capitalize cursor-pointer"
                       onClick={() => handleTaskClick(task)}
                     >
-                      <span className="font-medium capitalize cursor-pointer">
-                        {task.name}
-                      </span>
+                      {task.name}
                     </div>
                   </div>
                 );
