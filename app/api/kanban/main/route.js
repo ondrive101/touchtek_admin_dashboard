@@ -1596,7 +1596,7 @@ export async function POST(request) {
           { status: StatusCodes.BAD_REQUEST }
         );
       }
-      console.log(group);
+      // console.log(group);
 
       //find board inside project
       const board = project.boards.find(
@@ -1824,7 +1824,7 @@ export async function POST(request) {
           .filter(([user, data]) => data.boardName !== "To-do")
           .map(([user]) => user);
 
-        console.log("userNotinTodo", usersNotInTodo);
+        // console.log("userNotinTodo", usersNotInTodo);
 
         if (usersNotInTodo.length > 0) {
           return NextResponse.json(
@@ -1901,7 +1901,7 @@ export async function POST(request) {
 
         //update unarchive that task when new or any user comment in that 
         for (const key in task.perUserBoardMap) {
-          console.log('updating archive',key)
+          // console.log('updating archive',key)
           task.perUserBoardMap[key].archive = false;
       }
       task.markModified("perUserBoardMap");
@@ -1972,7 +1972,7 @@ export async function POST(request) {
 
         //update unarchive that task when new or any user comment in that 
         for (const key in task.perUserBoardMap) {
-          console.log('updating archive',key)
+          // console.log('updating archive',key)
           task.perUserBoardMap[key].archive = false;
       }
       task.markModified("perUserBoardMap");
@@ -2034,7 +2034,7 @@ export async function POST(request) {
 
         //update unarchive that task when new or any user comment in that 
         for (const key in task.perUserBoardMap) {
-          console.log('updating archive',key)
+          // console.log('updating archive',key)
           task.perUserBoardMap[key].archive = false;
       }
       task.markModified("perUserBoardMap");
@@ -2093,7 +2093,7 @@ export async function POST(request) {
         task.data.activity.push(activityEntry);
         //update unarchive that task when new or any user comment in that 
         for (const key in task.perUserBoardMap) {
-          console.log('updating archive',key)
+          // console.log('updating archive',key)
           task.perUserBoardMap[key].archive = false;
       }
       task.markModified("perUserBoardMap");
@@ -2152,7 +2152,7 @@ export async function POST(request) {
         );
         //update unarchive that task when new or any user comment in that 
         for (const key in task.perUserBoardMap) {
-          console.log('updating archive',key)
+          // console.log('updating archive',key)
           task.perUserBoardMap[key].archive = false;
       }
       task.markModified("perUserBoardMap");
@@ -2490,7 +2490,7 @@ export async function POST(request) {
             const taskType = task.frequency;
             const history = task.frequencyHistory[taskType]?.history || [];
             const latestHistory = history[history.length - 1];
-            console.log("calling task projects", taskType, latestHistory);
+            // console.log("calling task projects", taskType, latestHistory);
             const now = dayjs();
 
             if (

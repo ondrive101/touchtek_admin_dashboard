@@ -6,7 +6,30 @@ import {
   AvatarImage,
 } from "@/components/ui/avatar";
 import { Eye } from "lucide-react";
+import {
+  Tooltip,
+  TooltipArrow,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
 import { Badge } from "@/components/ui/badge";
+
+import { Button } from "@/components/ui/button";
+import {
+  User,
+  Users,
+  Calendar,
+  Flag,
+  Clock,
+  ArrowBigDown,
+  Plus,
+  MoveDown,
+  MoveUp,
+  Forward,
+  Rss,
+  Timer
+} from "lucide-react";
 
 import dayjs from "dayjs";
 
@@ -102,12 +125,14 @@ export const NotificationBirthdayMessage = ({
 };
 
 export const NotificationTaskMessage = ({
+  id,
   message,
   handleTaskClick,
   session,
   handleArchiveClick,
 }) => {
   console.log("message", message);
+  // console.log("key", id);
   // console.log("messageData", message?.data?.activity);
   // Normalize and merge activity + comment
   const unifiedMessages = [
@@ -125,14 +150,22 @@ export const NotificationTaskMessage = ({
     // })),
   ];
 
-  console.log("unifiedMessages", unifiedMessages);
+  // console.log("unifiedMessages", unifiedMessages);
 
   // Sort and insert date dividers
   const timelineItems = insertDateDividers(unifiedMessages);
 
   const userBoardMap = message?.perUserBoardMap?.[session?.user?.id];
+  const todoBoard = message?.project?.boards?.find((b) => b.name === "To-do");
 
-  console.log("userBoardMap", userBoardMap);
+  const taskType = message?.frequency;
+  const history = message?.frequencyHistory?.[taskType]?.history;
+
+  const todayHistory = history?.find((h) =>
+    dayjs(h.date).isSame(dayjs(), "day")
+  );
+
+  // console.log("userBoardMap", userBoardMap);
   const handlePreviewFile = (fileUrl) => {
     // Open file in new tab for preview
     window.open(fileUrl, "_blank");
@@ -145,13 +178,12 @@ export const NotificationTaskMessage = ({
     >
       <div className="flex justify-between items-start">
         <div className="flex items-center space-x-2 text-gray-500 text-xs">
-          {message?.group?.title !== 'Daily Task' && (
-
-          <Badge className="bg-teal-500">
-            <span className="capitalize cursor-pointer">
-              {message?.group?.title}
-            </span>
-          </Badge>
+          {message?.group?.title !== "Daily Task" && (
+            <Badge className="bg-teal-500">
+              <span className="capitalize cursor-pointer">
+                {message?.group?.title}
+              </span>
+            </Badge>
           )}
 
           <Badge>
@@ -159,16 +191,28 @@ export const NotificationTaskMessage = ({
               {message?.project?.title}
             </span>
           </Badge>
+          {message?.type === "incoming" ? (
+            <MoveDown className="w-4 h-4 text-blue-500 flex-shrink-0" />
+          ) : (
+            <MoveUp className="w-4 h-4 text-blue-500 flex-shrink-0" />
+          )}
+          {/* <Plus className="w-5 h-5" /> */}
         </div>
-        <button
-          className="flex items-center space-x-1 border border-gray-300 rounded-md px-3 py-1 text-xs text-gray-700 hover:bg-gray-100 transition-colors duration-200"
-          type="button"
-        >
-          <i className="far fa-folder-open"></i>
-          <span onClick={() => handleArchiveClick(message)}>
-            {userBoardMap?.archive ? "Unarchive" : "Archive"}
-          </span>
-        </button>
+
+        <div className="flex justify-between items-center gap-2">
+        <Badge color="dark" variant="soft">Latest Update: {message?.latestCommentActivity?.action}: {message?.latestCommentActivity?.subType}</Badge>
+          {id <= 5 && <Badge className="bg-teal-500 text-white">New</Badge>}
+
+          <button
+            className="flex items-center space-x-1 border border-gray-300 rounded-md px-3 py-1 text-xs text-gray-700 hover:bg-gray-100 transition-colors duration-200"
+            type="button"
+          >
+            <i className="far fa-folder-open"></i>
+            <span onClick={() => handleArchiveClick(message)}>
+              {userBoardMap?.archive ? "Unarchive" : "Archive"}
+            </span>
+          </button>
+        </div>
       </div>
       <h3
         className="mt-2 font-bold text-xs text-[#1e293b] leading-tight uppercase"
@@ -178,27 +222,24 @@ export const NotificationTaskMessage = ({
       </h3>
 
       <div className="mt-4 space-y-4" onClick={() => handleTaskClick(message)}>
-        <div className="bg-gradient-to-r from-slate-50 to-gray-50 rounded-lg p-2 border-l-4 border-blue-500  ">
+        <div>
           <div className="flex flex-wrap items-center gap-x-4 gap-y-3 sm:gap-x-6 sm:gap-y-2 ">
             <div className="flex items-center gap-2 text-sm min-w-0">
-              <div className="w-2 h-2 bg-blue-500 rounded-full flex-shrink-0"></div>
-              <span className="text-gray-600">Creator</span>
+              <User className="w-4 h-4 text-blue-500 flex-shrink-0" />
               <span className="font-semibold text-gray-900 truncate">
                 {message?.creatorName}
               </span>
             </div>
 
             <div className="flex items-center gap-2 text-sm min-w-0">
-              <div className="w-2 h-2 bg-green-500 rounded-full flex-shrink-0"></div>
-              <span className="text-gray-600">Assignee</span>
+              <Users className="w-4 h-4 text-green-500 flex-shrink-0" />
               <span className="font-semibold text-gray-900 truncate">
                 {message?.assignToFull?.name}
               </span>
             </div>
 
             <div className="flex items-center gap-2 text-sm min-w-0">
-              <div className="w-2 h-2 bg-orange-500 rounded-full flex-shrink-0"></div>
-              <span className="text-gray-600">Due</span>
+              <Calendar className="w-4 h-4 text-orange-500 flex-shrink-0" />
               <span className="font-semibold text-gray-900">
                 {message?.dueDate ? (
                   dayjs(message.dueDate).format("MMM D, YYYY")
@@ -209,24 +250,121 @@ export const NotificationTaskMessage = ({
             </div>
 
             <div className="flex items-center gap-2 text-sm">
-              <div
-                className={`w-2 h-2 rounded-full flex-shrink-0 ${
+              <Flag
+                className={`w-4 h-4 flex-shrink-0 ${
                   message?.priority === "high"
-                    ? "bg-red-500"
+                    ? "text-red-500"
                     : message?.priority === "medium"
-                    ? "bg-yellow-500"
-                    : "bg-gray-400"
+                    ? "text-yellow-500"
+                    : "text-gray-400"
                 }`}
-              ></div>
+              />
               <span className="font-medium capitalize">
                 {message?.priority || "normal"}
               </span>
             </div>
+            <div className="flex items-center gap-2 text-sm">
+              <Timer
+                className={`w-4 h-4 flex-shrink-0 ${
+                  message?.priority === "high"
+                    ? "text-red-500"
+                    : message?.priority === "medium"
+                    ? "text-yellow-500"
+                    : "text-gray-400"
+                }`}
+              />
+              <span className="font-medium capitalize">
+                {message?.frequency === "one-time"
+                  ? userBoardMap?.boardName
+                  : todayHistory?.boardName ?? todoBoard?.name}
+              </span>
+            </div>
+
+            {message?.forwardTo.length > 0 && (
+              <div className="flex items-center gap-2 text-sm">
+                <Forward
+                  className={`w-4 h-4 flex-shrink-0 ${
+                    message?.priority === "high"
+                      ? "text-red-500"
+                      : message?.priority === "medium"
+                      ? "text-yellow-500"
+                      : "text-gray-400"
+                  }`}
+                />
+                <AvatarGroup
+                  max={3}
+                  total={message?.forwardTo.length}
+                  countClass="w-8 h-8"
+                >
+                  {message?.forwardTo.map((user, index) => (
+                    <TooltipProvider key={index}>
+                      <Tooltip>
+                        <TooltipTrigger asChild>
+                          <Avatar className="h-8 w-8 ring-1 ring-background ring-offset-[2px]  ring-offset-background">
+                            <AvatarImage
+                              src={
+                                message?.employeeList?.find(
+                                  (emp) =>
+                                    emp.employeeCode === user.to?.employeeCode
+                                )?.image
+                              }
+                            />
+                            <AvatarFallback>AB</AvatarFallback>
+                          </Avatar>
+                        </TooltipTrigger>
+                        <TooltipContent color="primary">
+                          <p>{user?.to?.name}</p>
+                          <TooltipArrow className=" fill-primary" />
+                        </TooltipContent>
+                      </Tooltip>
+                    </TooltipProvider>
+                  ))}
+                </AvatarGroup>
+              </div>
+            )}
+            {message?.tag.length > 0 && (
+              <div className="flex items-center gap-2 text-sm">
+                <Rss className={`w-4 h-4 flex-shrink-0`} />
+                <AvatarGroup
+                  max={3}
+                  total={message?.tag.length}
+                  countClass="w-8 h-8"
+                >
+                  {message?.tag.map((empCode, index) => (
+                    <TooltipProvider key={index}>
+                      <Tooltip>
+                        <TooltipTrigger asChild>
+                          <Avatar className="h-8 w-8 ring-1 ring-background ring-offset-[2px]  ring-offset-background">
+                            <AvatarImage
+                              src={
+                                message?.employeeList?.find(
+                                  (emp) => emp.employeeCode === empCode
+                                )?.image
+                              }
+                            />
+                            <AvatarFallback>AB</AvatarFallback>
+                          </Avatar>
+                        </TooltipTrigger>
+                        <TooltipContent color="primary">
+                          <p>
+                            {
+                              message?.employeeList?.find(
+                                (emp) => emp.employeeCode === empCode
+                              )?.name
+                            }
+                          </p>
+                          <TooltipArrow className=" fill-primary" />
+                        </TooltipContent>
+                      </Tooltip>
+                    </TooltipProvider>
+                  ))}
+                </AvatarGroup>
+              </div>
+            )}
+
             <div className="flex items-center gap-2 text-sm min-w-0">
-              <div className="w-2 h-2 bg-green-500 rounded-full flex-shrink-0"></div>
-              <span className="text-gray-600">Time</span>
+              <Clock className="w-4 h-4 text-green-500 flex-shrink-0" />
               <span className="font-semibold text-gray-900 truncate">
-                {" "}
                 {message?.createdAt
                   ? dayjs(message.createdAt).fromNow()
                   : "Recently created"}
@@ -246,22 +384,22 @@ export const NotificationTaskMessage = ({
               <div className="flex-1 border-t border-gray-300"></div>
             </div>
           ) : item.type === "activity" ? (
-            <div class="flex items-start space-x-3">
+            <div className="flex items-start space-x-3">
               <Avatar className="h-[32px] w-[32px]">
                 <AvatarImage src={session?.user?.image} />
                 <AvatarFallback>{session?.user?.name || "User"}</AvatarFallback>
               </Avatar>
 
-              <div class="text-[10px] text-gray-600 flex-1">
+              <div className="text-[10px] text-gray-600 flex-1">
                 <p>
-                  <strong class="text-[12px] text-[#1e293b]">
+                  <strong className="text-[12px] text-[#1e293b]">
                     {item?.by?.name}
                   </strong>
-                  <span class="ml-2 text-[11px] text-[#94a3b8]">
+                  <span className="ml-2 text-[11px] text-[#94a3b8]">
                     {dayjs(item?.time).format("dddd, MMMM D, YYYY h:mm A")}
                   </span>
                 </p>
-                <p class="text-[12px] font-semibold text-[#1e293b] mt-1 leading-tight">
+                <p className="text-[12px] font-semibold text-[#1e293b] mt-1 leading-tight">
                   {item?.action === "comment-audio" ||
                   item?.action === "delete-comment-audio" ? (
                     <audio

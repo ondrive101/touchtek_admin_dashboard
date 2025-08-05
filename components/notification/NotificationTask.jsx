@@ -211,6 +211,7 @@ console.log("filteredMessages", filteredMessages);
 }).map((message, index) => (
           <NotificationTaskMessage
             key={index}
+            id={index+1}
             message={message}
             handleTaskClick={handleTaskClick}
             handleArchiveClick={handleArchiveClick}

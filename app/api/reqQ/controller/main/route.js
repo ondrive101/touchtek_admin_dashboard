@@ -133,7 +133,7 @@ export async function POST(request) {
 
   if (reqBody.route === "getNotificationMessages") {
     try {
-      const employeeList = await Employee.find({}).sort({});
+      const employeeList = await Employee.find({}).select("name employeeCode image")
       const projects = await TaskProject.find({}).sort({});
       const groups = await TaskGroup.find({}).sort({});
          
@@ -187,7 +187,7 @@ export async function POST(request) {
       });
 
       // Only include projects where user is creator or member
-      let tasks = await Task.find({}).select(" name boardId projectId createdByDepartment assignedTo tag forwardTo data perUserBoardMap createdAt dueDate priority").lean();
+      let tasks = await Task.find({}).select(" name boardId frequency projectId createdByDepartment assignedTo tag forwardTo data perUserBoardMap createdAt dueDate priority").lean();
       const userId = sessionValidation.user.employeeCode;
 
       const filteredTasks = tasks.filter((task) => {
@@ -209,13 +209,9 @@ export async function POST(request) {
         const project = projects.find(
           (p) => p._id.toString() === task.projectId
         );
-        const group = groups.find(
-          (p) => p._id.toString() === project.folderId
-        );
+        const group = groups.find((p) => p._id.toString() === project.folderId);
         // console.log('project', project)
-        console.log(
-          'processing', task?._id,
-        )
+        console.log("processing", task?._id);
 
         const isCreator = task.createdByDepartment?.employeeId === userId;
         const isAssignTo = task.assignedTo?.includes(userId);
@@ -230,6 +226,29 @@ export async function POST(request) {
           (emp) => emp.employeeCode === task.createdByDepartment?.employeeId
         );
 
+        //add incoming and outgoing title
+        if (
+          task.assignedTo.some((empCode) => {
+            return empCode === userId; //means does not created by user but he is an assigned to user
+          }) ||
+          task.forwardTo.some((emp) => {
+            return emp.to.employeeCode === userId; //means does not created by user but he is an assigned to user
+          })
+        ) {
+          // if current user forward task to other user then show outgoint for current user and incoming for that user
+          const isForward = task.forwardTo.find(
+            (forwardTo) => forwardTo.by.employeeCode === userId
+          );
+
+          if (isForward) {
+            task.type = "outgoing";
+          } else {
+            task.type = "incoming";
+          }
+        } else {
+          task.type = "outgoing";
+        }
+
         const p = task;
         p.project = project;
         p.assignToFull = {
@@ -237,11 +256,12 @@ export async function POST(request) {
           employeeCode: assignToFull?.employeeCode,
         };
         p.creatorName = creatorFull?.name;
+        p.employeeList = employeeList
         p.group = group;
-        p.latestCommentActivity = task.data?.activity
-        ?.filter(activity => activity?.source === 'comment')
-        ?.sort((a, b) => dayjs(b.time).diff(dayjs(a.time)))
-        ?.[0] || null;
+        p.latestCommentActivity =
+          task.data?.activity
+            // ?.filter(activity => activity?.source === 'comment')
+            ?.sort((a, b) => dayjs(b.time).diff(dayjs(a.time)))?.[0] || null;
         p.user = isCreator
           ? "creator"
           : isAssignTo

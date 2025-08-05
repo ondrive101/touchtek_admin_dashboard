@@ -909,17 +909,7 @@ const TaskTable = ({
                           "DD-MM-YYYY hh:mm A"
                         )
                       : ""}
-                    {/* <Icon
-                      icon="heroicons:check-circle"
-                      className="w-5 h-5 text-green-500"
-                      onClick={() =>
-                        handleSaveEditTask(task, {
-                          boardId: project?.boards?.find(
-                            (board) => board.name === "Completed"
-                          )?.boardId,
-                        })
-                      }
-                    /> */}
+                
                      <Switch
                               size="sm"
                               color="primary"
