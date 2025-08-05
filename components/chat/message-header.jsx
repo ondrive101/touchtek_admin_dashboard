@@ -60,7 +60,7 @@ const MessageHeader = ({
         )}
         <div className="relative inline-block">
           <Avatar>
-            <AvatarImage src={image.src} alt="" />
+            <AvatarImage src={profile?.user?.image} alt="" />
             <AvatarFallback>{profile?.user?.name?.slice(0, 2)}</AvatarFallback>
           </Avatar>
           <Badge

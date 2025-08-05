@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import { formatTime } from "@/lib/utils";
 import { Icon } from "@iconify/react";
 import image from "@/public/images/avatar/avatar-6.jpg";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -18,6 +19,7 @@ const Messages = ({
   message,
   // contact,
   // profile,
+  employeeList,
   onDelete,
   index,
   selectedChatId,
@@ -28,6 +30,8 @@ const Messages = ({
   pinnedMessages,
 }) => {
   const session = useSession();
+  console.log("employeeList", employeeList);
+  console.log("message", message);
   const {
     sender: senderId,
     message: chatMessage,
@@ -108,11 +112,19 @@ const Messages = ({
               </div>
               <div className="flex-none self-end -translate-y-5">
                 <div className="h-8 w-8 rounded-full ">
-                  <Image
-                    src={avatar}
-                    alt={avatar}
-                    className="block w-full h-full object-cover rounded-full"
-                  />
+                  <Avatar>
+                    <AvatarImage
+                      src={
+                        employeeList?.find(
+                          (item) => item?.employeeCode === message?.sender
+                        )?.image
+                      }
+                      alt=""
+                    />
+                    <AvatarFallback>
+                      {message?.sender?.slice(0, 2)}
+                    </AvatarFallback>
+                  </Avatar>
                 </div>
               </div>
             </div>
@@ -121,11 +133,20 @@ const Messages = ({
           <div className="flex space-x-2 items-start group rtl:space-x-reverse mb-4">
             <div className="flex-none self-end -translate-y-5">
               <div className="h-8 w-8 rounded-full">
-                <Image
-                  src={avatar}
-                  alt={avatar}
-                  className="block w-full h-full object-cover rounded-full"
-                />
+           
+                <Avatar>
+                  <AvatarImage
+                    src={
+                      employeeList?.find(
+                        (item) => item?.employeeCode === message?.sender
+                      )?.image
+                    }
+                    alt=""
+                  />
+                  <AvatarFallback>
+                    {message?.sender?.slice(0, 2)}
+                  </AvatarFallback>
+                </Avatar>
               </div>
             </div>
             <div className="flex-1 flex flex-col gap-2">
@@ -159,7 +180,7 @@ const Messages = ({
                         side="top"
                       >
                         <DropdownMenuItem
-                          // onClick={() => onDelete(selectedChatId, messageID)}
+                        // onClick={() => onDelete(selectedChatId, messageID)}
                         >
                           Remove
                         </DropdownMenuItem>

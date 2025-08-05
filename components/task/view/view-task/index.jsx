@@ -261,6 +261,8 @@ const TaskSheet = ({
   refetchSprint,
   project,
 }) => {
+
+  console.log('proslgllsg',project)
   // const currentBoard = project?.boards?.find(
   //   (board) => board?.boardId === task?.boardId
   // );
@@ -814,7 +816,7 @@ const TaskSheet = ({
                   <Icon icon="heroicons:user-group" className="h-4 w-4  " />
                   <span className="w-28">Created By</span>
                   <Avatar className="h-8 w-8">
-                    <AvatarImage src={avatar1?.src} />
+                    <AvatarImage src={project?.employees?.find((emp) => emp.employeeCode === task?.createdByDepartment?.employeeId)?.image} />
                     <AvatarFallback className="capitalize">
                       {task?.createdByDepartment?.employeeName?.charAt(0) ||
                         "U"}
@@ -930,7 +932,7 @@ const TaskSheet = ({
                         ) : (
                           <>
                             <Avatar className="h-6 w-6">
-                              <AvatarImage src={avatar1?.src} />
+                              <AvatarImage src={project?.employees?.find((emp) => emp.employeeCode === activity?.by?.employeeCode)?.image} />
                               <AvatarFallback className="capitalize">
                                 {activity?.by?.name?.charAt(0) || "U"}
                               </AvatarFallback>
@@ -1018,7 +1020,7 @@ const TaskSheet = ({
                     >
                       <div className="flex gap-3">
                         <Avatar className="h-6 w-6">
-                          <AvatarImage src={avatar1?.src} />
+                          <AvatarImage src={project?.employees?.find((emp) => emp.employeeCode === comment?.by?.employeeCode)?.image} />
                           <AvatarFallback className="capitalize">
                             {task?.createdByDepartment?.employeeName?.charAt(
                               0

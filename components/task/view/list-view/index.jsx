@@ -342,7 +342,7 @@ const TaskList = ({
             icon="heroicons:user"
             className="w-3 h-3 text-muted-foreground"
           />
-          Name
+          Task name
         </div>
       ),
       cell: (info) => info.getValue(),
@@ -518,7 +518,7 @@ const TaskList = ({
       enableHiding: true,
     },
     {
-      accessorKey: "files",
+      accessorKey: "prove",
       header: () => (
         <div className="flex items-center gap-2 min-w-[50px] justify-center">
           <Icon
@@ -910,7 +910,7 @@ const TaskList = ({
                       <TableHead
                         key={index}
                         className={cn(
-                          "text-xs border-r border-border/50 bg-white sticky top-0 z-20 drop-shadow-md",
+                          "text-xs border-r border-border/50 bg-white sticky top-0 z-15 drop-shadow-md",
                           header.column.id === "name" &&
                             "sticky left-0 z-20 bg-white min-w-[200px] bg-background drop-shadow-md sticky top-0 "
                         )}

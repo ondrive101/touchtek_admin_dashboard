@@ -203,6 +203,7 @@ export async function POST(request) {
           (comment.tag || []).some((member) => member?.employeeCode === userId)
         );
       });
+      // console.log('filteredTasks', filteredTasks)
 
       const taskList = filteredTasks.map((task) => {
         const project = projects.find(
@@ -212,6 +213,9 @@ export async function POST(request) {
           (p) => p._id.toString() === project.folderId
         );
         // console.log('project', project)
+        console.log(
+          'processing', task?._id,
+        )
 
         const isCreator = task.createdByDepartment?.employeeId === userId;
         const isAssignTo = task.assignedTo?.includes(userId);
@@ -250,6 +254,9 @@ export async function POST(request) {
 
         return p;
       });
+
+
+      console.log('taskList', taskList)
 
       // let allTimelineEvents = tasks.flatMap((task) =>
       //   (task.data?.timeline || []).map((event) => ({

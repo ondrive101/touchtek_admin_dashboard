@@ -824,7 +824,7 @@ const TaskTable = ({
                   </div>
                 );
                 break;
-              case "files":
+              case "prove":
                 cellValue = (
                   <div className="flex items-center gap-3 cursor-pointer justify-center">
                     <Attachments

@@ -1037,13 +1037,11 @@ export async function POST(request) {
           (emp) => emp === userId
         );
 
-      
-
         const forwardToUser = task.forwardTo.some(
           (emp) => emp.to.employeeCode === userId
         );
 
-        return (assignToUser || forwardToUser) && task.perUserBoardMap?.[userId].completedAt === null;
+        return (assignToUser || forwardToUser || task.assignedTo.length === 0) && task.perUserBoardMap?.[userId].completedAt === null;
       });
 
       const projects = await TaskProject.find()

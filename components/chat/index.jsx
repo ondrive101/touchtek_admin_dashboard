@@ -293,6 +293,7 @@ const ChatPage = ({ session }) => {
                               // contact={chats?.contact}
                               // profile={activeChat?.otherUserDetails}
                               onDelete={onDelete}
+                              employeeList={activeChat?.employeesList}
                               index={i}
                               selectedChatId={selectedChatId}
                               handleReply={handleReply}

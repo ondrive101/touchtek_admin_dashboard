@@ -16,13 +16,13 @@ export const connectSocket = (session) => {
     socket = io(process.env.NEXT_PUBLIC_CHAT_SERVER_URL, {
       auth: { sessionUser: sessionNew },
       withCredentials: true,
-      transports: ["websocket"], // optional, force websocket only
+      // transports: ["websocket"], // optional, force websocket only
     });
 
     socket.on("connect", () => {
+      console.log("✅ Socket connected successfully!");
       socket.emit("get-contacts");
     });
-
     socket.on("connect_error", (err) => {
       console.error("Socket connection error:", err);
     });
@@ -34,6 +34,10 @@ export const connectSocket = (session) => {
 //this will get both contact list and chat contacts
 export const subscribeToContactList = (callback) => {
   if (!socket) return;
+
+
+  console.log("✅ Subscribing to contact list!");
+
 
   socket.on("update-contacts", (data) => {
     callback(data);

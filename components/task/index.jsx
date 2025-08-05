@@ -74,6 +74,7 @@ const isStandardDesktop = useMediaQuery("(min-width: 1281px) and (max-width: 143
     enabled: !!selectedSprintID,
   });
 
+  console.log('grouplist',taskGroups)
   useEffect(() => {
     if (sprintData) {
       setSprint(sprintData);
