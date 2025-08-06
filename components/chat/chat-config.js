@@ -16,7 +16,7 @@ export const connectSocket = (session) => {
     socket = io(process.env.NEXT_PUBLIC_CHAT_SERVER_URL, {
       auth: { sessionUser: sessionNew },
       withCredentials: true,
-      // transports: ["websocket"], // optional, force websocket only
+      transports: ["websocket"], // optional, force websocket only
     });
 
     socket.on("connect", () => {
