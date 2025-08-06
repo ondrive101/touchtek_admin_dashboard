@@ -22,7 +22,9 @@ export async function POST(request, response) {
         { status: StatusCodes.BAD_REQUEST }
       );
     }
-
+console.log('email',email)
+const employeeList = await Employee.find({})
+console.log('employeeList',employeeList)
     const employeeData = await Employee.findOne({
       $or: [
         { officialEmail: email },
@@ -34,6 +36,9 @@ export async function POST(request, response) {
     const userData = await User.findOne({
       email: email,
     });
+
+    console.log('userData',userData)
+    console.log('employeeData',employeeData)
 
     if (!employeeData && !userData) {
       return NextResponse.json(

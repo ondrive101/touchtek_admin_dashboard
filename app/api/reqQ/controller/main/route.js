@@ -211,7 +211,7 @@ export async function POST(request) {
         );
         const group = groups.find((p) => p._id.toString() === project.folderId);
         // console.log('project', project)
-        console.log("processing", task?._id);
+        // console.log("processing", task?._id);
 
         const isCreator = task.createdByDepartment?.employeeId === userId;
         const isAssignTo = task.assignedTo?.includes(userId);
@@ -276,7 +276,7 @@ export async function POST(request) {
       });
 
 
-      console.log('taskList', taskList)
+      // console.log('taskList', taskList)
 
       // let allTimelineEvents = tasks.flatMap((task) =>
       //   (task.data?.timeline || []).map((event) => ({

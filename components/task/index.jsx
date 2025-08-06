@@ -74,7 +74,7 @@ const isStandardDesktop = useMediaQuery("(min-width: 1281px) and (max-width: 143
     enabled: !!selectedSprintID,
   });
 
-  console.log('grouplist',taskGroups)
+  // console.log('grouplist',taskGroups)
   useEffect(() => {
     if (sprintData) {
       setSprint(sprintData);
@@ -83,7 +83,7 @@ const isStandardDesktop = useMediaQuery("(min-width: 1281px) and (max-width: 143
 
   useEffect(() => {
     if (groupId) {
-      console.log("groupId", groupId);
+      // console.log("groupId", groupId);
     }
   }, [groupId, groupClicked]);
 
@@ -258,7 +258,7 @@ const panelConfig = getPanelConfig();
   };
 
   const handleGroupClick = async (node) => {
-    console.log(node);
+    // console.log(node);
   };
 
   return (

@@ -1033,6 +1033,7 @@ export async function POST(request) {
        
       let tasks = await Task.find({}).lean();
       tasks = tasks.filter((task) => {
+        // console.log('processing',task?._id, task?.name)
         const assignToUser = task.assignedTo.some(
           (emp) => emp === userId
         );
@@ -1041,7 +1042,7 @@ export async function POST(request) {
           (emp) => emp.to.employeeCode === userId
         );
 
-        return (assignToUser || forwardToUser || task.assignedTo.length === 0) && task.perUserBoardMap?.[userId].completedAt === null;
+        return (assignToUser || forwardToUser || task.assignedTo.length === 0);
       });
 
       const projects = await TaskProject.find()
