@@ -6,9 +6,10 @@ import { Icon } from "@iconify/react";
 import { useSession } from "next-auth/react";
 
 const ContactList = ({ contact, openChat, selectedChatId }) => {
+  console.log("contact", contact);
   const session = useSession();
   const avatar = session?.data?.user;
-  const { id, otherUser, status, unreadmessage, latestMessage } = contact;
+  const { id, otherUser, status, unreadmessage, latestMessage, unreadMessageCount } = contact;
   const otherUsername = otherUser?.name;
   return (
     <div
@@ -55,15 +56,15 @@ const ContactList = ({ contact, openChat, selectedChatId }) => {
           className={cn(
             "h-[14px] w-[14px] flex items-center justify-center bg-default-400 rounded-full text-primary-foreground text-[10px] font-medium",
             {
-              "bg-primary/70": unreadmessage > 0,
+              "bg-primary/70": unreadMessageCount > 0,
             }
           )}
         >
-          {/* {unreadmessage === 0 ? (
+          {unreadMessageCount === 0 ? (
             <Icon icon="uil:check" className="text-sm" />
           ) : (
-            unreadmessage
-          )} */}
+            unreadMessageCount
+          )}
         </span>
       </div>
     </div>

@@ -276,7 +276,7 @@ export async function POST(request) {
       });
 
 
-      console.log('taskList', taskList)
+      // console.log('taskList', taskList)
 
       // let allTimelineEvents = tasks.flatMap((task) =>
       //   (task.data?.timeline || []).map((event) => ({
@@ -403,6 +403,13 @@ export async function POST(request) {
           if (employee) {
             if (updatedFields.name) employee.name = updatedFields.name;
             if (updatedFields.currentPassword) {
+              console.log('department', department)
+              if(department?.name !== 'admin') {
+                return NextResponse.json(
+                  { status: "fail", message: "You are not authorized to change password!Contact admin" },
+                  { status: StatusCodes.UNAUTHORIZED }
+                );
+              }
               const isMatch = await comparePassword(
                 updatedFields.currentPassword,
                 employee.password
