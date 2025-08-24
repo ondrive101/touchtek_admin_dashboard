@@ -1752,7 +1752,7 @@ export async function POST(request) {
   if (reqBody.route === "updateTask") {
     try {
       const { data } = reqBody;
-
+   
       //find task by id
       const task = await Task.findById(data.task._id);
       if (!task) {
@@ -1790,6 +1790,31 @@ export async function POST(request) {
           { status: StatusCodes.BAD_REQUEST }
         );
       }
+
+         // this is new activity for other routes dont change it it is used for activity other than comment and edit-task route
+         const activityEntryNew = {
+          action: "edit-task",
+          id: Date.now(),
+          source:'task',
+          subType:'',
+          time: new Date().toISOString(),
+          readBy:[],
+          content: {
+            taskId: task.taskId,
+            oldText: {
+            },
+            newText: {
+            },
+          },
+          by: {
+            name: sessionValidation.user.name,
+            employeeCode: sessionValidation.user.employeeCode,
+            connectionID: sessionValidation.user.connectionID,
+            departmentId: sessionValidation.user.department.code,
+            departmentName: sessionValidation.user.department.name,
+          },
+        };
+  
 
       if (data.type === "delete") {
         const isForward = task.forwardTo.find(
@@ -1879,26 +1904,41 @@ export async function POST(request) {
             task.tag.push(member.employeeCode);
           }
         }
-
-        //add activity
-        const activityEntry = {
-          action: data.type,
-          id: Date.now(),
-          source: "comment",
-          time: new Date().toISOString(),
-          content: {
-            text: data.comment.text,
-          },
-          by: {
-            name: sessionValidation.user.name,
-            employeeCode: sessionValidation.user.employeeCode,
-            connectionID: sessionValidation.user.connectionID,
-            departmentId: sessionValidation.user.department.code,
-            departmentName: sessionValidation.user.department.name,
-          },
+        activityEntryNew.action = 'new comment';
+        activityEntryNew.source = 'comment';
+        activityEntryNew.id = Date.now();
+        activityEntryNew.subType = 'comment-text';
+        activityEntryNew.content.newText = {
+         text: data.comment.text,
         };
 
-        task.data.activity.push(activityEntry);
+        //add activity
+        // const activityEntry = {
+        //   action: data.type,
+        //   id: Date.now(),
+        //   source: "comment",
+        //   subType:'comment-text',
+        //   time: new Date().toISOString(),
+        //   readBy:[],
+        //   content: {
+        //     taskId: task.taskId,
+        //     oldText: {
+        //     },
+        //     newText: {
+        //       text: data.comment.text
+        //     },
+        //     text: data.comment.text,
+        //   },
+        //   by: {
+        //     name: sessionValidation.user.name,
+        //     employeeCode: sessionValidation.user.employeeCode,
+        //     connectionID: sessionValidation.user.connectionID,
+        //     departmentId: sessionValidation.user.department.code,
+        //     departmentName: sessionValidation.user.department.name,
+        //   },
+        // };
+
+        task.data.activity.push(activityEntryNew);
 
         //update unarchive that task when new or any user comment in that 
         for (const key in task.perUserBoardMap) {
@@ -1951,25 +1991,37 @@ export async function POST(request) {
         commentToEdit.text = data.content.newText;
 
         //add activity
-        const activityEntry = {
-          action: data.type,
-          id: Date.now(),
-          source: "comment",
-          time: new Date().toISOString(),
-          content: {
-            commentId,
-            editId: editData.editId,
-          },
-          by: {
-            name: sessionValidation.user.name,
-            employeeCode: sessionValidation.user.employeeCode,
-            connectionID: sessionValidation.user.connectionID,
-            departmentId: sessionValidation.user.department.code,
-            departmentName: sessionValidation.user.department.name,
-          },
-        };
 
-        task.data.activity.push(activityEntry);
+        activityEntryNew.action = 'edit comment';
+        activityEntryNew.source = 'comment';
+        activityEntryNew.id = Date.now();
+        activityEntryNew.subType = 'comment-text';
+        activityEntryNew.content.newText = {
+          editId: editData.editId,
+         text: data.content.newText,
+        };
+        activityEntryNew.content.oldText = {
+          text: commentToEdit.content.oldText,
+         };
+        // const activityEntry = {
+        //   action: data.type,
+        //   id: Date.now(),
+        //   source: "comment",
+        //   time: new Date().toISOString(),
+        //   content: {
+        //     commentId,
+        //     editId: editData.editId,
+        //   },
+        //   by: {
+        //     name: sessionValidation.user.name,
+        //     employeeCode: sessionValidation.user.employeeCode,
+        //     connectionID: sessionValidation.user.connectionID,
+        //     departmentId: sessionValidation.user.department.code,
+        //     departmentName: sessionValidation.user.department.name,
+        //   },
+        // };
+
+        task.data.activity.push(activityEntryNew);
 
         //update unarchive that task when new or any user comment in that 
         for (const key in task.perUserBoardMap) {
@@ -2014,24 +2066,19 @@ export async function POST(request) {
         }
 
         //add activity
-        const activityEntry = {
-          action: data.type,
-          id: Date.now(),
-          source: "comment",
-          time: new Date().toISOString(),
-          content: {
-            commentId,
-          },
-          by: {
-            name: sessionValidation.user.name,
-            employeeCode: sessionValidation.user.employeeCode,
-            connectionID: sessionValidation.user.connectionID,
-            departmentId: sessionValidation.user.department.code,
-            departmentName: sessionValidation.user.department.name,
-          },
+        activityEntryNew.action = 'reply comment';
+        activityEntryNew.source = 'comment';
+        activityEntryNew.id = Date.now();
+        activityEntryNew.subType = 'comment-text';
+        activityEntryNew.content.newText = {
+          commentId: commentId,
+         ...data.comment.content,
         };
+        activityEntryNew.content.oldText = {
+          text: commentToReply.text,
+         };
 
-        task.data.activity.push(activityEntry);
+        task.data.activity.push(activityEntryNew);
 
         //update unarchive that task when new or any user comment in that 
         for (const key in task.perUserBoardMap) {
@@ -2071,27 +2118,40 @@ export async function POST(request) {
             departmentId: sessionValidation.user.department.code,
             departmentName: sessionValidation.user.department.name,
           },
+          likes:[]
         };
+        commentToLike.content.likes.push({
+          name: sessionValidation.user.name,
+          employeeCode: sessionValidation.user.employeeCode,
+        });
+
 
         // //add activity
-        const activityEntry = {
-          action: data.type,
-          id: Date.now(),
-          source: "comment",
-          time: new Date().toISOString(),
-          content: {
-            commentId,
-          },
-          by: {
-            name: sessionValidation.user.name,
-            employeeCode: sessionValidation.user.employeeCode,
-            connectionID: sessionValidation.user.connectionID,
-            departmentId: sessionValidation.user.department.code,
-            departmentName: sessionValidation.user.department.name,
-          },
-        };
+        activityEntryNew.action = 'like comment';
+        activityEntryNew.source = 'comment';
+        activityEntryNew.id = Date.now();
+        activityEntryNew.subType = 'comment-like';
+        activityEntryNew.content.oldText = {
+          text: commentToLike.content.replyText || commentToLike.text,
+         };
+        // const activityEntry = {
+        //   action: data.type,
+        //   id: Date.now(),
+        //   source: "comment",
+        //   time: new Date().toISOString(),
+        //   content: {
+        //     commentId,
+        //   },
+        //   by: {
+        //     name: sessionValidation.user.name,
+        //     employeeCode: sessionValidation.user.employeeCode,
+        //     connectionID: sessionValidation.user.connectionID,
+        //     departmentId: sessionValidation.user.department.code,
+        //     departmentName: sessionValidation.user.department.name,
+        //   },
+        // };
 
-        task.data.activity.push(activityEntry);
+        task.data.activity.push(activityEntryNew);
         //update unarchive that task when new or any user comment in that 
         for (const key in task.perUserBoardMap) {
           // console.log('updating archive',key)
@@ -2184,6 +2244,7 @@ export async function POST(request) {
           source:'task',
           subType:'',
           time: new Date().toISOString(),
+          readBy:[],
           content: {
             taskId: task.taskId,
             oldText: {
@@ -2338,7 +2399,8 @@ export async function POST(request) {
               const verifiedBoard = project.boards.find(
                 (board) => board.name === "Verified"
               );
-
+   // Save old value before update
+   activityEntry.subType = 'status';
 
 
               if(projectGroup.title !== "Personal"){
@@ -2359,7 +2421,11 @@ export async function POST(request) {
                   updatedAt: dayjs().toISOString(),
                 };
               }
+              //save old value
+              activityEntry.content.oldText.status = task.perUserBoardMap[sessionValidation.user.employeeCode]?.boardName || "";
 
+
+              //update fields
               task.perUserBoardMap[sessionValidation.user.employeeCode] = {
                 ...task.perUserBoardMap[sessionValidation.user.employeeCode],
                 boardId: data.data.boardId,
@@ -2373,6 +2439,9 @@ export async function POST(request) {
                         .completedAt,
                 verifiedAt: dayjs().toISOString(),
               };
+
+               // Save new value
+               activityEntry.content.newText.status = task.perUserBoardMap[sessionValidation.user.employeeCode]?.boardName || "";
             }
 
             if (board.name === "Completed") {
@@ -2411,6 +2480,10 @@ export async function POST(request) {
                   sessionValidation.user.employeeCode
               );
 
+              // Save old value before update
+              activityEntry.subType = 'status';
+              
+
               // also update board map to verified for that user
               if (forwardedUser) {
                 //get verified board
@@ -2441,6 +2514,10 @@ export async function POST(request) {
                   completedAt: dayjs().toISOString(),
                 };
               } else {
+                //save old value
+                activityEntry.content.oldText.status = task.perUserBoardMap[sessionValidation.user.employeeCode]?.boardName || "";
+
+                //update field
                 task.perUserBoardMap[sessionValidation.user.employeeCode] = {
                   ...task.perUserBoardMap[sessionValidation.user.employeeCode],
                   boardId: data.data.boardId,
@@ -2448,11 +2525,21 @@ export async function POST(request) {
                   completedAt: dayjs().toISOString(),
                   updatedAt: dayjs().toISOString(),
                 };
+
+                // Save new value
+                activityEntry.content.newText.status = task.perUserBoardMap[sessionValidation.user.employeeCode]?.boardName || "";
               }
             }
 
             if (board.name !== "Completed" && board.name !== "Verified") {
+
               if (userBoardMapEntry && userBoardMapEntry.boardId) {
+
+                 // Save old value before update
+                 activityEntry.subType = 'status';
+                 activityEntry.content.oldText.status = userBoardMapEntry?.boardName || "";
+
+
                 // Set user-specific board view, not global
                 task.perUserBoardMap[sessionValidation.user.employeeCode] = {
                   ...userBoardMapEntry,
@@ -2461,6 +2548,10 @@ export async function POST(request) {
                   updatedAt: dayjs().toISOString(),
                 };
               }
+
+             
+              // Save new value
+              activityEntry.content.newText.status = task.perUserBoardMap[sessionValidation.user.employeeCode]?.boardName || "";
             }
 
             // also update board for creator because creator will not perform task he is a creator
@@ -2634,6 +2725,12 @@ export async function POST(request) {
               { status: StatusCodes.UNAUTHORIZED }
             );
           }
+          activityEntry.subType = "dueDate";
+          // Save old value before update
+          activityEntry.content.oldText.dueDate = task.dueDate || "";
+
+          // Save new value
+          activityEntry.content.newText.dueDate = data.data.dueDate;
           task.dueDate = data.data.dueDate;
         }
         if (data.data.forwardTo !== undefined) {
@@ -2742,6 +2839,9 @@ export async function POST(request) {
           }
 
           // console.log("forwardTo", data.data.forwardTo);
+          activityEntry.subType = "forwardTo";
+     
+ 
           const forwardData = {
             to: data.data.forwardTo,
             by: {
@@ -2755,6 +2855,9 @@ export async function POST(request) {
             completedAt: null,
             verifiedAt: null,
           };
+
+               // Save new value
+               activityEntry.content.newText.forward = forwardData;
 
           task.forwardTo.push(forwardData);
 
@@ -2985,6 +3088,7 @@ export async function POST(request) {
           );
 
           // step4: check if employee is creator or assignee then do not allow to add follower
+          console.log('tag', data.data)
           const isCreator = data.data.tag.employeeCode === task.createdByDepartment.employeeId;
           const isAssignee = task.assignedTo.some(
             (emp) => emp === data.data.tag.employeeCode
@@ -2996,6 +3100,17 @@ export async function POST(request) {
               { status: StatusCodes.BAD_REQUEST }
             );
           }
+
+
+          activityEntry.subType = "tag";
+     
+
+          // Save new value
+          activityEntry.content.newText.tag = data.data.tag;
+
+
+          task.data.activity.push(activityEntry);
+          task.markModified("data");
 
           task.tag.push(data.data.tag.employeeCode);
           task.markModified("tag");
@@ -3100,10 +3215,6 @@ export async function POST(request) {
 
           project.markModified("members");
         }
-
-        task.data.activity.push(activityEntry);
-        task.markModified("data");
-       
 
         await task.save();
         await project.save();
@@ -3267,6 +3378,13 @@ export async function POST(request) {
             { status: StatusCodes.BAD_REQUEST }
           );
         }
+                 // update activity
+                 activityEntryNew.subType = 'reminderAdd';
+                 activityEntryNew.content.newText.date = data?.reminder?.dateTime;
+                 activityEntryNew.content.newText.for = data?.reminder?.for;
+                 activityEntryNew.content.newText.on = data?.reminder?.on;
+     
+       
 
         const createReminderObject = () => ({
           dateTime: data?.reminder?.dateTime,
@@ -3322,6 +3440,8 @@ export async function POST(request) {
             const reminderObject = createReminderObject();
             addReminderToUser(userBoardMapEntry, reminderObject);
 
+            task.data.activity.push(activityEntryNew);
+            task.markModified("data");
             task.markModified("perUserBoardMap");
             await task.save();
           } else if (reminderFor === "only_me") {
@@ -3350,6 +3470,9 @@ export async function POST(request) {
             const reminderObject = createReminderObject();
             addReminderToUser(userBoardMapEntry, reminderObject);
 
+            task.data.activity.push(activityEntryNew);
+            task.markModified("data");
+
             task.markModified("perUserBoardMap");
             await task.save();
           } else if (reminderFor === "all") {
@@ -3376,6 +3499,9 @@ export async function POST(request) {
                 addReminderToUser(userBoardMap[key], reminderObject);
               }
             }
+
+            task.data.activity.push(activityEntryNew);
+            task.markModified("data");
 
             task.markModified("perUserBoardMap");
             await task.save();
@@ -3456,6 +3582,27 @@ export async function POST(request) {
           }
 
           if (targetType === "target") {
+
+                   // update activity
+                 activityEntryNew.subType = 'targetSet';
+                 activityEntryNew.content.newText = {
+                  value: targetValue,
+                  unit: targetUnit,
+                 };
+                 if(task.data.target){
+                  activityEntryNew.content.oldText = {
+                    value: task.data.target.value || 0,
+                    unit: task.data.target.unit || 'QTY',
+                   };
+                 } else {
+                  activityEntryNew.content.oldText = {
+                    value: 0,
+                    unit: 'QTY',
+                   };
+                 }
+                
+
+
             task.data.target = {
               value: targetValue,
               unit: targetUnit,
@@ -3464,11 +3611,34 @@ export async function POST(request) {
               value: 0,
             };
           } else if (targetType === "achive") {
+                 activityEntryNew.subType = 'targetAchive';
+
+
+                 activityEntryNew.content.newText = {
+                  value: targetValue,
+                  unit: task.data.target.unit,
+                 };
+
+                 if(task.data.target.targetAchive){
+                  activityEntryNew.content.oldText = {
+                    value: task.data.target.targetAchive.value || 0,
+                    unit: task.data.target.unit,
+                   };
+                 } else {
+                  activityEntryNew.content.oldText = {
+                    value: 0,
+                    unit: task.data.target.unit,
+                   };
+                 }
+
             task.data.target.targetAchive = {
               value: targetValue,
               // unit: targetUnit,
             };
           }
+
+          task.data.activity.push(activityEntryNew);
+          task.markModified("data");
 
           task.markModified("data.target");
           await task.save();

@@ -253,8 +253,6 @@ export async function POST(request) {
             avatar: "", // Replace with actual avatar path
           };
 
-  
-
           //find task by id
           const task = await Task.findById(data.source);
           console.log(task)
@@ -270,11 +268,22 @@ export async function POST(request) {
 
           //add activity
           const activityEntry = {
-            id: Date.now(),
             action: "comment-audio",
+            id: Date.now(),
             source:'comment',
+            subType:'recording',
             time: new Date().toISOString(),
+            readBy:[],
             content: {
+              taskId: task.taskId,
+              oldText: {
+              },
+              newText: {
+                audio: {
+                  file: file,
+                  filePublicId: filePublicId,
+                },
+              },
               audio: {
                 file: file,
                 filePublicId: filePublicId,
@@ -334,10 +343,21 @@ export async function POST(request) {
 
           task.files.push(attachment);
           const activityEntry = {
-            id: Date.now(),
             action: "task-attachment",
+            id: Date.now(),
+            source:'task',
+            subType:'prove',
             time: new Date().toISOString(),
             content: {
+              taskId: task.taskId,
+              oldText: {
+              },
+              newText: {
+                attachment: {
+                  file: file,
+                  filePublicId: filePublicId,
+                },
+              },
               attachment: {
                 file: file,
                 filePublicId: filePublicId,
@@ -405,11 +425,22 @@ export async function POST(request) {
 
           //add activity
           const activityEntry = {
+            action: "comment-file",
             id: Date.now(),
-            action: "comment-image",
             source:'comment',
+            subType:'file',
             time: new Date().toISOString(),
+            readBy:[],
             content: {
+              taskId: task.taskId,
+              oldText: {
+              },
+              newText: {
+                file: {
+                  file: file,
+                  filePublicId: filePublicId,
+                },
+              },
               image: {
                 file: file,
                 filePublicId: filePublicId,

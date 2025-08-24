@@ -539,7 +539,7 @@ const TaskSheet = ({
         }
 
         if (newComment !== "") {
-          console.log('new commentagagagggggg',task.boardId)
+          // console.log('new commentagagagggggg',task.boardId)
           taskData = {
             type: "comment-text",
             task: {
