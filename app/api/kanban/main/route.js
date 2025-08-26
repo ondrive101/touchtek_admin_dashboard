@@ -3109,8 +3109,8 @@ export async function POST(request) {
           activityEntry.content.newText.tag = data.data.tag;
 
 
-          task.data.activity.push(activityEntry);
-          task.markModified("data");
+          // task.data.activity.push(activityEntry);
+          // task.markModified("data");
 
           task.tag.push(data.data.tag.employeeCode);
           task.markModified("tag");
@@ -3215,6 +3215,11 @@ export async function POST(request) {
 
           project.markModified("members");
         }
+
+
+
+        task.data.activity.push(activityEntry);
+        task.markModified("data");
 
         await task.save();
         await project.save();
