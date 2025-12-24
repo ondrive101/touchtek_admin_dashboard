@@ -59,9 +59,10 @@ const LogInForm = () => {
   const toggleVisibility = () => setIsVisible(!isVisible);
   
 
-  const onSubmit = (data) => {
-    startTransition(async () => {
-      let response = await signIn("credentials", {
+ const onSubmit = (data) => {
+  startTransition(async () => {
+    try {
+      const response = await signIn("credentials", {
         email: data.email,
         password: data.password,
         redirect: false,
@@ -69,55 +70,55 @@ const LogInForm = () => {
 
       if (response?.error) {
         toast.error(response.error);
-      } else {
-        
-        // Wait for the session to be updated
-        const session = await getSession();
-
-    
-        if (
-          (session !== null || session !== undefined) &&
-          session?.user.department === "admin" && session?.user?.team === "admin"
-        ) {
-          // If login is successful, display success message
-          toast.success("Login Successful");
-          window.location.assign("/super/kanban");
-          reset();
-        } else if (
-          (session !== null || session !== undefined) &&
-          session?.user.department === "crm"
-        ) {
-          toast.success("Login Successful");
-          window.location.assign("/crm/dashboard");
-          reset();
-        }else if (
-          (session !== null || session !== undefined) &&
-          session?.user.department === "employee"
-        ) {
-          toast.success("Login Successful");
-          window.location.assign("/employee/kanban");
-          reset();
-        } else if (
-          (session !== null || session !== undefined) &&
-          session?.user.department === "purchase"
-        ) {
-          toast.success("Login Successful");
-          window.location.assign("/purchase/dashboard");
-          reset();
-        } else if (
-          (session !== null || session !== undefined) &&
-          session?.user.department === "account"
-        ) {
-          toast.success("Login Successful");
-          window.location.assign("/accounts/dashboard");
-          reset();
-        } else {
-          toast.error("You are not authorized to login");
-        }
-       
+        return;
       }
-    });
-  };
+
+      // Wait for the session to be updated
+      const session = await getSession();
+
+      if (!session?.user) {
+        toast.error("Failed to get session");
+        return;
+      }
+
+
+      console.log('session user', session?.user)
+
+      // Define department-team based routes
+      const routeMap = {
+        "admin": "/admin/tasks",
+        // "crm": "/crm/tasks",
+        "employee": "/employee/tasks",
+        "hrm": "/hrm/tasks",
+        // "purchase": "/purchase/tasks",
+        // "account": "/accounts/tasks",
+      };
+
+      // Create route key
+      const department = session.user.department;
+      const routeKey = department;
+
+      // Get redirect path
+      const redirectPath = routeMap[routeKey];
+
+      console.log('redirectPath', redirectPath)
+
+      if (redirectPath) {
+        toast.success("Login Successful");
+        reset();
+        console.log('redirecting to',redirectPath)
+        window.location.assign(redirectPath);
+      } else {
+        toast.error("You are not authorized to access this platform");
+      }
+
+    } catch (error) {
+      console.error("Login error:", error);
+      toast.error("An error occurred during login");
+    }
+  });
+};
+
   return (
     <div className="w-full ">
       <Link href="/dashboard" className="inline-block">

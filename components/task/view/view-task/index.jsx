@@ -8,6 +8,7 @@ import {
 import React, { useTransition } from "react";
 import { toast } from "react-hot-toast";
 import { useEffect } from "react";
+import { useShallow } from 'zustand/react/shallow';
 
 import Attachments from "./attachments";
 
@@ -35,6 +36,7 @@ import {
 } from "@/components/ui/command";
 
 import { Label } from "@/components/ui/label";
+import { useSocketStore } from "@/store";
 
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -76,11 +78,12 @@ import {
 } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import {
-  revalidateCurrentPath,
+
   updateTask,
   addTaskFile,
-  getDepartmentEmployees,
+
 } from "@/action/task/controller";
+import { getTask } from "@/action/common";
 import { Edit, Trash } from "lucide-react";
 const getBrowserAudioConfig = () => {
   const isSafari = /^((?!chrome|android).)*safari/i.test(navigator.userAgent);
@@ -255,32 +258,20 @@ const handleAudioRecording = () => {
 const TaskSheet = ({
   open,
   setOpen,
-  task,
-  boards,
+  taskId,
   session,
   refetchSprint,
-  project,
 }) => {
 
-  console.log('proslgllsg',project)
-  // const currentBoard = project?.boards?.find(
-  //   (board) => board?.boardId === task?.boardId
-  // );
-
-  // console.log('open sheet view')
 
   // const [open, setOpen] = React.useState(false);
-  const [comments, setComments] = React.useState(task?.data?.comments || []);
-  const [files, setFiles] = React.useState(task?.files || []);
+  const [comments, setComments] = React.useState([]);
   const [openTag, setOpenTag] = React.useState(false);
-  const [activity, setActivity] = React.useState(task?.data?.activity || []);
+  const [activity, setActivity] = React.useState([]);
   const [newComment, setNewComment] = React.useState("");
   const [newTagComment, setNewTagComment] = React.useState([]);
   const [loading, setLoading] = React.useState(false);
-  const [timerRunning, setTimerRunning] = React.useState(false);
   const [isPending, startTransition] = useTransition();
-  const [timeSpent, setTimeSpent] = React.useState(0);
-  const [attachments, setAttachments] = React.useState([]);
   const [editMode, setEditMode] = React.useState(false);
   const [editTaskMode, setEditTaskMode] = React.useState(false);
   const [editedTask, setEditedTask] = React.useState({});
@@ -288,13 +279,39 @@ const TaskSheet = ({
   const [replyComment, setReplyComment] = React.useState(null);
   const [editedCommentText, setEditedCommentText] = React.useState("");
   const [replyCommentText, setReplyCommentText] = React.useState("");
-  // console.log("task in taskview", task);
+   const { isConnected, socket, connect, disconnect, reconnect,emit } = useSocketStore(
+      useShallow((state) => ({
+        isConnected: state.isConnected,
+        socket: state.socket,
+        connect: state.connect,
+        disconnect: state.disconnect,
+        reconnect: state.reconnect,
+        emit: state.emit,
+      }))
+    );
 
   useEffect(() => {
-    setComments(task?.data?.comments || []);
-    setActivity(task?.data?.activity || []);
-    setEditedTask({}); // Reset edited task when task prop changes
-  }, [task]);
+    // console.log('calling effect')
+    if (socket && isConnected) {
+      console.log("socket connection established");
+
+      // Listen for messages
+      socket.on("get-comments-update", (message) => {
+        console.log("get-comments-update", message);
+      });
+
+      // Listen for user updates
+      socket.on("error", (error) => {
+        console.log("User updated:", error?.message);
+      });
+
+      // Cleanup listeners on unmount
+      return () => {
+        socket.off("get-comments-update");
+        socket.off("error");
+      };
+    }
+  }, [socket, isConnected, taskId]);
 
   const [recordedAudio, setRecordedAudio] = useState(null);
   const [isRecording, setIsRecording] = useState(false);
@@ -319,9 +336,6 @@ const TaskSheet = ({
     }
   }, [comments]);
 
-  comments?.forEach((comment) => {
-    // console.log(comment?.content);
-  });
 
   // reset edit mode on close
   useEffect(() => {
@@ -332,42 +346,50 @@ const TaskSheet = ({
   }, [open]);
 
   useEffect(() => {
-    // console.log("useEffect initializing recorder...");
     recorderRef.current = handleAudioRecording();
   }, []);
 
-  // console.log("task in taskveiw", task);
-  React.useEffect(() => {
-    if (task?.data?.comments) {
-      // sort comments by timestamp in descending order
-      const sortedComments = [...task.data.comments].sort((a, b) => {
-        return new Date(b?.timestamp) - new Date(a?.timestamp);
-      });
-      // console.log("sortedComments", sortedComments);
-      setComments(sortedComments);
-    }
-  }, [task?.data?.comments]);
-
   const {
-    data: departmentEmployees,
-    isLoading: departmentEmployeesLoading,
-    error: departmentEmployeesError,
-    refetch: departmentEmployeesRefetch,
+    data: taskData,
+    isLoading: taskDataLoading,
+    error: taskDataError,
+    refetch: taskDataRefetch,
   } = useQuery({
-    queryKey: ["department-employee", session],
-    queryFn: () => getDepartmentEmployees(session),
-    enabled: !!session,
+    queryKey: ["task-data", taskId],
+    queryFn: () => getTask(taskId),
+    enabled: !!taskId,
   });
 
-  if (departmentEmployeesLoading) {
+  useEffect(() => {
+    if (taskData) {
+      console.log('task data received', taskData)
+      // setSprint(sprintData?.data);
+      const sortedComments = [...taskData?.data?.task?.data?.comments].sort((a, b) => {
+        return new Date(b?.timestamp) - new Date(a?.timestamp);
+      });
+
+      setComments(sortedComments);
+      setActivity(taskData?.data?.task?.data?.activity || []);
+      setEditedTask({});
+    }
+  }, [taskData]);
+
+  if (taskDataLoading) {
+
     return <Loader2 className="animate-spin" />;
   }
 
-  if (departmentEmployeesError) {
+  if (taskDataLoading) {
     return <div>Error fetching department employees</div>;
   }
 
   const handleStart = async (volumeBoost = 2.0) => {
+    toast.error('disabled by admin', {
+      autoClose: 1000,
+    });
+    return
+
+
     // console.log("handleStart");
     if (!recorderRef.current) {
       setError("Recorder not initialized");
@@ -383,6 +405,14 @@ const TaskSheet = ({
   };
 
   const handleStop = async () => {
+   toast.error('disabled by admin', {
+      autoClose: 1000,
+    });
+    return
+
+
+
+
     if (!recorderRef.current) {
       setError("Recorder not initialized");
       return;
@@ -402,16 +432,22 @@ const TaskSheet = ({
 
   // Save edited task data
   const handleSaveEditTask = () => {
+    toast.error('disabled by admin', {
+      autoClose: 1000,
+    });
+    return
+
+
     startTransition(async () => {
       try {
         setLoading(true);
         // Prepare the task data
-        const taskData = {
+        const taskDataPayload = {
           type: "editTask",
           task: {
-            _id: task._id,
-            boardId: task.boardId,
-            projectId: task.projectId,
+            _id: taskData?.data?.task._id,
+            boardId: taskData?.data?.task.boardId,
+            projectId: taskData?.data?.task.projectId,
           },
           data: {
             ...editedTask,
@@ -419,7 +455,7 @@ const TaskSheet = ({
         };
 
         // Call the API to create or update task
-        const response = await updateTask(taskData, session);
+        const response = await updateTask(taskDataPayload, session);
 
         if (response.status === "success") {
           // Show success message
@@ -450,22 +486,29 @@ const TaskSheet = ({
 
   // Handle comment deletion
   const handleDeleteComment = (commentId) => {
+
+    toast.error('disabled by admin', {
+      autoClose: 1000,
+    });
+    return
+
+
     startTransition(async () => {
       try {
         setLoading(true);
         // Prepare the task data
-        const taskData = {
+        const taskDataPayload = {
           type: "deleteComment",
           task: {
-            _id: task._id,
-            boardId: task.boardId,
-            projectId: task.projectId,
+            _id: taskData?.data?.task._id,
+            boardId: taskData?.data?.task.boardId,
+            projectId: taskData?.data?.task.projectId,
           },
           data: { commentId: commentId },
         };
 
         // Call the API to create or update task
-        const response = await updateTask(taskData, session);
+        const response = await updateTask(taskDataPayload, session);
 
         if (response.status === "success") {
           // Show success message
@@ -474,8 +517,7 @@ const TaskSheet = ({
           });
 
           setLoading(false);
-          setComments(comments.filter((comment) => comment.id !== commentId));
-        }
+       }
         if (response.status === "fail" || response.status === "error") {
           toast.error(response.message, {
             autoClose: 1000,
@@ -493,38 +535,44 @@ const TaskSheet = ({
 
   // Save edited comment
   const handleSaveComment = (commentId) => {
+
+    toast.error('disabled by admin', {
+      autoClose: 1000,
+    });
+    return
+
     startTransition(async () => {
       try {
         setLoading(true);
         // Prepare the task data
 
-        let taskData = {};
+        let taskDataPayload = {};
         if (editMode && editedCommentText !== "") {
-          taskData = {
+          taskDataPayload = {
             type: "comment-edit",
             task: {
-              _id: task._id,
-              boardId: task.boardId,
-              projectId: task.projectId,
+              _id: taskData?.data?.task._id,
+              boardId: taskData?.data?.task.boardId,
+              projectId: taskData?.data?.task.projectId,
             },
             commentId: commentId,
             content: { newText: editedCommentText },
           };
         }
         if (editMode && replyCommentText !== "") {
-          taskData = {
+          taskDataPayload = {
             type: "comment-reply",
             task: {
-              _id: task._id,
-              boardId: task.boardId,
-              projectId: task.projectId,
+              _id: taskData?.data?.task._id,
+              boardId: taskData?.data?.task.boardId,
+              projectId: taskData?.data?.task.projectId,
             },
             commentId: commentId,
             comment: {
               id: Date.now(),
               type: "comment-text",
               content: {
-                taskId: task._id,
+                taskId: taskData?.data?.task._id,
                 replyText: replyCommentText,
                 commentId: commentId,
               },
@@ -540,18 +588,18 @@ const TaskSheet = ({
 
         if (newComment !== "") {
           // console.log('new commentagagagggggg',task.boardId)
-          taskData = {
+          taskDataPayload = {
             type: "comment-text",
             task: {
-              _id: task._id,
-              boardId: task.boardId,
-              projectId: task.projectId,
+              _id: taskData?.data?.task._id,
+              boardId: taskData?.data?.task.boardId,
+              projectId: taskData?.data?.task.projectId,
             },
             comment: {
               id: Date.now(),
               type: "comment-text",
               content: {
-                taskId: task._id,
+                taskId: taskData?.data?.task._id,
                 previousEdits: [],
               },
               tag: newTagComment,
@@ -564,7 +612,7 @@ const TaskSheet = ({
         }
 
         // Call the API to create or update task
-        const response = await updateTask(taskData, session);
+        const response = await updateTask(taskDataPayload, session);
 
         if (response.status === "success") {
           // console.log("task response", response);
@@ -580,8 +628,6 @@ const TaskSheet = ({
           setReplyComment(null);
           setNewComment("");
           setNewTagComment([]);
-          setComments(response.data?.data?.comments);
-          setActivity(response.data?.data?.activity);
           setLoading(false);
         }
         if (response.status === "fail" || response.status === "error") {
@@ -600,6 +646,11 @@ const TaskSheet = ({
   };
 
   const handleSelectEmployee = (employee) => {
+
+    toast.error('disabled by admin', {
+      autoClose: 1000,
+    });
+    return
     // add that employee with current comment like @employee.name in comment as well as newTagArray
     setNewTagComment([...newTagComment, employee]);
     setNewComment(newComment + `${employee.name} `);
@@ -607,29 +658,32 @@ const TaskSheet = ({
   };
 
   const handleUpdateComment = (type, data) => {
-    console.log('called from notifiction')
+    toast.error('disabled by admin', {
+      autoClose: 1000,
+    });
+    return
+
     startTransition(async () => {
       try {
         // Prepare the task data
-        const taskData = {
+        const taskDataPayload = {
           type: type,
           task: {
-            _id: task._id,
-            boardId: task.boardId,
-            projectId: task.projectId,
+            _id: taskData?.data?.task._id,
+            boardId: taskData?.data?.task.boardId,
+            projectId: taskData?.data?.task.projectId,
           },
           data: data,
         };
 
         // Call the API to create or update task
-        const response = await updateTask(taskData, session);
+        const response = await updateTask(taskDataPayload, session);
 
         if (response.status === "success") {
           // Show success message
           toast.success(response.message, {
             duration: 1000,
           });
-          setActivity(response.data?.data?.activity);
           refetchSprint();
         }
         if (response.status === "fail" || response.status === "error") {
@@ -647,11 +701,15 @@ const TaskSheet = ({
   };
 
   const handleAddAudioComment = () => {
+    toast.error('disabled by admin', {
+      autoClose: 1000,
+    });
+    return
     if (!recordedAudio) return;
 
     const formDataObj = new FormData();
     formDataObj.append("file", recordedAudio);
-    formDataObj.append("source", task?._id);
+    formDataObj.append("source", taskData?.data?.task?._id);
     formDataObj.append("type", "comment-audio");
     formDataObj.append("folder", "task/comments/audio");
     formDataObj.append("resource_type", "video");
@@ -694,6 +752,7 @@ const TaskSheet = ({
   };
 
   const handleClose = () => {
+
     setOpen(false);
     setNewComment("");
     setEditingComment(null);
@@ -707,32 +766,56 @@ const TaskSheet = ({
     setOpenBoard(false);
   };
 
-  // const toggleFullScreen = () => {
-  //   const doc = window.document;
-  //   const docEl = doc.documentElement;
+   const sendComment = () => {
+    if (inputText.trim()) {
+      if (editingComment) {
+        if (editingComment?.content?.previousEdits.length > 1) {
+          Alert.alert("Edit Limit Reached! Only one time edit allowed");
+        }
+        emitSocketEvent("comment-edit", {
+          taskId: id,
+          commentId: editingComment?.id,
+          oldText: editingComment?.text,
+          newText: inputText,
+          isReplyType: editingComment?.content?.replyText ? true : false,
+          replyText: editingComment?.content?.replyText,
+          tag: [],
+        });
+        setEditingComment(null);
+      } else {
+        const newComment = {
+          id: Date.now().toString(),
+          text: inputText.trim(),
+          userId: currentUserId,
+          userName: "You",
+          timestamp: new Date().toLocaleTimeString([], {
+            hour: "2-digit",
+            minute: "2-digit",
+          }),
+          date: "Today",
+          isCurrentUser: true,
+          likes: [],
+          isEdited: false,
+          taskId: id,
+          tag: [],
+          replyTo: replyingTo?.id || null,
+          messageStatus: "sent",
+          type: "text",
+        };
 
-  //   const requestFullScreen =
-  //     docEl.requestFullscreen ||
-  //     docEl.mozRequestFullScreen ||
-  //     docEl.webkitRequestFullScreen ||
-  //     docEl.msRequestFullscreen;
-  //   const cancelFullScreen =
-  //     doc.exitFullscreen ||
-  //     doc.mozCancelFullScreen ||
-  //     doc.webkitExitFullscreen ||
-  //     doc.msExitFullscreen;
+        emitSocketEvent("comment-text", newComment);
 
-  //   if (
-  //     !doc.fullscreenElement &&
-  //     !doc.mozFullScreenElement &&
-  //     !doc.webkitFullscreenElement &&
-  //     !doc.msFullscreenElement
-  //   ) {
-  //     requestFullScreen.call(docEl);
-  //   } else {
-  //     cancelFullScreen.call(doc);
-  //   }
-  // };
+        console.log("newComment", newComment);
+
+        setComments((prevComments) => [...prevComments, newComment]);
+        setReplyingTo(null);
+      }
+
+      setInputText("");
+      setShowAttachments(false);
+    }
+  };
+
 
   return (
     <Sheet open={open}>
@@ -748,13 +831,7 @@ const TaskSheet = ({
               <div className="flex items-center gap-4">
                 {editTaskMode ? (
                   <div className="flex gap-2">
-                    {/* <Icon
-                      icon="heroicons:check-circle"
-                      onClick={() => {
-                        handleSaveEditTask();
-                      }}
-                      className="size-5 text-gray-500 cursor-pointer"
-                    /> */}
+                
                     <Button
                       onClick={() => handleSaveEditTask()}
                       size="sm"
@@ -808,7 +885,7 @@ const TaskSheet = ({
                   placeholder="Task Name"
                 />
               ) : (
-                <h2 className="font-bold text-lg mb-4">{task?.name}</h2>
+                <h2 className="font-bold text-lg mb-4">{taskData?.data?.task?.name}</h2>
               )}
 
               <div className="space-y-3 text-sm text-gray-700">
@@ -816,29 +893,29 @@ const TaskSheet = ({
                   <Icon icon="heroicons:user-group" className="h-4 w-4  " />
                   <span className="w-28">Created By</span>
                   <Avatar className="h-8 w-8">
-                    <AvatarImage src={project?.employees?.find((emp) => emp.employeeCode === task?.createdByDepartment?.employeeId)?.image} />
+                    <AvatarImage src={taskData?.data?.departmentEmployees?.find((emp) => emp.employeeCode === taskData?.data?.task?.createdByDepartment?.employeeId)?.image} />
                     <AvatarFallback className="capitalize">
-                      {task?.createdByDepartment?.employeeName?.charAt(0) ||
+                      {taskData?.data?.task?.createdByDepartment?.employeeName?.charAt(0) ||
                         "U"}
                     </AvatarFallback>
                   </Avatar>
                   <span className="capitalize">
-                    {task?.createdByDepartment?.employeeName}
+                    {taskData?.data?.task?.createdByDepartment?.employeeName}
                   </span>
                 </div>
                 <div className="flex items-center gap-3">
                   <Icon icon="heroicons:calendar" className="h-4 w-4 " />
                   <span className="w-28">Created At</span>
                   <span>
-                    {dayjs(task?.createdAt).format("DD-MMM-YYYY HH:mm")}
+                    {dayjs(taskData?.data?.task?.createdAt).format("DD-MMM-YYYY HH:mm")}
                   </span>
                 </div>
                 <div className="flex items-center gap-3">
                   <Icon icon="heroicons:calendar" className="h-4 w-4 " />
                   <span className="w-28">Due Date</span>
                   <span>
-                    {task?.dueDate
-                      ? dayjs(task?.dueDate).format("DD-MMM-YYYY HH:mm")
+                    {taskData?.data?.task?.dueDate
+                      ? dayjs(taskData?.data?.task?.dueDate).format("DD-MMM-YYYY")
                       : "-"}
                   </span>
                 </div>
@@ -849,23 +926,7 @@ const TaskSheet = ({
                     Daily Task
                   </span>
                 </div>
-                <div className="flex items-center gap-3">
-                  <Icon icon="heroicons:clock" className="h-4 w-4" />
-                  <span className="w-28">Estimated Time</span>
-                  <span>0h</span>
-                </div>
-                <div className="flex items-center gap-3">
-                  <Icon icon="heroicons:clock" className="h-4 w-4 " />
-                  <span className="w-28">Actual Time</span>
-                  <span>0h</span>
-                  <button className="ml-2 flex items-center gap-1 bg-gray-100 text-gray-600 text-xs rounded-md px-2 py-1">
-                    <Icon
-                      icon="heroicons:play"
-                      className="size-3 mr-1 text-gray-600 "
-                    />
-                    Start Timer
-                  </button>
-                </div>
+               
               </div>
               <div className="mt-6 text-xs text-gray-600 font-semibold mb-2">
                 Description
@@ -879,7 +940,7 @@ const TaskSheet = ({
                   editedTask?.description !== undefined &&
                   editedTask.description !== ""
                     ? editedTask.description
-                    : task?.description || ""
+                    : taskData?.data?.task?.description || ""
                 }
                 onChange={(e) =>
                   setEditedTask({ ...editedTask, description: e.target.value })
@@ -932,7 +993,7 @@ const TaskSheet = ({
                         ) : (
                           <>
                             <Avatar className="h-6 w-6">
-                              <AvatarImage src={project?.employees?.find((emp) => emp.employeeCode === activity?.by?.employeeCode)?.image} />
+                              <AvatarImage src={taskData?.data?.departmentEmployees?.find((emp) => emp.employeeCode === activity?.by?.employeeCode)?.image} />
                               <AvatarFallback className="capitalize">
                                 {activity?.by?.name?.charAt(0) || "U"}
                               </AvatarFallback>
@@ -1020,9 +1081,9 @@ const TaskSheet = ({
                     >
                       <div className="flex gap-3">
                         <Avatar className="h-6 w-6">
-                          <AvatarImage src={project?.employees?.find((emp) => emp.employeeCode === comment?.by?.employeeCode)?.image} />
+                          {/* <AvatarImage src={project?.employees?.find((emp) => emp.employeeCode === comment?.by?.employeeCode)?.image} /> */}
                           <AvatarFallback className="capitalize">
-                            {task?.createdByDepartment?.employeeName?.charAt(
+                            {taskData?.data?.task?.createdByDepartment?.employeeName?.charAt(
                               0
                             ) || "U"}
                           </AvatarFallback>
@@ -1250,7 +1311,7 @@ const TaskSheet = ({
                 <Icon icon="heroicons:plus" className="h-4 w-4" />
                 <CaseSensitiveIcon className="h-4 w-4" />
                 <Attachments
-                  task={task}
+                  task={taskData?.data?.task}
                   session={session}
                   refetchSprint={refetchSprint}
                   setComments={setComments}
@@ -1309,7 +1370,7 @@ const TaskSheet = ({
                         </div>
                         <CommandEmpty>No Item found</CommandEmpty>
                         <CommandGroup>
-                          {departmentEmployees?.data?.map((item, index) => (
+                          {taskData?.data?.departmentEmployees.map((item, index) => (
                             <CommandItem
                               key={`assigned-list-item-${index}`}
                               className="capitalize"

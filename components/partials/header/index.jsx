@@ -7,6 +7,7 @@ import ProfileInfo from "./profile-info";
 import VerticalHeader from "./vertical-header";
 import Notification from "@/components/notification";
 import AddTask from "./add-task";
+import Socket from "./socket";
 import {Search} from "lucide-react";
 import StickyNotes from "./sticky";
 import HorizontalMenu from "./horizontal-menu";
@@ -22,15 +23,16 @@ const NavTools = ({ isDesktop, isMobile, sidebarType }) => {
   return (
     <div className="nav-tools flex items-center  gap-2">
       {/* {isDesktop && <Language />} */}
-      <AddTask />
+      {/* <AddTask /> */}
       {/* {isDesktop && <FullScreen />} */}
       {/* <Clock /> */}
 
       <ThemeButton />
 
       {/* <NotificationMessage /> */}
-      <Notification/>
-      <StickyNotes/>
+      {/* <Notification/> */}
+      {/* <StickyNotes/> */}
+      <Socket/>
 
 
       <div className="ltr:pl-2 rtl:pr-2">

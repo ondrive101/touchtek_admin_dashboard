@@ -1,5 +1,6 @@
 import { create } from "zustand";
 import { siteConfig } from "@/config/site";
+import { io } from "socket.io-client";
 import { persist, createJSONStorage } from "zustand/middleware";
 export const useThemeStore = create(
   persist(
@@ -63,3 +64,113 @@ export const useSidebar = create(
     }
   )
 );
+
+
+
+
+
+const SOCKET_URL = process.env.NEXT_PUBLIC_SOCKET_SITE_URL;
+
+export const useSocketStore = create((set, get) => ({
+  socket: null,
+  isConnected: false,
+  connectionError: null,
+
+  connect: (token) => {
+    console.log('calling connection in store', token, SOCKET_URL)
+    const { socket: currentSocket } = get();
+
+    if (currentSocket) {
+      currentSocket.disconnect();
+    }
+
+    const newSocket = io(SOCKET_URL, {
+      auth: token ? { token } : undefined,
+      transports: ["websocket"], // More secure than polling
+      reconnection: true,
+      reconnectionAttempts: 5,
+      reconnectionDelay: 1000,
+      reconnectionDelayMax: 5000,
+      timeout: 20000, // Add timeout
+      autoConnect: true,
+    });
+
+    newSocket.on("connect", () => {
+      console.log("Socket connected");
+      set({ isConnected: true, connectionError: null });
+    });
+
+    newSocket.on("disconnect", (reason) => {
+      console.log("Socket disconnected:", reason);
+      set({ isConnected: false });
+    });
+
+    newSocket.on("connect_error", (error) => {
+      console.error("Socket connection error:", error.message);
+      set({ isConnected: false, connectionError: error.message });
+      
+      // Handle auth errors
+      if (error.message === "unauthorized" || error.message === "Authentication error") {
+        console.error("Authentication failed - invalid token");
+        // You can trigger a logout or token refresh here
+        get().disconnect();
+      }
+    });
+
+    // Handle server-side auth rejection
+    newSocket.on("error", (error) => {
+      console.error("Socket error:", error);
+    });
+
+    set({ socket: newSocket });
+    return newSocket;
+  },
+
+  // Update token and reconnect
+  updateToken: (newToken) => {
+    const { socket } = get();
+    if (socket) {
+      socket.auth = { token: newToken };
+      socket.disconnect().connect();
+    }
+  },
+
+  disconnect: () => {
+    const { socket } = get();
+    if (socket) {
+      socket.disconnect();
+      set({ socket: null, isConnected: false, connectionError: null });
+    }
+  },
+
+  reconnect: () => {
+    const { socket } = get();
+    if (socket) {
+      socket.connect();
+    }
+  },
+
+  emit: (event, data) => {
+    const { socket, isConnected } = get();
+    if (socket && isConnected) {
+      socket.emit(event, data);
+    } else {
+      console.warn("Socket not connected. Event not sent:", event);
+    }
+  },
+
+  on: (event, callback) => {
+    const { socket } = get();
+    if (socket) {
+      socket.on(event, callback);
+    }
+  },
+
+  off: (event, callback) => {
+    const { socket } = get();
+    if (socket) {
+      socket.off(event, callback);
+    }
+  },
+}));
+

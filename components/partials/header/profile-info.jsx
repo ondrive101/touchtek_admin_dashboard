@@ -70,7 +70,7 @@ const ProfileInfo = () => {
             {
               name: "profile",
               icon: "heroicons:user",
-              href:"/super/profile"
+              href:"#"
             },
       
             {

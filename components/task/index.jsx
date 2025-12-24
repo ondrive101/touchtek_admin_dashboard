@@ -7,6 +7,7 @@ import { Loader2, Plus } from "lucide-react";
 import AddProject from "./add-project";
 import EditProject from "./edit-project";
 import { Button } from "@/components/ui/button";
+import Unauthorized from "@/components/unauthorised";
 import Loader from "@/components/loading";
 import { PropagateLoader } from "react-spinners";
 
@@ -27,11 +28,12 @@ import { useState, useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { toast } from "react-hot-toast";
 import {
-  getTaskGroups,
+  // getTaskGroups,
   createTaskProject,
   createTaskGroup,
-  getTaskProject,
+  // getTaskProject,
 } from "@/action/task/controller";
+import { getTaskGroups,getTaskProject } from "@/action/common";
 
 const Task = ({ session, navCollapsedSize }) => {
   const [isCollapsed, setIsCollapsed] = React.useState(false);
@@ -58,9 +60,9 @@ const isStandardDesktop = useMediaQuery("(min-width: 1281px) and (max-width: 143
     error: taskGroupsError,
     refetch: taskGroupsRefetch,
   } = useQuery({
-    queryKey: ["task-groups-Query", session],
-    queryFn: () => getTaskGroups(session),
-    enabled: !!session,
+    queryKey: ["task-groups-Query"],
+    queryFn: () => getTaskGroups(),
+    enabled: !!true,
   });
 
   const {
@@ -69,15 +71,16 @@ const isStandardDesktop = useMediaQuery("(min-width: 1281px) and (max-width: 143
     error: sprintError,
     refetch: sprintRefetch,
   } = useQuery({
-    queryKey: ["task-sprint-Query", selectedSprintID, filter, session],
-    queryFn: () => getTaskProject(selectedSprintID, filter, session),
+    queryKey: ["task-sprint-Query", selectedSprintID, filter],
+    queryFn: () => getTaskProject(selectedSprintID),
     enabled: !!selectedSprintID,
   });
 
-  // console.log('grouplist',taskGroups)
+  console.log('taskGroups',taskGroups)
   useEffect(() => {
     if (sprintData) {
-      setSprint(sprintData);
+      console.log('sprit data received',sprintData )
+      setSprint(sprintData?.data);
     }
   }, [sprintData]);
 
@@ -91,29 +94,13 @@ const isStandardDesktop = useMediaQuery("(min-width: 1281px) and (max-width: 143
     return <LayoutLoader />;
   }
 
-  if (taskGroupsError) {
+
+  if (taskGroupsError || sprintError || taskGroups?.success === false || sprintData?.success === false) {
     return (
-      <div className="text-red-500 text-center mt-4">
-        Failed to load projects
-      </div>
+      <Unauthorized errorCode={5633}/>
     );
   }
 
-  if (sprintError) {
-    return (
-      <div className="text-red-500 text-center mt-4">
-        Failed to load sprints
-      </div>
-    );
-  }
-
-  // const defaultLayout = [265, 440, 655];
-  // const total = defaultLayout.reduce((a, b) => a + b, 0);
-  // const layoutInPercentages = defaultLayout.map((val) =>
-  //   parseFloat(((val / total) * 100).toFixed(2))
-  // );
-  // Add more media queries for different screen sizes
-// const isDesktop = useMediaQuery("(max-width: 1280px)");
 
 const defaultLayout = [230, 655]; // sidebar + main content
 const total = defaultLayout.reduce((a, b) => a + b, 0);
@@ -165,9 +152,9 @@ const getPanelConfig = () => {
 
 const panelConfig = getPanelConfig();
 
-  const groupNavigationData = taskGroups?.data
+  const groupNavigationData = taskGroups?.data?.list
     ?.flatMap((item) => {
-      const groupTitle = item.title;
+      const groupTitle = item?.title;
 
       const iconMap = {
         Projects: <Briefcase />,
@@ -216,7 +203,13 @@ const panelConfig = getPanelConfig();
       return orderA - orderB;
     });
 
+
+
+    // console.log('group task navigation', groupNavigationData)
+
+    
   const handleSprintSelect = async (node) => {
+    // console.log('clicked sprit', node)
     if (node.type === "item") {
       setSelectedSprintID(node.id);
       // Close mobile sidebar after selection
@@ -227,6 +220,10 @@ const panelConfig = getPanelConfig();
   };
 
   const handleCreateProject = async (data) => {
+    toast.error('disabled by admin', {
+          autoClose: 1000,
+        });
+        return
     try {
       setLoading(true);
       const payload = {
@@ -263,7 +260,7 @@ const panelConfig = getPanelConfig();
 
   return (
     <div className="">
-      {taskGroups?.data?.length > 0 ? (
+      {taskGroups?.data?.list?.length > 0 ? (
         <div className="app-height overflow-hidden relative z-10">
     
 
@@ -374,7 +371,7 @@ const panelConfig = getPanelConfig();
                 minSize={30}
                 className={cn(isDesktop && "ml-0")}
               >
-                {sprint?.data ? (
+                {sprint?.project ? (
                   <Card className="h-full">
                     <CardContent className="overflow-y-auto no-scrollbar h-full px-0">
                       {sprintLoading && (
@@ -390,7 +387,8 @@ const panelConfig = getPanelConfig();
                       )}
                       {!sprintLoading && (
                         <SprintView
-                          project={sprint?.data}
+                          project={sprint}
+                          sprint={sprint}
                           session={session}
                           refetchSprint={sprintRefetch}
                           filter={filter}
@@ -458,7 +456,7 @@ const panelConfig = getPanelConfig();
         </Blank>
       )}
 
-      {showCreateProject && (
+      {/* {showCreateProject && (
         <AddProject
           taskGroupsRefetch={taskGroupsRefetch}
           groupClicked={groupClicked}
@@ -467,7 +465,7 @@ const panelConfig = getPanelConfig();
           open={showCreateProject}
           setOpen={setShowCreateProject}
         />
-      )}
+      )} */}
     </div>
   );
 };

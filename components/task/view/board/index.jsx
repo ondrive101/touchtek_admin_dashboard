@@ -36,12 +36,12 @@ import {
   swapTask,
   getDepartmentEmployees,
 } from "@/action/superadmin/controller";
-import { getProjects, getTaskProjects, createTaskProject } from "@/action/task/controller";
+
 
 const wait = () => new Promise((resolve) => setTimeout(resolve, 1000));
 
 const TaskBoard = ({
-project,
+sprint,
 session,
 refetchSprint,
 filter,
@@ -54,14 +54,14 @@ setIncomingOutgoing
   const [taskView, setTaskView] = useState("kanban");
   const [incomingOutgoingView, setIncomingOutgoingView] = useState("all");
 
-  // console.log('project', project)
+  // console.log('sprint received', sprint)
 
   const [open, setOpen] = useState(false);
   const [open2, setOpen2] = useState(false);
   const [open3, setOpen3] = useState(false);
   const [open4, setOpen4] = useState(false); //open when move to the boards pending to in progress or completed
   const [open5, setOpen5] = useState(false); //open when create board
-  const [taskProjects, setTaskProjects] = useState([]);
+
   const [selectedBoardId, setSelectedBoardId] = React.useState(null);
   const [selectedBoard, setSelectedBoard] = React.useState(null);
   const [selectedTaskId, setSelectedTaskId] = React.useState(null);
@@ -69,11 +69,8 @@ setIncomingOutgoing
   const [selectedBoardForTask, setSelectedBoardForTask] = React.useState(null);
   const [loading, setLoading] = useState(false);
 
-  const boardsId = useMemo(() => project?.boards.map((board) => board.boardId), [project?.boards]);
+  const boardsId = useMemo(() => sprint?.boards.map((board) => board.boardId), [sprint?.boards]);
 
-
-  // console.log(boardsId)
-  const tasksIds = useMemo(() => project?.tasks.map((task) => task.id), [project?.tasks]);
   const [activeBoard, setActiveBoard] = React.useState(null);
   const [dueDate, setDueDate] = React.useState(null);
   const [activeTask, setActiveTask] = React.useState(null);
@@ -140,8 +137,8 @@ setIncomingOutgoing
         return;
       }
 
-      const oldIndex = project?.boards.findIndex(board => board.boardId === activeBoardId);
-      const newIndex = project?.boards.findIndex(board => board.boardId === overBoardId);
+      const oldIndex = sprint?.boards.findIndex(board => board.boardId === activeBoardId);
+      const newIndex = sprint?.boards.findIndex(board => board.boardId === overBoardId);
 
       if (oldIndex !== -1 && newIndex !== -1) {
         startTransition(async () => {
@@ -172,14 +169,14 @@ setIncomingOutgoing
 
 
       // find is place over task or in empty area
-      const taskWithOverId = project?.tasks.find(task => task.taskId === over.id);
+      const taskWithOverId = sprint?.tasks.find(task => task.taskId === over.id);
 
     
 
       const overBoardId = taskWithOverId ? taskWithOverId.boardId : over.id;
   
-      const activeBoard = project?.boards.find(b => b.boardId === activeBoardId);
-      const overBoard = project?.boards.find(b => b.boardId === overBoardId);
+      const activeBoard = sprint?.boards.find(b => b.boardId === activeBoardId);
+      const overBoard = sprint?.boards.find(b => b.boardId === overBoardId);
 
       if (!activeBoard || !overBoard) {
         setActiveTask(null);
@@ -267,7 +264,7 @@ setIncomingOutgoing
     setSelectedTaskId(null);
     setSelectedTask(null);
     setSelectedBoardForTask(boardId);
-    setSelectedBoard(project?.boards.find((board) => board.boardId === boardId));
+    setSelectedBoard(sprint?.boards.find((board) => board.boardId === boardId));
     setOpen2(true);
   };
 
@@ -295,18 +292,18 @@ setIncomingOutgoing
 
   return (
     <>
-      {project?.boards?.length > 0 ? (
+      {sprint?.boards?.length > 0 ? (
        
         <Card className="overflow-y-auto">
           <CardHeader className="border-none pt-1 mb-0">
-            <TaskHeader
+            {/* <TaskHeader
               openCreateBoard={openCreateBoard}
               filter={filter}
               setFilter={setFilter}
               refetchSprint={refetchSprint}
               incomingOutgoing={incomingOutgoing}
               setIncomingOutgoing={setIncomingOutgoing}
-            />
+            /> */}
           </CardHeader>
           <CardContent>
             <DndContext
@@ -319,12 +316,12 @@ setIncomingOutgoing
               <div className="overflow-x-auto">
                 <div className="flex flex-nowrap gap-6">
                   <SortableContext items={boardsId}>
-                    {project?.boards?.map((board) => (
+                    {sprint?.boards?.map((board) => (
                       <Board
                         key={board?.boardId}
                         board={board}
-                        // tasks={project?.tasks?.filter((task) => task.boardId === board.boardId)}
-                        tasks={project?.tasks?.filter((task) => {
+                      
+                        tasks={sprint?.tasks?.filter((task) => {
                           const employeeCode = session?.user?.id;
 
                           let taskType = true;
@@ -350,9 +347,9 @@ setIncomingOutgoing
                         showButton={board.name === "To-do"}
                         pathname={""}
                         session={session}
-                        project={project}
+                        sprint={sprint}
                         onUpdateTask={updateTaskHandler}
-                        boards={project?.boards}
+                        boards={sprint?.boards}
                         refetchSprint={refetchSprint}
                         
                         
@@ -366,8 +363,7 @@ setIncomingOutgoing
                   {activeBoard && (
                     <Board
                       board={activeBoard}
-                      // tasks={project?.tasks?.filter((task) => task.boardId === activeBoard.boardId)}
-                      tasks={project?.tasks?.filter((task) => {
+                      tasks={sprint?.tasks?.filter((task) => {
                         const employeeCode = session?.user?.id;
                       
                       
@@ -378,7 +374,7 @@ setIncomingOutgoing
                         
                         const userBoardId = userMapEntry?.boardId || task.boardId;
                       
-                        return userBoardId === board.boardId;
+                        return userBoardId === activeBoard.boardId;
                       })}
                       onEdit={openEdit}
                       taskHandler={handleTaskOpener}
@@ -386,15 +382,15 @@ setIncomingOutgoing
                       showButton={activeBoard?.name === "To-do"}
                       session={session}
                       onUpdateTask={updateTaskHandler}
-                      boards={project?.board}
+                      boards={sprint?.board}
                       refetchSprint={refetchSprint}
                     />
                   )}
                   {activeTask && (
                     <Task
                       task={activeTask}
-                      project={project}
-                      boards={project?.boards}
+                      sprint={sprint}
+                      boards={sprint?.boards}
                       session={session}
                       refetchSprint={refetchSprint}
                     />
@@ -417,7 +413,7 @@ setIncomingOutgoing
         </Blank>
       )}
 
-      <AddTask
+      {/* <AddTask
         open={open2}
         onClose={closeTaskHandler}
         project={project}
@@ -428,19 +424,19 @@ setIncomingOutgoing
         departmentEmployees={project?.members}
         refetchSprint={refetchSprint}
       
-      />
+      /> */}
 
-      <CreateBoard
+      {/* <CreateBoard
         open={open5}
         onClose={closeCreateBoard}
         board={selectedBoard}
         project={project}
         refetchSprint={refetchSprint}
         session={session}
-      />
+      /> */}
 
       
-<AddDueDate
+{/* <AddDueDate
   open={open4}
   task={activeTask}
   setDueDate={setDueDate}
@@ -449,7 +445,7 @@ setIncomingOutgoing
   board={selectedBoard}
   boardId={selectedBoardId}
   session={session}
-/>
+/> */}
 
     </>
   );

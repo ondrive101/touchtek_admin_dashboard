@@ -35,18 +35,7 @@ import {
   revalidateCurrentPath,
 } from "@/action/superadmin/controller";
 
-const taskBoard = ({
-  board,
-  tasks,
-  taskHandler,
-  isTaskOpen,
-  showButton,
-  session,
-  onUpdateTask,
-  project,
-  boards,
-  refetchSprint,
-}) => {
+const taskBoard = ({board,tasks, isTaskOpen,session,sprint,refetchSprint}) => {
   const [open, setOpen] = useState(false);
   const tasksIds = useMemo(() => {
     return tasks?.map((task) => task.taskId);
@@ -112,8 +101,8 @@ const taskBoard = ({
         onConfirm={() => onAction(board.id)}
       />
       <Card
-       ref={setNodeRef}
-       style={style}
+        ref={setNodeRef}
+        style={style}
         className={cn(
           "max-w-[280px] border-t-4 rounded-md  flex-none w-full  shadow-lg bg-default-100 dark:bg-default-50 ",
           {
@@ -144,8 +133,8 @@ const taskBoard = ({
 
 
 
-        <div className="flex-none flex items-center justify-end">
-          {/* {showButton && session?.user?.department !== "" && (
+          <div className="flex-none flex items-center justify-end">
+            {/* {showButton && session?.user?.department !== "" && (
             <Button
               className="flex justify-center items-center gap-1 w-full bg-transparent hover:bg-transparent"
               onClick={() => taskHandler(board.boardId)}
@@ -153,7 +142,7 @@ const taskBoard = ({
               <Plus className="w-5 h-5 text-primary" />
             </Button>
           )} */}
-          {/* <DropdownMenu>
+            {/* <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button
                 size="icon"
@@ -187,10 +176,9 @@ const taskBoard = ({
                 <SortableContext items={tasksIds}>
                   {tasks.map((task) => (
                     <TaskCard
-                      key={task.taskId}
-                      project={project}
+                      key={task?.taskId}
+                      sprint={sprint}
                       task={task}
-                      boards={boards}
                       session={session}
                       refetchSprint={refetchSprint}
                     />

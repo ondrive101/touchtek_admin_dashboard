@@ -11,6 +11,7 @@ const layout = async ({ children, params: { lang } }) => {
   const session = await getServerSession(authOptions);
 
   if (!session?.user?.email) {
+    // console.log('calling validation in layout')
     redirect("/");
   }
 

@@ -1,39 +1,10 @@
 "use client";
 import React, { useTransition, useState } from "react";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-  DialogClose,
-} from "@/components/ui/dialog";
 import { toast } from "react-hot-toast";
-import { ScrollArea } from "@/components/ui/scroll-area";
 import avatar1 from "@/public/images/avatar/avatar-4.jpg";
-
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import { Switch } from "@/components/ui/switch";
 import dayjs from "dayjs";
-import {
-  revalidateCurrentPath,
-  updateTask,
-} from "@/action/superadmin/controller";
-
+import {updateTask} from "@/action/superadmin/controller";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import {
   Card,
   CardContent,
@@ -42,37 +13,13 @@ import {
 } from "@/components/ui/card";
 import { Icon } from "@iconify/react";
 import {
-  Calendar,
-  ChevronDown,
-  Link,
-  List,
-  MoreHorizontal,
-  Clock,
-  CheckCircle2,
-  XCircle,
-  FileText,
-  Paperclip,
-  MessageSquare,
-  CheckSquare,
-  PlayCircle,
-  PauseCircle,
-  Users,
-  CalendarDays,
-  Send,
-  PlusCircle,
-  AlertCircle,
-  Edit,
-} from "lucide-react";
-import Image from "next/image";
-import {
   Avatar,
   AvatarFallback,
   AvatarGroup,
   AvatarImage,
 } from "@/components/ui/avatar";
+import { cn } from "@/lib/utils";
 import TaskView from "../view-task";
-import { Checkbox } from "@/components/ui/checkbox";
-
 import {
   Tooltip,
   TooltipArrow,
@@ -80,23 +27,18 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
-import { getWords, cn } from "@/lib/utils";
+
 
 import { Textarea } from "@/components/ui/textarea";
 // import AssignMembers from "./common/assign-members";
 import DeleteConfirmationDialog from "@/components/delete-confirmation-dialog";
 
-const prioritiesColorMap = {
-  high: "success",
-  low: "destructive",
-  medium: "warning",
-};
 
 // dnd
 import { SortableContext, useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 
-const Task = ({ task, project, boards, session, refetchSprint }) => {
+const Task = ({ task, sprint, session, refetchSprint }) => {
   const [open, setOpen] = React.useState(false);
   const [taskDetailOpen, setTaskDetailOpen] = React.useState(false);
 
@@ -104,23 +46,7 @@ const Task = ({ task, project, boards, session, refetchSprint }) => {
 
   const [isPending, startTransition] = useTransition();
   const timerRef = React.useRef(null);
-  const {
-    taskId,
-    name,
-    description,
-    priority,
-    status,
-    assignedTo,
-    multipleAssignees,
-    boardId,
-    assignedEmployees,
-    dueDate,
-    image,
-    createdAt,
-    data,
-    createdByDepartment,
-    assignedToFull,
-  } = task;
+  const {_id,taskId, name, priority, status,dueDate,createdAt,assignedToFull} = task;
 
 
   // dnd
@@ -205,15 +131,22 @@ const Task = ({ task, project, boards, session, refetchSprint }) => {
         defaultToast={false}
       />
 
-      <TaskView
-        task={task}
-        boards={boards}
-        open={taskDetailOpen}
-        setOpen={setTaskDetailOpen}
-        project={project}
-        session={session}
-        refetchSprint={refetchSprint}
-      />
+
+
+      {
+        taskDetailOpen === true && (
+
+          <TaskView
+            open={taskDetailOpen}
+            setOpen={setTaskDetailOpen}
+            taskId={_id}
+            sprint={sprint}
+            session={session}
+            refetchSprint={refetchSprint}
+          />
+        )
+      }
+
 
       <Card
         ref={setNodeRef}
@@ -228,10 +161,7 @@ const Task = ({ task, project, boards, session, refetchSprint }) => {
         )}
         onClick={(e) => {
           e.stopPropagation();
-          if (task?.type === "incoming") {
-            setTaskDetailOpen(true);
-          }
-          if (task?.type === "outgoing") {
+          if (task?.type === "incoming" || task?.type === "outgoing") {
             setTaskDetailOpen(true);
           }
         }}
@@ -243,12 +173,6 @@ const Task = ({ task, project, boards, session, refetchSprint }) => {
               <Badge className="text-[10px] px-1 py-0 rounded leading-4 capitalize">
                 {task?.type}
               </Badge>
-              {/* <Badge
-                color={prioritiesColorMap[priority] || "default"}
-                className="text-[10px] px-1 py-0 rounded leading-4 capitalize"
-              >
-                {priority}
-              </Badge> */}
               <Badge
                 className={cn(
                   "text-[10px] px-1 py-0 rounded leading-4 capitalize",
@@ -275,23 +199,7 @@ const Task = ({ task, project, boards, session, refetchSprint }) => {
 
           {/* right header */}
           <div className="flex items-center gap-2">
-            {session?.user?.id === task.createdByDepartment.employeeId && (
-              <Icon
-                icon="heroicons:pencil"
-                className="h-4 w-4 cursor-pointer "
-                onClick={(e) => {
-                  e.stopPropagation();
-                  if (task?.type === "incoming") {
-                    setTaskDetailOpen(true);
-                  }
-                  if (task?.type === "outgoing") {
-                    setTaskDetailOpen(true);
-                  }
-                }}
-              />
-            )}
-
-            {session?.user?.id === task.createdByDepartment.employeeId && (
+            {session?.user?.id === task?.createdByDepartment?.employeeId && (
               <Icon
                 icon="heroicons:trash"
                 className="h-4 w-4 cursor-pointer "

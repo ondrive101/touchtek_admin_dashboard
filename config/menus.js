@@ -2051,13 +2051,9 @@ export const menusConfig = {
       // {
       //   title: "Dashboard",
       //   icon: DashBoard,
-      //   href: "/super/dashboard",
+      //   href: "/admin/dashboard",
       // },
-         {
-        title: "Tasks",
-        icon: FileCheck,
-        href: "/super/kanban",
-      },
+        
       // {
       //   title: "Departments",
       //   icon: MenuBar,
@@ -2133,20 +2129,20 @@ export const menusConfig = {
       //   ],
       // },
 
-      {
-        isHeader: true,
-        title: "Manage",
-      },
-      {
-        title: "Users",
-        icon: User,
-        href: "/super/users",
-      },
-      {
-        title: "Employees",
-        icon: UserPlus,
-        href: "/super/employee",
-      },
+      // {
+      //   isHeader: true,
+      //   title: "Manage",
+      // },
+      // {
+      //   title: "Users",
+      //   icon: User,
+      //   href: "/super/users",
+      // },
+      // {
+      //   title: "Employees",
+      //   icon: UserPlus,
+      //   href: "/super/employee",
+      // },
       // {
       //   title: "Stock Management",
       //   icon: Messages,
@@ -2176,26 +2172,31 @@ export const menusConfig = {
       //   icon: Files,
       //   href: "/super/dummy6",
       // },
-      {
-        isHeader: true,
-        title: "Application",
+      // {
+      //   isHeader: true,
+      //   title: "Application",
+      // },
+       {
+        title: "Tasks",
+        icon: FileCheck,
+        href: "/admin/tasks",
       },
 
-      {
-        title: "chat",
-        icon: Messages,
-        href: "/super/chat",
-      },
+      // {
+      //   title: "chat",
+      //   icon: Messages,
+      //   href: "/super/chat",
+      // },
       // {
       //   title: "Tasks",
       //   icon: User,
       //   href: "/super/kanban",
       // },
-      {
-        title: "email",
-        icon: Envelope,
-        href: "/super/email",
-      },
+      // {
+      //   title: "email",
+      //   icon: Envelope,
+      //   href: "/super/email",
+      // },
       // {
       //   title: "calendar",
       //   icon: Calendar,
@@ -2484,26 +2485,26 @@ export const menusConfig = {
       {
         title: "tasks",
         icon: Envelope,
-        href: "/employee/kanban",
+        href: "/employee/tasks",
       },
 
 
 
-      {
-        isHeader: true,
-        title: "Application",
-      },
+      // {
+      //   isHeader: true,
+      //   title: "Application",
+      // },
 
-      {
-        title: "chat",
-        icon: Messages,
-        href: "/employee/chat",
-      },
-      {
-        title: "email",
-        icon: Envelope,
-        href: "/employee/email",
-      },
+      // {
+      //   title: "chat",
+      //   icon: Messages,
+      //   href: "/employee/chat",
+      // },
+      // {
+      //   title: "email",
+      //   icon: Envelope,
+      //   href: "/employee/email",
+      // },
       // {
       //   title: "tasks",
       //   icon: Envelope,
@@ -2516,8 +2517,9 @@ export const menusConfig = {
 };
 
 export const getMenu = (session) => {
+  // console.log('calling menues', session?.user)
   const menus =
-    session?.user?.department === "admin" && session?.user?.team === "admin"
+    session?.user?.department === "admin"
       ? menusConfig?.sidebarNav?.superAdmin
       : session?.user?.department === "crm"
         ? menusConfig?.sidebarNav?.crm
@@ -2529,8 +2531,11 @@ export const getMenu = (session) => {
               ? menusConfig?.sidebarNav?.sales
               : session?.user?.department === "account"
                 ? menusConfig?.sidebarNav?.account
-                :session?.user?.department === "employee"
-                ? menusConfig?.sidebarNav?.employee
-                : [];
+                : session?.user?.department === "employee"
+                  ? menusConfig?.sidebarNav?.employee
+                  : [];
+
+
+  // console.log('return menu', menus)
   return menus;
 };

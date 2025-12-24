@@ -25,14 +25,15 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { ArrowBigDownDash, ArrowBigUpDash } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { updateSprint } from "@/action/task/controller";
-import { getDepartmentEmployees } from "@/action/task/controller";
+// import { getDepartmentEmployees } from "@/action/task/controller";
+import { getDepartmentEmployees } from "@/action/common";
 import avatar from "@/public/images/avatar/avatar-4.jpg";
 import { cn } from "@/lib/utils";
 import { Loader2 } from "lucide-react";
 import { useMediaQuery } from "@/hooks/use-media-query"; // ← Add this import
 
 const ProjectLayout = ({
-  project,
+  sprint,
   session,
   refetchSprint,
   filter,
@@ -40,11 +41,14 @@ const ProjectLayout = ({
   openSidebar // ← Already received
 }) => {
   const [incomingOutgoing, setIncomingOutgoing] = React.useState("");
-  const [activeTab, setActiveTab] = useState("list");
+  const [activeTab, setActiveTab] = useState("board");
   const [selectedEmployee, setSelectedEmployee] = useState(null);
   const [loading, setLoading] = React.useState(true);
   const [isPending, startTransition] = useTransition();
   const [open, setOpen] = React.useState(false);
+
+
+  // console.log('data received in project view', sprint,sprint?.project?.title)
   
   // ← Add mobile detection
   const isMobile = useMediaQuery("(max-width: 1280px)");
@@ -56,9 +60,11 @@ const ProjectLayout = ({
     refetch: departmentEmployeesRefetch,
   } = useQuery({
     queryKey: ["department-employee", session],
-    queryFn: () => getDepartmentEmployees(session),
+    queryFn: () => getDepartmentEmployees(),
     enabled: !!session,
   });
+
+  // console.log('department employees',departmentEmployees?.data?.departmentEmployees )
 
   if (departmentEmployeesLoading) {
     return <Loader2 className="animate-spin" />;
@@ -73,39 +79,43 @@ const ProjectLayout = ({
   };
 
   const handleSubmit = (type) => {
-    startTransition(async () => {
-      try {
-        const data = {
-          type: type,
-          sprint: project._id,
-          data: {
-            status: "deleted",
-          },
-        };
-        const response = await updateSprint(data, session);
+     toast.error('disabled by admin', {
+             autoClose: 1000,
+           });
+           return
+    // startTransition(async () => {
+    //   try {
+    //     const data = {
+    //       type: type,
+    //       sprint: project._id,
+    //       data: {
+    //         status: "deleted",
+    //       },
+    //     };
+    //     const response = await updateSprint(data, session);
 
-        if (response.status === "success") {
-          toast.success(response.message, {
-            duration: 1000,
-          });
+    //     if (response.status === "success") {
+    //       toast.success(response.message, {
+    //         duration: 1000,
+    //       });
 
-          setOpen(false);
-          setTimeout(() => {
-            window.location.reload();
-          }, 2000);
-        }
-        if (response.status === "fail" || response.status === "error") {
-          toast.error(response.message, {
-            autoClose: 1000,
-          });
-        }
-      } catch (error) {
-        console.log(error);
-        toast.error(error.message || "Something went wrong", {
-          duration: 3000,
-        });
-      }
-    });
+    //       setOpen(false);
+    //       setTimeout(() => {
+    //         window.location.reload();
+    //       }, 2000);
+    //     }
+    //     if (response.status === "fail" || response.status === "error") {
+    //       toast.error(response.message, {
+    //         autoClose: 1000,
+    //       });
+    //     }
+    //   } catch (error) {
+    //     console.log(error);
+    //     toast.error(error.message || "Something went wrong", {
+    //       duration: 3000,
+    //     });
+    //   }
+    // });
   };
 
   return (
@@ -137,20 +147,20 @@ const ProjectLayout = ({
                 )}
 
                 {/* Project Avatar */}
-                {project?.title !== "daily task" && (
+                {sprint?.project?.title !== "daily task" && (
                   <TooltipProvider>
                     <Tooltip>
                       <TooltipTrigger>
                         <Avatar className="h-8 w-8">
-                          <AvatarImage src={project?.employees?.find((emp) => emp.employeeCode === project?.createdByDepartment?.employeeId)?.image} />
+                          <AvatarImage src={departmentEmployees?.data?.departmentEmployees?.find((emp) => emp.employeeCode === sprint?.project?.createdByDepartment?.employeeId)?.image} />
                           <AvatarFallback className="capitalize">
-                            {project?.createdByDepartment?.name?.charAt(0) ||
+                            {sprint?.project?.createdByDepartment?.name?.charAt(0) ||
                               "U"}
                           </AvatarFallback>
                         </Avatar>
                       </TooltipTrigger>
                       <TooltipContent color="primary">
-                        <p>{project?.createdByDepartment?.name}</p>
+                        {/* <p>{project?.createdByDepartment?.name}</p> */}
                         <TooltipArrow className=" fill-primary" />
                       </TooltipContent>
                     </Tooltip>
@@ -158,16 +168,16 @@ const ProjectLayout = ({
                 )}
                 
                 {/* Project Title */}
-                <h1 className="truncate capitalize">{project?.title}</h1>
+                <h1 className="truncate capitalize">{sprint?.project?.title}</h1>
 
                 {/* Project Actions */}
-                {project?.title !== "daily task" && (
+                {sprint?.project?.title !== "daily task" && (
                   <div className="flex items-center gap-2 bg-blue-100/30 border border-blue-100 px-3 py-1 rounded-md">
 
             
 
 
-                    {project?.group?.title === "Personal" && (
+                    {sprint?.groupTitle === "Personal" && (
                     <Button
                       size="icon"
                       variant="ghost"
@@ -178,11 +188,11 @@ const ProjectLayout = ({
                       <Icon icon="heroicons:trash" className="h-4 w-4" />
                     </Button>
                     )}
-                    <EditProject
+                    {/* <EditProject
                       project={project}
                       session={session}
                       refetchSprint={refetchSprint}
-                    />
+                    /> */}
                   </div>
                 )}
 
@@ -249,7 +259,7 @@ const ProjectLayout = ({
       </Card>
 
       {/* Tab Content */}
-      {activeTab === "team" && (
+      {/* {activeTab === "team" && (
         <Team
           project={project}
           session={session}
@@ -257,10 +267,10 @@ const ProjectLayout = ({
           setSelectedEmployee={setSelectedEmployee}
           setActiveTab={setActiveTab}
         />
-      )}
+      )} */}
       {activeTab === "board" && (
         <Board
-          project={project}
+          sprint={sprint}
           session={session}
           refetchSprint={refetchSprint}
           filter={filter}
@@ -269,7 +279,7 @@ const ProjectLayout = ({
           setIncomingOutgoing={setIncomingOutgoing}
         />
       )}
-      {activeTab === "list" && (
+      {/* {activeTab === "list" && (
         <ListView
           project={project}
           session={session}
@@ -280,10 +290,10 @@ const ProjectLayout = ({
           departmentEmployees={departmentEmployees?.data}
           setSelectedEmployee={setSelectedEmployee}
         />
-      )}
-      {activeTab === "overview" && (
+      )} */}
+      {/* {activeTab === "overview" && (
         <Overview project={project} session={session} />
-      )}
+      )} */}
     </div>
   );
 };

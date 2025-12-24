@@ -10,7 +10,7 @@ import { Loader2 } from "lucide-react";
 import toast from "react-hot-toast";
 import { cn } from "@/lib/utils";
 import Link from "next/link";
-import { addUser } from "@/action/auth-action";
+import { addUser } from "@/action/common";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
 import { Icon } from "@iconify/react";
@@ -49,36 +49,21 @@ const RegForm = () => {
 
   const toggleVisibility = () => setIsVisible(!isVisible);
 
-  const onSubmit = async (data) => {
-    startTransition(async () => {
-      const requestData = {
-        ...data,
-      };
+ const onSubmit = async (data) => {
+  startTransition(async () => {
+    const requestData = {
+      ...data,
+    };
 
-      try {
-
-        const response = await addUser(requestData);
-
-        if (response.status === "fail") {
-          toast.error(response.message, {
-            autoClose: 1000,
-          });
-          reset();
-          return;
-        }
-        if (response.status === "success") {
-          toast.success("Account created successfully", {
-            duration: 2000,
-          });
-          router.push("/");
-        }
-      } catch (error) {
-        toast.error(error.response.data.msg, {
-          autoClose: 1000,
-        });
-      }
-    });
-  };
+    const response = await addUser(requestData);
+    if (response.success) {
+    toast.success("Employee added successfully");
+  } else {
+    // Will show "Forbidden: Requires one of these roles: hrm, admin, superadmin"
+    toast.error(response.message);
+  }
+  });
+};
   return (
     <div className="w-full">
       {/* <Link href="#" className="inline-block">

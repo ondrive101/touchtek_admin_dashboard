@@ -26,6 +26,10 @@ export function Nav({
   const [searchQuery, setSearchQuery] = useState("");
   const [filteredData, setFilteredData] = useState(data);
 
+
+
+  // console.log('data received in sidebar', data)
+
   if (isCollapsed) {
     return (
       <div

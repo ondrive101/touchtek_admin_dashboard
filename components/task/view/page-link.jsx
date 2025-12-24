@@ -6,9 +6,9 @@ import { useState } from "react";
 
 const PageTabs = ({ activeTab, setActiveTab, session }) => {
 const pages = [
-    { text: "list", value: "list" },
+    // { text: "list", value: "list" },
     { text: "board", value: "board" },
-    ...(session?.user?.department === "admin" ? [{ text: "team", value: "team" },{ text: "overview", value: "overview" }] : []),
+    // ...(session?.user?.department === "admin" ? [{ text: "team", value: "team" },{ text: "overview", value: "overview" }] : []),
   ];
 
   const handleTabClick = (value) => {
